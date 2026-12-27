@@ -968,13 +968,13 @@
 
   .dgm-battery-pct.is-critical,
   .dgm-battery-pct.tone-low {
-    color: var(--dgm-temp-hot);
+    color: var(--wk-danger-text, var(--wk-danger, #ff6b72));
   }
   .dgm-battery-pct.tone-mid {
-    color: var(--dgm-temp-warm);
+    color: var(--wk-warning-text, var(--wk-warning, #ffb020));
   }
   .dgm-battery-pct.tone-ok {
-    color: var(--dgm-temp-cool);
+    color: var(--wk-success-text, var(--wk-success, #5fd69a));
   }
 
   .battery-body {
@@ -990,21 +990,21 @@
   .battery-body-fill {
     height: 100%;
     border-radius: 2px;
-    background: var(--dgm-temp-cool);
+    background: var(--wk-success, #5fd69a);
     transition: width 0.8s ease-out;
   }
 
   .battery-body-fill.is-critical,
   .battery-body-fill.tone-low {
-    background: var(--dgm-temp-hot);
-    box-shadow: 0 0 10px color-mix(in srgb, var(--dgm-temp-hot) 45%, transparent);
+    background: var(--wk-danger, #ff6b72);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--wk-danger, #ff6b72) 45%, transparent);
   }
 
   .battery-body-fill.tone-mid {
-    background: var(--dgm-temp-warm);
+    background: var(--wk-warning, #ffb020);
   }
   .battery-body-fill.tone-ok {
-    background: var(--dgm-temp-cool);
+    background: var(--wk-success, #5fd69a);
   }
 
   .battery-body-tip {

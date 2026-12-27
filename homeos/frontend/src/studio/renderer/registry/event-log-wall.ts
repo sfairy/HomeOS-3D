@@ -5,7 +5,7 @@ import {
   eventLogWallDedupKeys,
   eventLogWallDeviceId,
   eventLogWallEntityName,
-  isEventLogWallDomain,
+  isEventLogWallAutoEntity,
   resolveEntityStateChangeMessage,
   resolveStateSnapshot,
 } from '../controls/event-log-runtime'
@@ -56,11 +56,13 @@ export function renderEventLogWall(eventLogWallComponent: any, eventLogWallRende
     clampNumberWithFallback(eventLogWallProperties.cornerRadius, 0, 50, 12) + 'px',
   )
   for (const [eventLogWallColorKey, eventLogWallColorFallback] of [
-    ['on', '#fb923c'],
+    ['on', '#ffa73a'],
     ['off', '#93c5fd'],
     ['attr', '#8ec5e4'],
     ['climate', '#67e8f9'],
     ['alert', '#f87171'],
+    ['warning', '#ffb020'],
+    ['success', '#5fd69a'],
     ['muted', '#9ca3af'],
   ] as const)
     eventLogWallRootElement.style.setProperty(
@@ -170,21 +172,29 @@ export function renderEventLogWall(eventLogWallComponent: any, eventLogWallRende
     eventLogWallPushedEntityId,
     eventLogWallPreviousStateEntry,
     eventLogWallNextStateEntry,
+    eventLogWallPushOptions,
   ) => {
     if (eventLogWallProperties.enabled === false) return
     const eventLogWallResolvedEntityId = String(eventLogWallPushedEntityId || '')
-    if (!eventLogWallResolvedEntityId || !isEventLogWallDomain(eventLogWallResolvedEntityId)) return
+    if (!eventLogWallResolvedEntityId) return
+    const eventLogWallEntityMetadata =
+        eventLogWallRenderEnvironment.entityMetadata?.get?.(eventLogWallResolvedEntityId),
+      eventLogWallIsManual =
+        eventLogWallPushOptions?.manual === true || String(eventLogWallProperties.watchScope || 'auto') === 'manual'
+    // 自动模式只展示控制类设备（且排除基础设施噪声）；手动模式允许用户指定任意实体（含传感器）。
+    if (!eventLogWallIsManual && !isEventLogWallAutoEntity(eventLogWallResolvedEntityId, eventLogWallEntityMetadata))
+      return
     const eventLogWallPreviousSnapshot = resolveStateSnapshot(eventLogWallPreviousStateEntry),
       eventLogWallNextSnapshot = resolveStateSnapshot(eventLogWallNextStateEntry),
       eventLogWallResolvedChange = resolveEntityStateChangeMessage(
         eventLogWallResolvedEntityId,
         eventLogWallPreviousSnapshot,
         eventLogWallNextSnapshot,
+        eventLogWallEntityMetadata,
+        { manual: eventLogWallIsManual },
       )
     if (!eventLogWallResolvedChange) return
-    const eventLogWallEntityMetadata =
-        eventLogWallRenderEnvironment.entityMetadata?.get?.(eventLogWallResolvedEntityId),
-      eventLogWallFingerprint = buildEventLogFingerprint(
+    const eventLogWallFingerprint = buildEventLogFingerprint(
         eventLogWallResolvedEntityId,
         eventLogWallPreviousSnapshot,
         eventLogWallNextSnapshot,
@@ -207,7 +217,6 @@ export function renderEventLogWall(eventLogWallComponent: any, eventLogWallRende
           entityId: eventLogWallResolvedEntityId,
           label: eventLogWallResolvedChange.label,
           fingerprint: eventLogWallFingerprint,
-          displayName: eventLogWallDisplayName,
           deviceId: eventLogWallDeviceId(eventLogWallEntityMetadata),
         }),
       )

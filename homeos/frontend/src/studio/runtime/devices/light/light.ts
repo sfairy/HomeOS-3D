@@ -15,6 +15,8 @@ export function createLightColorPicker({ onPreview: onPreview, onCommit: onCommi
   pickerElement.className = 'i3d-color-picker'
   pickerElement.setAttribute('role', 'slider')
   pickerElement.setAttribute('aria-label', '选择灯光颜色')
+  pickerElement.setAttribute('aria-valuemin', '0')
+  pickerElement.setAttribute('aria-valuemax', '100')
   const handleElement = document.createElement('i')
   handleElement.className = 'i3d-color-handle'
   pickerElement.append(handleElement)
@@ -33,6 +35,7 @@ export function createLightColorPicker({ onPreview: onPreview, onCommit: onCommi
       'aria-valuetext',
       '色相 ' + Math.round(hsPair[0]) + ' 度，饱和度 ' + Math.round(hsPair[1]) + '%',
     )
+    pickerElement.setAttribute('aria-valuenow', String(Math.round(hsPair[1])))
   }
   function releasePointer() {
     const releasedPointerId = activePointerId
@@ -80,12 +83,20 @@ export function createLightColorPicker({ onPreview: onPreview, onCommit: onCommi
       activePointerId === pointerMoveEvent.pointerId && updateColorFromPointer(pointerMoveEvent)
     }),
     pickerElement.addEventListener('pointerup', (pointerUpEvent) => {
-      activePointerId === pointerUpEvent.pointerId &&
-        (updateColorFromPointer(pointerUpEvent), releasePointer(), (previewToken = null), onCommit([...hsPair]))
+      if (activePointerId !== pointerUpEvent.pointerId) return
+      updateColorFromPointer(pointerUpEvent)
+      releasePointer()
+      const committedPreviewToken = previewToken
+      previewToken = null
+      onCommit([...hsPair], committedPreviewToken)
     }),
     pickerElement.addEventListener('pointercancel', cancelPicker),
     pickerElement.addEventListener('lostpointercapture', () => {
       activePointerId !== null && cancelPicker()
+    }),
+    // 键盘调色产生未提交预览后失焦：取消预览，避免 3D 场景停留在一个未下发的颜色上。
+    pickerElement.addEventListener('blur', () => {
+      activePointerId === null && cancelPicker()
     }),
     pickerElement.addEventListener('keydown', (keyEvent) => {
       if (!isEnabled) return
@@ -95,8 +106,9 @@ export function createLightColorPicker({ onPreview: onPreview, onCommit: onCommi
         return
       }
       if (keyEvent.key === 'Enter' || keyEvent.key === ' ') {
+        const committedPreviewToken = previewToken
         previewToken = null
-        onCommit([...hsPair])
+        onCommit([...hsPair], committedPreviewToken)
         keyEvent.preventDefault()
         return
       }

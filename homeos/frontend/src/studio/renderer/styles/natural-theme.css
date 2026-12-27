@@ -39,6 +39,8 @@
     --nw-panel-bottom: 243, 237, 225;
 
     /* 运行时弹窗（天气 / 日历 / 情景 / 设备详情）共用的木语浅色令牌。 */
+    --wk-wood-surface: #f6f0e5;
+    --wk-wood-surface-strong: #fffaf1;
     --wk-wood-ink: #3f382e;
     --wk-wood-copy: #554632;
     --wk-wood-muted: #716657;
@@ -107,6 +109,8 @@
     [data-runtime-dialog-theme="warm-wood"],
     [data-scene-theme="warm-wood"]
   ) {
+    --wk-wood-surface: #f6f0e5;
+    --wk-wood-surface-strong: #fffaf1;
     --wk-wood-ink: #3f382e;
     --wk-wood-copy: #554632;
     --wk-wood-muted: #716657;
@@ -234,7 +238,7 @@
       .i3d-light-preset small,
       .i3d-cover-heading p,
       .i3d-cover-feedback,
-      .i3d-cover-blade-hint,
+      .hb-cover-details-position-name,
       .hb-cover-details-position-legend small,
       .i3d-climate-heading p,
       .i3d-climate-option-group h4,
@@ -563,23 +567,7 @@
     background: var(--nw-line, #bca98c);
   }
 
-  .interaction3d-stage[data-scene-style="natural-wood"]
-    .i3d-alarm-card:is([data-status="alarm"], [data-status="fault"], [data-status="expired"], [data-status="dirty"]) {
-    border-color: currentColor;
-    color: #a13f2c;
-  }
-
-  .interaction3d-stage[data-scene-style="natural-wood"]
-    .i3d-alarm-card:is(
-      [data-status="unknown"],
-      [data-status="unavailable"],
-      [data-status="unbound"],
-      [data-status="warming"],
-      [data-status="testing"],
-      [data-status="event-idle"]
-    ) {
-    color: var(--nw-muted, #716657);
-  }
+  /* 告警卡片的木语配色统一由 stage-alarm-security.css 维护，这里不再重复覆盖，避免事件空闲/告警态被旧规则染成灰棕。 */
 
   /* 补齐：里与 warm-wood 成对、但我们原 CSS 没有同形选择器的规则。 */
   .interaction3d-stage[data-scene-style="natural-wood"] .i3d-lock-panel h3 {
@@ -682,11 +670,7 @@
   }
 
   .interaction3d-stage[data-scene-style="natural-wood"] .i3d-meter-icon {
-    color: #467482;
-  }
-
-  .interaction3d-stage[data-scene-style="natural-wood"] .is-temperature .i3d-meter-icon {
-    color: #9c683b;
+    color: var(--i3d-value-info);
   }
 
   .interaction3d-stage[data-scene-style="natural-wood"] .i3d-floor-tabs,
@@ -768,6 +752,7 @@
     --i3d-wood-field-hover: #eee3d0;
     --i3d-device-status-normal: #386b43;
     --i3d-device-status-warning: #8b5518;
+    --i3d-device-status-off: var(--nw-muted, #716657);
     --i3d-device-status-unknown: var(--nw-muted, #716657);
   }
 
@@ -799,7 +784,7 @@
       .i3d-light-preset small,
       .i3d-cover-heading p,
       .i3d-cover-feedback,
-      .i3d-cover-blade-hint,
+      .hb-cover-details-position-name,
       .hb-cover-details-position-legend small,
       .i3d-climate-heading p,
       .i3d-climate-option-group h4,
@@ -1234,37 +1219,6 @@
   .interaction3d-stage[data-scene-style="natural-wood"]
     :is(.i3d-popup-body, .i3d-nas-metrics, .i3d-speaker-media-list)::-webkit-scrollbar-thumb {
     background: var(--nw-line, #bca98c);
-  }
-
-  .interaction3d-stage[data-scene-style="natural-wood"] .i3d-alarm-card {
-    --meter-top: var(--nw-top, #fcf8f0);
-    --meter-bottom: var(--nw-bottom, #eee7db);
-    color: var(--nw-ink, #4e4438);
-    border-color: var(--nw-line, #b7a489);
-  }
-
-  .interaction3d-stage[data-scene-style="natural-wood"] .i3d-alarm-card:before {
-    box-shadow:
-      0 8px 20px var(--nw-shadow, #59492940),
-      inset 0 1px #fff;
-  }
-
-  .interaction3d-stage[data-scene-style="natural-wood"]
-    .i3d-alarm-card:is([data-status="alarm"], [data-status="fault"], [data-status="expired"], [data-status="dirty"]) {
-    border-color: currentColor;
-    color: #a13f2c;
-  }
-
-  .interaction3d-stage[data-scene-style="natural-wood"]
-    .i3d-alarm-card:is(
-      [data-status="unknown"],
-      [data-status="unavailable"],
-      [data-status="unbound"],
-      [data-status="warming"],
-      [data-status="testing"],
-      [data-status="event-idle"]
-    ) {
-    color: var(--nw-muted, #716657);
   }
 
   .interaction3d-stage[data-scene-style="natural-wood"] .i3d-car-tires {

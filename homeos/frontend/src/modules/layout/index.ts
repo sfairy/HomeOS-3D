@@ -1,5 +1,21 @@
 import { clamp } from '@homeos/shared/math/clamp'
+import {
+  EMBED_TAB_ACCENTS,
+  NAV_OPTIONAL_TAB_IDS,
+  NAV_TAB_ORDER_DEFAULT,
+  type NavTabPlacement,
+} from './nav-tab-registry'
 import type { AgentCompanionConfig, HaConfig, SecurityCameraBinding } from '@/modules/layout/layout-config'
+
+export {
+  EMBED_TAB_ACCENTS,
+  NAV_OPTIONAL_TAB_IDS,
+  NAV_TAB_ORDER_DEFAULT,
+  NAV_TAB_PATHS,
+  NAV_TAB_REGISTRY,
+  resolveNavTabFeature,
+} from './nav-tab-registry'
+export type { NavTabDefinition, NavTabPlacement } from './nav-tab-registry'
 import type { DoorbellConfig } from '@/modules/onboarding/model/setup-wizard'
 import {
   Monitor,
@@ -264,18 +280,6 @@ export function resolveEmbedIconComponent(iconKey: string | null | undefined) {
   return embedIconMap[iconKey || 'MonitorPlay'] || Monitor
 }
 
-/** 内嵌页列表序号 → Tab 主题色（按序循环） */
-export const EMBED_TAB_ACCENTS = [
-  '#22d3ee', // 0 青
-  '#c084fc', // 1 紫
-  '#4ade80', // 2 绿
-  '#fbbf24', // 3 琥珀
-  '#fb7185', // 4 玫红
-  '#60a5fa', // 5 蓝
-  '#fb923c', // 6 橙
-  '#2dd4bf', // 7 蓝绿
-]
-
 /**
  * 按图标 key 解析主题色。
  * @param icon 图标 key，缺省回退 MonitorPlay
@@ -525,26 +529,8 @@ export function resolveMoviePilotUrl(layout: MoviePilotUrlSource): string {
 /** 内置品牌 Logo（仓库根 assets/logo/logo.svg，可替换；Nest 托管 /logo/*） */
 export const DEFAULT_BRAND_LOGO_URL = '/logo/logo.svg'
 
-/** 顶栏核心 Tab 默认顺序（不含总览/设置） */
-export const NAV_TAB_ORDER_DEFAULT = ['devices', 'security']
-
-/** 可选 Tab：默认隐藏，可在设置→基础设置中启用并排序 */
-export const NAV_OPTIONAL_TAB_IDS = ['events', 'notifications', 'earthquake-history'] as const
-
-/** 可见标签在顶栏的展示位置 */
-export type NavTabPlacement = 'bar' | 'dropdown'
-
 /** Tab 展示位置默认值：顶栏 */
 const NAV_TAB_PLACEMENT_DEFAULT: NavTabPlacement = 'bar'
-
-/** Tab id → 路由路径映射 */
-export const NAV_TAB_PATHS: Record<string, string> = {
-  devices: '/devices',
-  security: '/security',
-  events: '/events',
-  notifications: '/notifications',
-  'earthquake-history': '/earthquake-history',
-}
 
 /**
  * 判断 Tab id 是否为内嵌页 Tab（embed- 前缀或 media）。

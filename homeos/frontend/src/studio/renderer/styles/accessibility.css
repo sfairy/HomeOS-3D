@@ -38,6 +38,10 @@
 .hb-renderer-runtime-dialog-layer :where(button[aria-label], .dialog-close, .hb-icon-button) {
   min-width: var(--wk-control-h, 36px);
 }
+.is-offscreen,
+.is-offscreen * {
+  animation-play-state: paused !important;
+}
 @media (prefers-reduced-motion: reduce) {
   .hb-renderer-viewport *,
   .hb-renderer-viewport *::before,

@@ -196,21 +196,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import {
-  Home,
-  GripVertical,
-  ChevronUp,
-  ChevronDown,
-  Eye,
-  EyeOff,
-  Smartphone,
-  ShieldCheck,
-  ScrollText,
-  Bell,
-  Activity,
-  Workflow,
-  LayoutDashboard,
-} from '@lucide/vue'
+import { Home, GripVertical, ChevronUp, ChevronDown, Eye, EyeOff, LayoutDashboard } from '@lucide/vue'
 import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import {
   embedNavTabId,
@@ -219,32 +205,21 @@ import {
   isNavTabVisible,
   NAV_OPTIONAL_TAB_IDS,
   NAV_TAB_ORDER_DEFAULT,
+  NAV_TAB_REGISTRY,
   resolveOrderedNavTabIds,
   setNavTabPlacement,
   toggleNavTabVisibility,
 } from '@/modules/layout'
-import { EMBED_TAB_ACCENTS, resolveEmbedNavAccent } from '@/modules/layout'
+import { resolveEmbedNavAccent } from '@/modules/layout'
 import { resolveEmbedIconComponent } from '@/modules/layout'
 import { DEFAULT_BRAND_LOGO_URL } from '@/modules/layout'
 import { resolveMoviePilotUrl } from '@/modules/layout'
 
 const layoutStore = useLayoutStore()
 
-// 核心 Tab 元信息（id / label / path / icon / accent），顺序为默认顺序
-const CORE_NAV_TABS = [
-  { id: 'devices', label: '设备', path: '/devices', icon: Smartphone, accent: 'var(--wk-accent)' },
-  { id: 'security', label: '安防', path: '/security', icon: ShieldCheck, accent: 'var(--wk-danger)' },
-  { id: 'linkage', label: '联动', path: '/linkage', icon: Workflow, accent: 'var(--wk-accent)' },
-  { id: 'events', label: '事件', path: '/events', icon: ScrollText, accent: 'var(--wk-accent)' },
-  { id: 'notifications', label: '通知', path: '/notifications', icon: Bell, accent: 'var(--wk-accent)' },
-  {
-    id: 'earthquake-history',
-    label: '地震',
-    path: '/earthquake-history',
-    icon: Activity,
-    accent: 'var(--wk-accent)',
-  },
-]
+// 核心 Tab 元信息直接取自共享注册表，避免与顶栏构建器各自维护一份（旧版 linkage 已下线）
+const CORE_NAV_TAB_IDS = ['devices', 'security', 'events', 'notifications', 'earthquake-history']
+const CORE_NAV_TABS = CORE_NAV_TAB_IDS.map((id) => NAV_TAB_REGISTRY[id]).filter(Boolean)
 
 const draggingIndex = ref(-1)
 const dragOverIndex = ref(-1)
@@ -280,12 +255,13 @@ const dynamicNavTabs = computed(() => {
       })
     })
   } else if (resolveMoviePilotUrl(layoutStore.layoutConfig)) {
+    const media = NAV_TAB_REGISTRY.media
     tabs.push({
       id: 'media',
-      label: '影视',
-      path: '/embed/movie-pilot',
+      label: media.label,
+      path: media.path,
       icon: resolveEmbedIconComponent('MonitorPlay'),
-      accent: EMBED_TAB_ACCENTS[0],
+      accent: media.accent,
     })
   }
   return tabs
@@ -343,7 +319,7 @@ function tabMeta(id) {
       id,
       label: id,
       path: '/',
-      icon: Smartphone,
+      icon: NAV_TAB_REGISTRY.devices.icon,
       accent: 'var(--wk-accent)',
     }
   )

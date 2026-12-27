@@ -240,7 +240,9 @@ export function coverState(
             : null
           : Math.max(0, Math.min(100, currentPosition))
       : null,
-    computedTiltPosition = hasTiltFeedback ? currentTiltPosition : currentPosition,
+    // 梦幻帘没有独立叶片通道时，`current_position` 是整体轨道位置，不能冒充叶片角度；
+    // 否则界面会把「整体开合 50%」显示成「叶片角度 50%」。
+    computedTiltPosition = hasTiltFeedback ? currentTiltPosition : isDreamCover ? null : currentPosition,
     isKnownRailState = Object.hasOwn(stateLabelByState, normalizedState),
     isBoundCover = /^cover\.[a-z0-9_]+$/.test(entityId) && rawState.available !== false,
     // 晾衣架需具备 open/close/stop（features & 0xb），且
@@ -342,7 +344,7 @@ export function coverState(
   )
   return isAirerDevice ? airerState(coverStatus as any, options) : coverStatus
 }
-export function coverCanAdjustBlades(coverStatus: any, estimatedStatus = coverStatus) {
+export function coverCanAdjustBlades(coverStatus: any, estimatedStatus = coverStatus, motorReversed = false) {
   if (
     !coverStatus.available ||
     !(coverStatus.bladeSupported || coverStatus.tiltOpenSupported || coverStatus.tiltCloseSupported)
@@ -350,20 +352,19 @@ export function coverCanAdjustBlades(coverStatus: any, estimatedStatus = coverSt
     return false
   // 普通窗帘的滑杆就是整体开合位置，有位置能力即可调。
   if (!coverStatus.dream) return true
-  // 拿不到独立叶片反馈的梦幻帘：整体位置就是唯一可调轴（它同时承担叶片角度），
-  // 不做「必须停在两端」的门禁 —— 否则中间位置会把滑杆整根禁掉，用户无路可走。
-  if (!coverStatus.overallFeedbackAvailable) return true
-  // 有独立叶片反馈时：运动过程中（含轨道在途 / 乐观预览）一律不许调叶片，否则界面会先
-  // 「到位」放行滑杆，而后端此刻仍认为轨道在运行，下发就被拒。必须等 HA 真的报停稳。
+  // 梦幻帘没有原生叶片通道（无 tilt 能力位、也无 current_tilt_position）时，
+  // 这台设备只有整体轨道轴，不存在可调的叶片；不能再用位置通道冒充叶片。
+  if (!coverStatus.tiltSupported && !coverStatus.tiltOpenSupported && !coverStatus.tiltCloseSupported) return false
+  // 运动过程中（含轨道在途 / 乐观预览）一律不许调叶片，否则界面会先「到位」放行滑杆，
+  // 而后端此刻仍认为轨道在运行，下发就被拒。必须等 HA 真的报停稳。
   if (estimatedStatus?.moving || estimatedStatus?.opening || estimatedStatus?.closing) return false
-  // 停稳后，轨道还得停在「全开」或「全关」两端；停在中间位置时滑杆禁用（置灰）。
-  // 位置优先取设备自报值：presentation 里的位置可能还在做收尾平滑动画
-  // （设备已经报了 60，动画还停在 100），拿动画值判断会把「半开」误判成「全开」而错误放行。
-  const settledPosition =
-    (coverStatus.positionKnown ? coverStatus.position : null) ??
-    estimatedStatus?.position ??
-    (estimatedStatus?.state === 'open' ? 100 : estimatedStatus?.state === 'closed' ? 0 : null)
-  return settledPosition === 0 || settledPosition === 100
+  // 与后端 `validate_cover_command` 同一套联锁：必须等设备自报停稳在「整体完全关闭」
+  // 端点（反向电机为 state=open + current_position=100）才允许翻转叶片。
+  return dreamBladesAllowed(
+    { ...((coverStatus.raw || {}) as any), available: coverStatus.available },
+    !!coverStatus.hasTiltFeedback,
+    motorReversed,
+  )
 }
 export function coverControl(coverDevice: any, serviceName: any, targetPosition: any) {
   const deviceLabel = coverDevice.windowOpener ? '开窗器' : '窗帘'
@@ -388,15 +389,12 @@ export function coverControl(coverDevice: any, serviceName: any, targetPosition:
     ['open_cover', 'close_cover', 'stop_cover', 'set_cover_position'].includes(serviceName)
   if (!capabilityKey || (!coverDevice[capabilityKey] && !allowAirerUnknown))
     throw new Error('设备不支持此' + deviceLabel + '操作。')
+  // 梦幻帘只有真正的叶片服务（翻转）才需要「整体停稳且完全关闭」的联锁；
+  // `set_cover_position` 始终控制整体轨道，不再当作叶片通道拦截。
   if (
     coverDevice.dream &&
-    ['set_cover_position', 'set_cover_tilt_position', 'open_cover_tilt', 'close_cover_tilt'].includes(serviceName) &&
-    (!coverCanAdjustBlades(coverDevice) ||
-      !dreamBladesAllowed(
-        { ...((coverDevice.raw || {}) as any), available: coverDevice.available },
-        !!coverDevice.hasTiltFeedback,
-        false,
-      ))
+    ['set_cover_tilt_position', 'open_cover_tilt', 'close_cover_tilt'].includes(serviceName) &&
+    !coverCanAdjustBlades(coverDevice, coverDevice, coverDevice.motorReversed === true)
   )
     throw new Error('只有确认整体完全关闭且停止后，才能调整叶片。')
   let serviceData: Record<string, any> = {}

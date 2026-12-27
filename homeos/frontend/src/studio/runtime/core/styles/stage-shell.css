@@ -60,23 +60,23 @@
   opacity: 0.45;
 }
 .interaction3d-stage .i3d-lock-panel .i3d-nas-status.is-locked {
-  color: var(--wk-success, #5fd69a);
+  color: var(--i3d-value-positive, var(--wk-success, #5fd69a));
 }
 .interaction3d-stage .i3d-lock-panel .i3d-nas-status.is-unlocked,
 .interaction3d-stage .i3d-lock-panel .i3d-nas-status.is-warning {
-  color: var(--wk-accent, #ff9d2e);
+  color: var(--i3d-value-warning, var(--wk-warning-text, #ffd07a));
 }
 .interaction3d-stage .i3d-lock-panel .i3d-nas-status.is-moving {
-  color: var(--wk-accent, #ff9d2e);
+  color: var(--i3d-value-active, var(--wk-accent-text, #ffc071));
 }
 .interaction3d-stage .i3d-lock-panel .i3d-nas-status.is-jammed {
-  color: var(--wk-danger, #ff6b72);
+  color: var(--i3d-value-danger, var(--wk-danger-text, #ff9aa0));
 }
 .interaction3d-stage .i3d-lock-panel .i3d-nas-status.is-normal {
-  color: var(--wk-accent-text, #ffc071);
+  color: var(--i3d-value-neutral, var(--wk-ink, #f5f7f9));
 }
 .interaction3d-stage .i3d-lock-panel .i3d-nas-status.is-unknown {
-  color: var(--wk-muted, #8794a1);
+  color: var(--i3d-value-muted, var(--wk-muted, #8794a1));
 }
 .interaction3d-stage .i3d-lock-details {
   /* 两条电量并排等分卡片整宽；绑了门磁时门磁芯片（.is-door）单独占一行。 */
@@ -105,20 +105,20 @@
   border: 1px solid var(--wk-line-soft, rgba(255, 255, 255, 0.07));
   border-radius: 8px;
   background: var(--wk-line-faint, rgba(255, 255, 255, 0.04));
-  color: var(--wk-muted, #8794a1);
+  color: var(--i3d-value-muted, var(--wk-muted, #8794a1));
   font-size: 12px;
   /* 芯片内是「名称 + 数值」，两者都保持单行不折行。 */
   white-space: nowrap;
 }
 .interaction3d-stage .i3d-lock-detail-name {
-  color: var(--wk-muted, #8794a1);
+  color: var(--i3d-value-muted, var(--wk-muted, #8794a1));
   font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .interaction3d-stage .i3d-lock-detail-value {
   margin-left: auto;
-  color: var(--wk-ink, #f5f7f9);
+  color: var(--i3d-value-neutral, var(--wk-ink, #f5f7f9));
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
@@ -129,26 +129,26 @@
   bottom: 0;
   left: 0;
   height: 2px;
-  background: var(--wk-success, #5fd69a);
+  background: var(--i3d-value-positive, var(--wk-success, #5fd69a));
   transition: width 0.3s ease;
 }
 .interaction3d-stage .i3d-lock-detail.is-warning .i3d-lock-detail-value {
-  color: var(--wk-warning-text, #ffd07a);
+  color: var(--i3d-value-warning, var(--wk-warning-text, #ffd07a));
 }
 .interaction3d-stage .i3d-lock-detail.is-warning .i3d-lock-detail-gauge {
-  background: var(--wk-warning, #ffb020);
+  background: var(--i3d-value-warning, var(--wk-warning, #ffb020));
 }
 .interaction3d-stage .i3d-lock-detail.is-danger .i3d-lock-detail-value {
-  color: var(--wk-danger-text, #ff9aa0);
+  color: var(--i3d-value-danger, var(--wk-danger-text, #ff9aa0));
 }
 .interaction3d-stage .i3d-lock-detail.is-danger .i3d-lock-detail-gauge {
-  background: var(--wk-danger, #ff6b72);
+  background: var(--i3d-value-danger, var(--wk-danger, #ff6b72));
 }
 .interaction3d-stage .i3d-lock-detail.is-unknown .i3d-lock-detail-value {
-  color: var(--wk-muted, #8794a1);
+  color: var(--i3d-value-muted, var(--wk-muted, #8794a1));
 }
 .interaction3d-stage .i3d-lock-detail.is-unknown .i3d-lock-detail-gauge {
-  background: rgba(160, 170, 178, 0.3);
+  background: color-mix(in srgb, var(--i3d-value-muted, #8794a1) 35%, transparent);
 }
 .interaction3d-stage .i3d-lock-panel input {
   width: 100%;

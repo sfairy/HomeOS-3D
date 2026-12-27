@@ -70,10 +70,18 @@
 .interaction3d-stage .i3d-marker.is-temperature-humidity {
   min-width: 0;
   border-radius: 14px;
-  pointer-events: none;
-  cursor: default;
+  pointer-events: auto;
+  cursor: pointer;
   transform: translate(-50%, -100%);
   transform-origin: 50% 100%;
+}
+.interaction3d-stage .i3d-marker.is-temperature-humidity:focus-visible {
+  outline: none;
+}
+.interaction3d-stage .i3d-marker.is-temperature-humidity:focus-visible .i3d-temperature-humidity-card:before {
+  box-shadow:
+    var(--wk-focus-ring, 0 0 0 2px var(--wk-bg-deep, #0a0f14), 0 0 0 4px var(--wk-accent, #ffa73a)),
+    0 8px 22px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
 }
 .interaction3d-stage .i3d-marker.is-temperature-humidity:active {
   transform: translate(-50%, -100%);
@@ -92,8 +100,8 @@
   cursor: move;
 }
 .interaction3d-stage .i3d-temperature-humidity-card {
-  --meter-top: #303d4b;
-  --meter-bottom: #222d38;
+  --meter-top: var(--wk-surface-3, #1b2631);
+  --meter-bottom: var(--wk-surface, #111820);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -107,10 +115,18 @@
   isolation: isolate;
   color: var(--wk-ink, #f5f7f9);
   text-align: left;
-  pointer-events: none;
-  font:
-    12px / 1.4 Helvetica Neue,
-    sans-serif;
+  pointer-events: auto;
+  font-family: var(--wk-font-sans, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif);
+  font-size: 1em;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+.interaction3d-stage .i3d-marker.is-editable-temperature-humidity .i3d-temperature-humidity-card {
+  cursor: move;
+}
+.interaction3d-stage .i3d-marker.is-temperature-humidity:hover .i3d-temperature-humidity-card:before {
+  border-color: var(--wk-focus-border, rgba(255, 167, 58, 0.72));
 }
 .interaction3d-stage .i3d-temperature-humidity-card:before {
   content: "";
@@ -149,7 +165,7 @@
 }
 .interaction3d-stage[data-scene-style="warm-wood"] .i3d-car-tires,
 .interaction3d-stage[data-scene-style="natural-wood"] .i3d-car-tires {
-  color: #4e4438;
+  color: var(--wk-wood-ink, #4e4438);
 }
 .interaction3d-stage .i3d-car-tire-lines {
   position: absolute;
@@ -236,20 +252,115 @@
 .interaction3d-stage .i3d-temperature-humidity-title {
   flex: 1 1 0;
   min-width: 0;
+  overflow: hidden;
   font-size: 1em;
   font-weight: 650;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.interaction3d-stage .i3d-environment-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 1px 6px;
+  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border-radius: var(--wk-radius-pill, 9999px);
+  color: var(--wk-sensor-offline, var(--wk-muted, #8794a1));
+  background: var(--wk-sensor-offline-soft, rgba(135, 148, 161, 0.12));
+  font-size: 0.72em;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.interaction3d-stage .i3d-environment-badge.is-offline {
+  border-color: var(--wk-sensor-offline-line, rgba(135, 148, 161, 0.3));
+  color: var(--wk-sensor-offline-text, var(--wk-sensor-offline, var(--wk-muted, #8794a1)));
+  background: var(--wk-sensor-offline-soft, rgba(135, 148, 161, 0.12));
+}
+.interaction3d-stage .i3d-environment-badge.is-warn {
+  border-color: var(--wk-sensor-warning-line, var(--wk-warning-line, rgba(255, 176, 32, 0.32)));
+  color: var(--wk-sensor-warning-text, var(--wk-warning-text, #ffd07a));
+  background: var(--wk-sensor-warning-soft, var(--wk-warning-soft, rgba(255, 176, 32, 0.12)));
+}
+.interaction3d-stage .i3d-environment-badge.is-stale {
+  border-color: var(--wk-sensor-warning-line, var(--wk-warning-line, rgba(255, 176, 32, 0.32)));
+  color: var(--wk-sensor-warning-text, var(--wk-warning-text, #ffd07a));
+  background: var(--wk-sensor-warning-soft, var(--wk-warning-soft, rgba(255, 176, 32, 0.12)));
+}
+.interaction3d-stage .i3d-temperature-humidity-card.is-env-offline {
+  opacity: 0.72;
+}
+.interaction3d-stage .i3d-temperature-humidity-card.is-env-stale .i3d-meter-reading:not(.is-unavailable) {
+  opacity: 0.86;
+}
+.interaction3d-stage .i3d-temperature-humidity-card .i3d-meter-reading.is-tone-good .i3d-meter-number {
+  color: var(--wk-sensor-active-text, var(--wk-success-text, #8cebc0));
+}
+.interaction3d-stage .i3d-temperature-humidity-card .i3d-meter-reading.is-tone-warn .i3d-meter-number,
+.interaction3d-stage .i3d-temperature-humidity-card .i3d-environment-battery.is-tone-warn .i3d-meter-number {
+  color: var(--wk-sensor-warning-text, var(--wk-warning-text, #ffd07a));
+}
+.interaction3d-stage .i3d-temperature-humidity-card .i3d-meter-reading.is-tone-bad .i3d-meter-number,
+.interaction3d-stage .i3d-temperature-humidity-card .i3d-environment-battery.is-tone-bad .i3d-meter-number {
+  color: var(--wk-sensor-alert-text, var(--wk-danger-text, #ff9aa0));
+}
+.interaction3d-stage .i3d-temperature-humidity-card .i3d-environment-battery.is-tone-good .i3d-meter-number {
+  color: var(--wk-sensor-active-text, var(--wk-success-text, #8cebc0));
+}
+.interaction3d-stage .i3d-temperature-humidity-card .i3d-environment-battery.is-tone-unknown .i3d-meter-number,
+.interaction3d-stage .i3d-temperature-humidity-card .i3d-meter-reading.is-unavailable .i3d-meter-number {
+  color: var(--wk-sensor-offline, var(--wk-muted, #8794a1));
+}
+/* 指标图标与电量图标随行的语义 tone 联动；单位保持 muted，避免整行一起变色。 */
+.interaction3d-stage .i3d-temperature-humidity-card .i3d-meter-reading.is-tone-good > .i3d-meter-icon,
+.interaction3d-stage .i3d-temperature-humidity-card .i3d-environment-battery.is-tone-good > .i3d-meter-icon {
+  color: var(--wk-sensor-active, var(--wk-success, #5fd69a));
+}
+.interaction3d-stage .i3d-temperature-humidity-card .i3d-meter-reading.is-tone-warn > .i3d-meter-icon,
+.interaction3d-stage .i3d-temperature-humidity-card .i3d-environment-battery.is-tone-warn > .i3d-meter-icon {
+  color: var(--wk-sensor-warning, var(--wk-warning, #ffb020));
+}
+.interaction3d-stage .i3d-temperature-humidity-card .i3d-meter-reading.is-tone-bad > .i3d-meter-icon,
+.interaction3d-stage .i3d-temperature-humidity-card .i3d-environment-battery.is-tone-bad > .i3d-meter-icon {
+  color: var(--wk-sensor-alert, var(--wk-danger, #ff6b72));
+}
+.interaction3d-stage .i3d-temperature-humidity-card .i3d-meter-reading.is-tone-unknown > .i3d-meter-icon,
+.interaction3d-stage .i3d-temperature-humidity-card .i3d-meter-reading.is-unavailable > .i3d-meter-icon,
+.interaction3d-stage .i3d-temperature-humidity-card .i3d-environment-battery.is-tone-unknown > .i3d-meter-icon,
+.interaction3d-stage .i3d-temperature-humidity-card .i3d-environment-battery.is-unavailable > .i3d-meter-icon {
+  color: var(--wk-sensor-offline, var(--wk-muted, #8794a1));
+}
+.interaction3d-stage .i3d-temperature-humidity-card .i3d-meter-reading > .i3d-meter-unit {
+  color: var(--wk-sensor-offline, var(--wk-muted, #8794a1));
+  opacity: 0.78;
+}
+/* 新鲜度/离线状态联动标题颜色，避免只有徽标和数字变色。 */
+.interaction3d-stage .i3d-temperature-humidity-card.is-env-stale .i3d-temperature-humidity-title {
+  color: var(--wk-sensor-warning-text, var(--wk-warning-text, #ffd07a));
+}
+.interaction3d-stage .i3d-temperature-humidity-card.is-env-offline .i3d-temperature-humidity-title {
+  color: var(--wk-sensor-offline-text, var(--wk-sensor-offline, var(--wk-muted, #8794a1)));
+}
+/* 暖木主题下卡片正文用木色墨色，不再保留青色读数。 */
+.interaction3d-stage[data-scene-style="warm-wood"] .i3d-temperature-humidity-card,
+.interaction3d-stage[data-scene-style="natural-wood"] .i3d-temperature-humidity-card {
+  color: var(--wk-wood-ink, #3d3b35);
 }
 .interaction3d-stage .i3d-environment-battery {
-  display: flex;
-  flex-wrap: wrap;
+  display: inline-flex;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 3px;
   max-width: 100%;
   margin-left: auto;
   font-size: 0.9em;
-  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.interaction3d-stage .i3d-environment-battery .i3d-meter-unit {
+  margin-left: 0;
+  font-size: 0.86em;
+  opacity: 0.72;
 }
 .interaction3d-stage .i3d-temperature-humidity-card [hidden] {
   display: none !important;
@@ -265,13 +376,59 @@
   font-variant-numeric: tabular-nums;
 }
 .interaction3d-stage .i3d-meter-reading {
+  position: relative;
   display: grid;
-  grid-template-columns: 1.2em minmax(0, 1fr) max-content var(--meter-unit-width, max-content);
+  grid-template-columns: minmax(0, 1.2em) minmax(0, 1fr) minmax(0, max-content) minmax(
+      0,
+      var(--meter-unit-width, max-content)
+    );
   align-items: baseline;
   align-content: start;
   gap: 4px;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.interaction3d-stage .i3d-meter-sparkline {
+  position: absolute;
+  right: 0;
+  bottom: -4px;
+  width: 46%;
+  height: 9px;
+  overflow: visible;
+  color: var(--wk-muted, #8794a1);
+  opacity: 0.72;
+  pointer-events: none;
+}
+.interaction3d-stage .i3d-meter-sparkline[hidden] {
+  display: none;
+}
+.interaction3d-stage .i3d-meter-sparkline path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.interaction3d-stage .i3d-meter-reading.is-tone-good > .i3d-meter-sparkline {
+  color: var(--wk-success, #5fd69a);
+}
+.interaction3d-stage .i3d-meter-reading.is-tone-warn > .i3d-meter-sparkline {
+  color: var(--wk-warning, #ffb020);
+}
+.interaction3d-stage .i3d-meter-reading.is-tone-bad > .i3d-meter-sparkline {
+  color: var(--wk-danger, #ff6b72);
+}
+.interaction3d-stage .i3d-environment-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
 }
 .interaction3d-stage .is-metric-names-hidden .i3d-meter-reading {
   grid-template-columns: 1.2em minmax(0, 1fr) var(--meter-unit-width, max-content);
@@ -295,14 +452,21 @@
 }
 .interaction3d-stage .is-meter-narrow .i3d-meter-reading {
   grid-template-columns: minmax(0, 1.2em) minmax(0, 1fr) minmax(0, min(var(--meter-unit-width), 45%));
-  grid-template-rows: repeat(2, 1fr);
-  align-content: stretch;
+  grid-template-rows: auto auto;
+  align-content: start;
+  row-gap: var(--meter-row-gap, 2px);
 }
 .interaction3d-stage .is-meter-narrow .i3d-meter-reading > * {
   box-sizing: border-box;
   white-space: normal;
   min-width: 0;
   max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.interaction3d-stage .is-meter-narrow .i3d-meter-number,
+.interaction3d-stage .is-meter-narrow .i3d-meter-unit {
+  overflow: visible;
+  text-overflow: clip;
 }
 .interaction3d-stage .is-meter-narrow .i3d-meter-icon {
   grid-area: 1 / 1;
@@ -318,7 +482,9 @@
 }
 .interaction3d-stage .is-meter-stacked .i3d-meter-reading {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: repeat(4, 1fr);
+  grid-template-rows: repeat(4, auto);
+  align-content: start;
+  row-gap: var(--meter-row-gap, 1px);
 }
 .interaction3d-stage .is-meter-stacked .i3d-meter-label {
   grid-area: 2 / 1;
@@ -330,7 +496,7 @@
   grid-area: 4 / 1;
 }
 .interaction3d-stage .is-metric-names-hidden .is-meter-stacked .i3d-meter-reading {
-  grid-template-rows: repeat(3, 1fr);
+  grid-template-rows: repeat(3, auto);
 }
 .interaction3d-stage .is-metric-names-hidden .is-meter-stacked .i3d-meter-number {
   grid-area: 2 / 1;
@@ -341,8 +507,21 @@
 .interaction3d-stage .i3d-meter-number {
   min-width: 0;
   max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .interaction3d-stage .i3d-meter-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 0.85em;
   padding-right: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .interaction3d-stage .i3d-temperature-humidity-card,
+  .interaction3d-stage .i3d-temperature-humidity-card *,
+  .interaction3d-stage .i3d-car-tires * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

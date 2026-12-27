@@ -1,4 +1,5 @@
 import { domElement } from '@/studio/shared/util/dom'
+import { batteryLevelTone } from '@/studio/shared/util/battery-level'
 import { createPopupFeedback } from '@/studio/shared/util/popup-feedback'
 import { createStageDeviceVisual } from '../core/stage-device-visual'
 import {
@@ -1182,29 +1183,45 @@ export function renderSecurityAlarmCard(markerElement: HTMLElement, alarmConfig:
   const documentNode = markerElement.ownerDocument
   const reading = securityAlarmReading(alarmConfig, stateSource)
   let cardElement = markerElement.querySelector<HTMLElement>('.i3d-alarm-card')
-  if (!cardElement) {
+  // 旧结构（左侧大图标 + 底部胶囊）在热更新复用时整体重建，排布对齐温湿度卡片：标题行 + 分隔线读数行。
+  if (
+    !cardElement ||
+    !cardElement.querySelector('.i3d-alarm-card-header') ||
+    !cardElement.querySelector('.i3d-alarm-card-values') ||
+    !cardElement.querySelector('.i3d-alarm-card-reading')
+  ) {
     cardElement = documentNode.createElement('span')
     cardElement.className = 'i3d-alarm-card'
+    const headerElement = domElement(documentNode, 'span', 'i3d-alarm-card-header')
+    const titleElement = domElement(documentNode, 'strong', 'i3d-alarm-card-title')
+    const batteryElement = domElement(documentNode, 'small', 'i3d-alarm-card-battery')
+    const batteryIconElement = domElement(documentNode, 'i', 'i3d-meter-icon i3d-alarm-card-battery-icon')
+    batteryIconElement.setAttribute('aria-hidden', 'true')
+    batteryElement.append(
+      batteryIconElement,
+      domElement(documentNode, 'span', 'i3d-meter-label', '电量'),
+      domElement(documentNode, 'span', 'i3d-meter-number'),
+      domElement(documentNode, 'span', 'i3d-meter-unit'),
+    )
+    const workElement = domElement(documentNode, 'em', 'i3d-alarm-card-work')
+    headerElement.append(titleElement, batteryElement, workElement)
+    const valuesElement = domElement(documentNode, 'span', 'i3d-alarm-card-values')
+    const readingElement = domElement(documentNode, 'span', 'i3d-alarm-card-reading')
     const iconElement = domElement(documentNode, 'i', 'i3d-alarm-icon')
     iconElement.setAttribute('aria-hidden', 'true')
-    const textElement = domElement(documentNode, 'span', 'i3d-alarm-card-text')
-    const titleElement = domElement(documentNode, 'strong', 'i3d-alarm-card-title')
+    const labelElement = domElement(documentNode, 'span', 'i3d-alarm-card-label')
     const detailElement = domElement(documentNode, 'span', 'i3d-alarm-card-detail')
-    const batteryElement = domElement(documentNode, 'small', 'i3d-alarm-card-battery')
-    const workElement = domElement(documentNode, 'em', 'i3d-alarm-card-work')
-    textElement.append(titleElement, detailElement, batteryElement)
-    cardElement.append(iconElement, textElement, workElement)
+    readingElement.append(iconElement, labelElement, detailElement)
+    valuesElement.append(readingElement)
+    cardElement.append(headerElement, valuesElement)
     markerElement.replaceChildren(cardElement)
   }
-  let workElement = cardElement.querySelector<HTMLElement>('.i3d-alarm-card-work')
-  if (!workElement) {
-    workElement = documentNode.createElement('em')
-    workElement.className = 'i3d-alarm-card-work'
-    cardElement.append(workElement)
-  }
+  const workElement = cardElement.querySelector<HTMLElement>('.i3d-alarm-card-work')!
+  // 告警类别驱动语义配色：燃气泄漏走 warning 琥珀色，烟感/水浸/CO 等保持 danger。
+  cardElement.dataset.kind = String(reading.kind || alarmConfig?.kind || 'security')
   // event 态卡片按 alarm 配色；event-idle / dirty 走对应 data-status 样式
   cardElement.dataset.status = reading.status === 'event' ? 'alarm' : reading.status
-  // 卡片宽度仍按配置定格；字号放大时由 CSS 的 min-width（calc(66px + 1em)）兜底撑开。
+  // 卡片宽度仍按配置定格；字号放大时由 CSS 的 min-width（calc(52px + 3.8em)）兜底撑开。
   cardElement.style.width = (alarmConfig?.size ?? 340) + 'px'
   cardElement.style.fontSize = (alarmConfig?.fontSize ?? 21) + 'px'
   cardElement.style.setProperty('--label-background-opacity', String(alarmConfig?.opacity ?? 1))
@@ -1212,7 +1229,11 @@ export function renderSecurityAlarmCard(markerElement: HTMLElement, alarmConfig:
   const maskUrl = "url('" + MDI_SVG + reading.icon + ".svg')"
   iconElement.style.maskImage = maskUrl
   iconElement.style.webkitMaskImage = maskUrl
-  cardElement.querySelector('strong')!.textContent = reading.label
+  cardElement.querySelector('.i3d-alarm-card-title')!.textContent = reading.label
+  const kindLabelElement = cardElement.querySelector<HTMLElement>('.i3d-alarm-card-label')!
+  const kindLabel = SECURITY_ALARM_TYPES[String(reading.kind || '')]?.label || reading.label
+  kindLabelElement.textContent = kindLabel
+  kindLabelElement.title = kindLabel
   const detailElement = cardElement.querySelector<HTMLElement>('.i3d-alarm-card-detail')!
   if (reading.sources?.length) {
     detailElement.replaceChildren(
@@ -1240,13 +1261,34 @@ export function renderSecurityAlarmCard(markerElement: HTMLElement, alarmConfig:
   batteryElement.hidden = !alarmConfig?.batteryEntityId
   const batteryEntry = readEntityState(stateSource, alarmConfig?.batteryEntityId)
   const batteryState = batteryEntry?.newState || batteryEntry
-  const batteryText =
+  const batteryValue =
     batteryState?.available !== false &&
     String(batteryState?.state ?? '').trim() &&
     Number.isFinite(Number(batteryState?.state))
-      ? String(batteryState.state) + (batteryState?.attributes?.unit_of_measurement || '%')
+      ? Number(batteryState.state)
+      : null
+  const batteryUnitText = batteryValue !== null ? batteryState?.attributes?.unit_of_measurement || '%' : ''
+  const batteryText = batteryValue !== null ? String(batteryState.state) + batteryUnitText : '—'
+  // 电量读数对齐温湿度卡片：电池图标 + 电量 + 数值 + 单位，按电量档位联动语义色；
+  // 完整读法留在 aria-label / title 里。
+  const batteryNumberElement = batteryElement.querySelector<HTMLElement>('.i3d-meter-number')!
+  const batteryUnitElement = batteryElement.querySelector<HTMLElement>('.i3d-meter-unit')!
+  batteryNumberElement.textContent = alarmConfig?.batteryEntityId
+    ? batteryValue !== null
+      ? String(batteryState.state)
       : '—'
-  batteryElement.textContent = alarmConfig?.batteryEntityId ? '电量 ' + batteryText : ''
+    : ''
+  batteryUnitElement.textContent = alarmConfig?.batteryEntityId ? batteryUnitText : ''
+  batteryUnitElement.hidden = !alarmConfig?.batteryEntityId || !batteryUnitText
+  batteryElement.classList.toggle('is-unavailable', !alarmConfig?.batteryEntityId || batteryValue === null)
+  batteryElement.setAttribute('aria-label', '电量 ' + batteryText)
+  batteryElement.title = '电量 ' + batteryText
+  if (batteryValue !== null && alarmConfig?.batteryEntityId) {
+    const batteryTone = batteryLevelTone(batteryValue)
+    batteryElement.dataset.tone = batteryTone === 'danger' ? 'bad' : batteryTone
+  } else {
+    delete batteryElement.dataset.tone
+  }
 
   const workEntry = readEntityState(stateSource, alarmConfig?.workStateEntityId)
   const workState = securityAlarmWorkState(
@@ -1256,7 +1298,6 @@ export function renderSecurityAlarmCard(markerElement: HTMLElement, alarmConfig:
   )
   const showWork = !!alarmConfig?.workStateEntityId
   workElement.hidden = !showWork
-  cardElement.classList.toggle('has-work-state', showWork)
   if (showWork) {
     workElement.dataset.status = workState.status || 'unknown'
     workElement.textContent = workState.label || '—'

@@ -1,5 +1,6 @@
 import { CARD_TEXT_SIZE_PX } from '@/studio/bridge/presets'
 import { formatEntityNumber } from '@/studio/shared/util/ha-number'
+import { batteryLevelTone, batteryToneToValueTone } from '@/studio/shared/util/battery-level'
 import { domElement } from '@/studio/shared/util/dom'
 import { buildBindingIndex } from '../../shared/binding-index'
 import { setValueTone, type ValueTone } from '../device/semantic-resolver'
@@ -29,11 +30,7 @@ export function updateCarCard(containerElement: any, carConfig: any, carOptions:
     statusElement = cardElement.querySelector('.i3d-car-status'),
     batteryTone: ValueTone = !state.batteryAvailable
       ? 'muted'
-      : state.battery !== null && state.battery <= 20
-        ? 'danger'
-        : state.battery !== null && state.battery <= 40
-          ? 'warning'
-          : 'neutral',
+      : (batteryToneToValueTone(batteryLevelTone(state.battery)) as ValueTone),
     statusTone: ValueTone = state.charging === true ? 'positive' : state.available ? 'muted' : 'muted'
   return (
     (cardElement.querySelector('.i3d-car-name').textContent = carConfig.label || carConfig.deviceName || '汽车'),

@@ -437,9 +437,23 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
     try {
       return await onControl(wrappedControl)
     } finally {
-      extraPressPending.get(entityId) === pendingToken &&
-        (extraPressPending.delete(entityId), !isDisposed && purifierExtras.refreshActions())
+      if (extraPressPending.get(entityId) === pendingToken) {
+        extraPressPending.delete(entityId)
+        if (!isDisposed) {
+          purifierExtras.refreshActions()
+          refreshDeviceVisualBusy()
+        }
+      }
     }
+  }
+  function refreshDeviceVisualBusy() {
+    if (isDisposed) return
+    const available = !deviceVisual.root.classList.contains('is-unavailable'),
+      busy =
+        available &&
+        (pendingPower.size > 0 || extraPressPending.size > 0 || gameMainElement.getAttribute('aria-busy') === 'true')
+    deviceVisual.root.classList.toggle('is-busy', busy)
+    deviceVisual.root.setAttribute('aria-busy', String(busy))
   }
   const readPower = () =>
     lastItem?.item?.deviceKind === 'computer' ? computerPower(lastItem.item, lastItem.states) : null
@@ -495,6 +509,7 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
     powerButton.title = lastItem.editing ? '编辑预览不可控制设备' : currentPower?.reason || ''
     extraErrorElement.hidden = !extraErrorElement.textContent
     rootElement.setAttribute('aria-busy', String(!!pendingRequest))
+    refreshDeviceVisualBusy()
   }
   async function sendPowerCommand(command: any) {
     const entityId = command?.entityId
@@ -567,6 +582,7 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
             element: gameMainElement,
             feedbackSlot: feedbackSlot,
             onControl: onControl,
+            onBusyChange: refreshDeviceVisualBusy,
           })),
           gameConsoleMain.update(incomingState),
           gameConsoleMain.setVisible(true))
@@ -590,9 +606,6 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
               unknown: '状态未知',
             } as Record<string, string>
           )[String(status.status)] || ''),
-        (statusElement.style.color = status.color
-          ? 'var(--i3d-device-status-' + status.status + ',' + status.color + ')'
-          : ''),
         setValueTone(
           statusElement,
           (
@@ -638,7 +651,6 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
                 : 'muted'
         statusElement.hidden = false
         statusElement.textContent = gameConsoleView.label
-        statusElement.style.color = gameConsoleView.color
         setValueTone(statusElement, gameTone, 'state')
         hintElement.hidden = true
       }
@@ -653,7 +665,16 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
         fridgeOpening =
           !!fridgeOpenings &&
           !!(fridgeOpenings.left || fridgeOpenings.right || fridgeOpenings.top || fridgeOpenings.bottom)
-      let visualAccent = status.color || '#c9a26d',
+      const statusAccentToken =
+        (
+          {
+            normal: 'var(--i3d-device-status-normal)',
+            warning: 'var(--i3d-device-status-warning)',
+            off: 'var(--i3d-device-status-unknown)',
+            unknown: 'var(--i3d-device-status-unknown)',
+          } as Record<string, string>
+        )[String(status.status)] || 'var(--wk-vis-device-accent, #c9a26d)'
+      let visualAccent = statusAccentToken,
         visualIntensity =
           status.status === 'normal' ? 1 : status.status === 'warning' ? 0.95 : status.status === 'off' ? 0 : 0.35,
         visualLevel =
@@ -668,6 +689,13 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
               ? 0.95
               : 0.7
         visualLevel = vehicleState.battery !== null ? Math.max(0, Math.min(1, vehicleState.battery / 100)) : visualLevel
+        visualAccent = !vehicleState.available
+          ? 'var(--i3d-device-status-unknown)'
+          : vehicleState.charging || (vehicleState.battery ?? 100) > 40
+            ? 'var(--i3d-device-status-normal)'
+            : (vehicleState.battery ?? 100) > 20
+              ? 'var(--i3d-device-status-warning)'
+              : 'var(--i3d-value-danger)'
       } else if (isGameConsole) {
         const consoleView = gameConsoleState(incomingState.item, incomingState.states)
         visualIntensity = !consoleView.available
@@ -678,7 +706,15 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
               ? 0.6
               : 0.2
         visualLevel = consoleView.mode === 'running' ? 1 : consoleView.mode === 'online' ? 0.55 : 0.15
-        visualAccent = consoleView.color || visualAccent
+        visualAccent =
+          (
+            {
+              running: 'var(--i3d-device-status-normal)',
+              online: 'var(--i3d-value-info)',
+              offline: 'var(--i3d-device-status-unknown)',
+              unknown: 'var(--i3d-device-status-unknown)',
+            } as Record<string, string>
+          )[String(consoleView.mode)] || visualAccent
       } else if (isFridge) {
         visualIntensity = fridgeOpening ? 1 : 0.55
         visualLevel = fridgeOpening ? 1 : 0.35
@@ -690,13 +726,17 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
         visualIntensity = 0.6
         visualLevel = 0.45
       }
+      const visualBusy =
+        pendingPower.size > 0 || extraPressPending.size > 0 || gameMainElement.getAttribute('aria-busy') === 'true'
       deviceVisual.sync({
         kind: (isFridge ? 'fridge' : modelVisualKind || 'generic') as StageDeviceVisualKind,
         on: status.status === 'normal',
+        running: status.status === 'normal' || status.status === 'warning',
         ambient: isModelVisual && status.status === 'none',
         available: status.status !== 'unknown',
         interactive: false,
         disabled: true,
+        busy: visualBusy,
         status: status.status || 'unknown',
         accent: visualAccent,
         label: titleElement.textContent || '设备',
@@ -1732,6 +1772,7 @@ function createGameConsoleMain({
   element: hostElement,
   feedbackSlot: inheritedFeedbackSlot,
   onControl: onControl,
+  onBusyChange: onBusyChange = () => {},
   fetchImage: fetchImage = (input: any, init?: any) => fetch(input, init),
 }: any) {
   const ownerDocument = hostElement.ownerDocument || globalThis.document,
@@ -1947,6 +1988,7 @@ function createGameConsoleMain({
       !consoleState.sources.length
     hostElement.setAttribute('aria-busy', String(!!pendingRequest))
     pickers.sync()
+    onBusyChange()
   }
 
   /**

@@ -10,6 +10,8 @@
  * - danger：异常/故障/严重告警/错误
  * - muted：关闭/空闲/未知/不可用/时间戳/次要元数据
  */
+import { batteryLevelTone, batteryToneToValueTone } from '@/studio/shared/util/battery-level'
+
 export type ValueTone = 'neutral' | 'active' | 'positive' | 'info' | 'warning' | 'danger' | 'muted'
 
 export type ValueKind = 'number' | 'state' | 'timestamp' | 'text'
@@ -51,12 +53,10 @@ function clampPercent(value: number): number {
   return Math.max(0, Math.min(100, value))
 }
 
-/** 电量阈值：≤20% 危险，≤40% 警告，其余保持中性。 */
+/** 电量阈值统一走共享 `batteryLevelTone()`：≤20% 危险，≤40% 警告，其余保持中性。 */
 function batteryToneFromPercent(percent: number | null): ValueTone {
   if (percent === null) return 'neutral'
-  if (percent <= 20) return 'danger'
-  if (percent <= 40) return 'warning'
-  return 'neutral'
+  return batteryToneToValueTone(batteryLevelTone(percent))
 }
 
 /** 资源占用阈值：≥90% 危险，≥80% 警告，其余保持中性。 */
@@ -77,10 +77,12 @@ function resolveBinarySensorTone(state: string, deviceClass: string): ValueTone 
       return on ? 'warning' : 'muted'
     case 'moisture':
     case 'smoke':
-    case 'gas':
     case 'carbon_monoxide':
     case 'tamper':
       return on ? 'danger' : 'muted'
+    // 燃气告警按计划统一使用 warning（水浸/烟雾/CO 才是 danger）。
+    case 'gas':
+      return on ? 'warning' : 'muted'
     case 'problem':
       return on ? 'danger' : 'positive'
     case 'connectivity':

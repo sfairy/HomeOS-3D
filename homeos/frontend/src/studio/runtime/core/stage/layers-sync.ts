@@ -342,17 +342,9 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
     navigationLayerHeight = deps.navigationLayerElement.offsetHeight || 36,
     toolbarHeight = deps.toolbarElement.offsetHeight || 30,
     lightPanelWidth = deps.lightPanelSection.offsetWidth || 360,
-    lightPanelHeight = (() => {
-      const panel = deps.lightPanelSection
-      const visibleChild = [...panel.children].find(
-        (child) => child instanceof HTMLElement && !child.hidden && getComputedStyle(child).display !== 'none',
-      ) as HTMLElement | undefined
-      return (
-        Math.max(panel.scrollHeight || 0, panel.offsetHeight || 0, visibleChild ? visibleChild.scrollHeight + 40 : 0) ||
-        400
-      )
-    })(),
-    lightPanelContentHeight = deps.lightPanelSection.classList.contains('is-light-combination') ? 0 : lightPanelHeight,
+    // `offsetHeight` 读取的是未缩放布局高度（不受 `transform: scale()` 影响）；弹窗无滚动/裁切，内容自然撑开。
+    lightPanelHeight = deps.lightPanelSection.offsetHeight || 400,
+    lightPanelContentHeight = lightPanelHeight,
     speakerPanelReservedHeight = lightPanelHeight
   // 楼层栏宽度/高度只在字号、缩放、楼层项文本或字体加载状态变化时才可能变化。
   const floorTabsMeasureKey =
@@ -508,8 +500,7 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
       : generalPopupSettings,
     isLightCombinationPanel = deps.lightPanelSection.classList.contains('is-light-combination'),
     isDefaultLightCombination = isLightCombinationPanel && !popupSettingsCustomEnabled(popupSettings),
-    combinationPanelHeight = 506
-  const fittedPanelHeight = isDefaultLightCombination ? combinationPanelHeight : speakerPanelReservedHeight
+    fittedPanelHeight = speakerPanelReservedHeight
   const popupPlacement = deps.computePopupPlacement({
     width: presentationWidth,
     height: presentationHeight,
@@ -520,11 +511,9 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
     settings: isDefaultLightCombination ? { custom: true, maxHeight: 92 } : popupSettings,
     fitContent: true,
     fitHeight: fittedPanelHeight,
-    minContentHeight: isDefaultLightCombination ? combinationPanelHeight : lightPanelContentHeight || fittedPanelHeight,
+    minContentHeight: lightPanelContentHeight || fittedPanelHeight,
   })
-  writeLayoutStyle(deps.lightPanelSection, '--i3d-control-max-height', popupPlacement.maxHeight + 'px')
-  if (isLightCombinationPanel)
-    deps.combinationPanel?.measure?.(isDefaultLightCombination ? combinationPanelHeight : popupPlacement.maxHeight)
+  if (isLightCombinationPanel) deps.combinationPanel?.measure?.(popupPlacement.maxHeight)
   writeLayoutStyle(deps.lightPanelSection, '--i3d-control-top', popupPlacement.top + 'px')
   writeLayoutStyle(deps.lightPanelSection, '--i3d-control-scale', String(popupPlacement.scale))
   writeLayoutStyle(deps.lightPanelSection, 'right', popupPlacement.right + 'px')

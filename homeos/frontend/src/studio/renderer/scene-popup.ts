@@ -29,8 +29,8 @@ export function createScenePopupView({
     popupCard = createPopupElement('section', 'hb-scene-popup-card')
   popupCard.dataset.sceneTheme = sceneStyle
   popupCard.setAttribute('aria-label', '情景模式弹窗')
-  popupCard.style.width = SCENE_POPUP_LAYOUT.width + 'px'
-  popupCard.style.height = SCENE_POPUP_LAYOUT.height + 'px'
+  popupCard.style.width = `min(${SCENE_POPUP_LAYOUT.width}px, calc(var(--hos-screen-w, 100vw) - 32px))`
+  popupCard.style.minHeight = `min(${SCENE_POPUP_LAYOUT.height}px, calc(var(--hos-screen-h, 100dvh) - 48px))`
   const popupHeading = createPopupElement('header', 'hb-scene-popup-heading'),
     popupHeadingBox = createPopupElement('div')
   if (
@@ -127,10 +127,12 @@ export function createScenePopupView({
       const copyElement = createPopupElement('span', 'hb-scene-popup-copy'),
         mainTextElement = createPopupElement('strong', '', popupProperties.mainText || '未命名情景'),
         secondaryTextElement = createPopupElement('small', '', popupProperties.secondaryText || '')
-      mainTextElement.style.webkitTextStroke =
-        clampNumberWithFallback(popupProperties.mainWeight, 0, 3, 0) + 'px currentColor'
-      secondaryTextElement.style.webkitTextStroke =
-        clampNumberWithFallback(popupProperties.secondaryWeight, 0, 3, 0) + 'px currentColor'
+      mainTextElement.style.fontWeight = String(
+        400 + clampNumberWithFallback(popupProperties.mainWeight, 0, 3, 0) * 100,
+      )
+      secondaryTextElement.style.fontWeight = String(
+        400 + clampNumberWithFallback(popupProperties.secondaryWeight, 0, 3, 0) * 100,
+      )
       copyElement.append(mainTextElement, secondaryTextElement)
       tileElement.append(copyElement)
       popupGrid.append(tileElement)
@@ -165,6 +167,14 @@ export function createScenePopupView({
                       ? '已开启'
                       : '已关闭'
                     : '不可用'
+            tileElement.classList.toggle('is-unavailable', !tileState.available)
+            if (!editable && !tileState.available) {
+              tileElement.setAttribute('aria-disabled', 'true')
+              tileElement.disabled = true
+            } else {
+              tileElement.disabled = false
+              if (!editable) tileElement.removeAttribute('aria-disabled')
+            }
             tileElement.setAttribute(
               'aria-label',
               '' +

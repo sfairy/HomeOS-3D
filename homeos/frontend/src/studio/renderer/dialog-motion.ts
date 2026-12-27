@@ -1,12 +1,12 @@
-export function runtimeDialogUsesStableMotion({
-  userAgent: userAgent = typeof navigator > 'u' ? '' : navigator.userAgent || '',
-} = {}) {
-  const agentText = String(userAgent || '')
-  return (
-    /AppleWebKit/i.test(agentText) &&
-    (/Safari/i.test(agentText) || /\bHomeOS-Apple\/\d/.test(agentText)) &&
-    !/Chrome|Chromium|CriOS|Edg|OPR|OPiOS|FxiOS/i.test(agentText)
-  )
+export function runtimeDialogUsesStableMotion({ matchesReducedMotion }: { matchesReducedMotion?: boolean } = {}) {
+  // 由 prefers-reduced-motion 控制入场动效，而不是嗅探 UA；测试可显式注入结果。
+  const prefersReducedMotion =
+    typeof matchesReducedMotion === 'boolean'
+      ? matchesReducedMotion
+      : typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        : false
+  return !prefersReducedMotion
 }
 export function playStableRuntimeDialogEntrance(rootElement: any, containerElement: any) {
   if (!runtimeDialogUsesStableMotion()) return []

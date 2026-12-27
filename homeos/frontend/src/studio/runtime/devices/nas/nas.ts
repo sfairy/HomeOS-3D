@@ -201,6 +201,7 @@ export function createNasPanel({
     panelElement = createStyledElement('div', 'i3d-nas-panel i3d-climate-panel'),
     headingElement = createStyledElement('div', 'i3d-nas-heading i3d-popup-heading'),
     titleElement = createStyledElement('h3', ''),
+    bodyElement = createStyledElement('div', 'i3d-popup-body i3d-nas-body'),
     statusElement = createStyledElement('p', 'i3d-nas-status'),
     metricsElement = createStyledElement('div', 'i3d-nas-metrics'),
     metaElement = createStyledElement('p', 'i3d-nas-meta')
@@ -211,7 +212,8 @@ export function createNasPanel({
   const headingTextElement = createStyledElement('div', 'i3d-popup-heading-text')
   headingTextElement.append(titleElement, metaElement)
   headingElement.append(headingTextElement, deviceVisual.root)
-  panelElement.append(headingElement, statusElement, metricsElement)
+  bodyElement.append(statusElement, metricsElement)
+  panelElement.append(headingElement, bodyElement)
   panelElement.hidden = true
   /** 分组 → 该组复用的 extras 实例；顺序由 `nasGroups` 决定。 */
   const groupExtrasByKey = new Map<string, { section: HTMLElement; extras: ReturnType<typeof createPurifierExtras> }>(),
@@ -247,7 +249,7 @@ export function createNasPanel({
         groupSection.append(createStyledElement('h4', '', groupLabel), groupGrid)
         const extrasInstance = createPurifierExtras({
           element: groupGrid,
-          scrollContainer: metricsElement,
+          scrollContainer: null,
           statePresentation: (presentedItem: unknown, presentedState: unknown, precision: number | null) =>
             nasMetricValue(presentedItem as { kind?: string }, presentedState as never, precision),
           onLayout: (groupLayout: unknown) =>
@@ -308,7 +310,8 @@ export function createNasPanel({
         ? new Date(latestTimestampMs).toLocaleTimeString('zh-CN', {
             hour12: false,
           })
-        : '—')
+        : '—') +
+      ' · 只读监测，不支持控制'
     let loadSum = 0,
       loadCount = 0,
       nasTemperature: number | null = null,
@@ -348,10 +351,10 @@ export function createNasPanel({
     const nasLoad = loadCount ? Math.max(0.08, Math.min(1, loadSum / loadCount)) : nasWarning ? 0.88 : 0.35,
       nasStatus = !visibleMetrics.length ? 'off' : nasWarning ? 'warning' : 'normal',
       nasAccent = nasWarning
-        ? 'var(--i3d-alert, #ff6b5e)'
+        ? 'var(--wk-danger-text, #ff9aa0)'
         : nasTemperature !== null && nasTemperature >= 50
-          ? '#ffb454'
-          : 'var(--wk-vis-status-normal, #6fe29a)'
+          ? 'var(--wk-warning-text, #ffd07a)'
+          : 'var(--wk-success-text, #8cebc0)'
     deviceVisual.sync({
       kind: 'nas',
       on: !!statusSource && visibleMetrics.length > 0,

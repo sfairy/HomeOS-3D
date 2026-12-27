@@ -28,12 +28,17 @@
     background: var(--wk-line, rgba(255, 255, 255, 0.09));
   }
 
+  .media-head-btn:focus-visible {
+    outline: 2px solid var(--wk-accent-bright, #ffb358);
+    outline-offset: 2px;
+  }
+
   .media-head-btn--active {
-    color: var(--premium-accent-green);
+    color: var(--wk-success, #5fd69a);
   }
 
   .media-head-btn--active-shuffle {
-    color: var(--premium-accent-blue);
+    color: var(--wk-info, #43d2e6);
   }
 
   .source-chip {
@@ -59,9 +64,14 @@
     color: var(--wk-ink, #f5f7f9);
   }
   .source-chip--active {
-    background: color-mix(in srgb, var(--premium-accent-blue) 20%, transparent);
-    border-color: color-mix(in srgb, var(--premium-accent-blue) 30%, transparent);
-    color: var(--premium-accent-blue);
+    background: color-mix(in srgb, var(--wk-info, #43d2e6) 20%, transparent);
+    border-color: color-mix(in srgb, var(--wk-info, #43d2e6) 30%, transparent);
+    color: var(--wk-info-text, #8ce8eb);
+  }
+
+  .source-chip:focus-visible {
+    outline: 2px solid var(--wk-accent-bright, #ffb358);
+    outline-offset: 2px;
   }
 
   .tts-row {
@@ -77,24 +87,26 @@
     border-radius: var(--hos-radius-card);
     padding: 7px 10px;
     font-size: var(--premium-fs-caption);
-    color: white;
-    outline: none;
+    color: var(--wk-ink, #f5f7f9);
+    outline: 2px solid transparent;
+    outline-offset: 2px;
   }
 
   .tts-input::placeholder {
-    color: var(--hos-text-secondary);
+    color: var(--wk-muted, #8794a1);
   }
-  .tts-input:focus {
-    border-color: color-mix(in srgb, var(--premium-accent-blue) 40%, transparent);
+  .tts-input:focus-visible {
+    border-color: color-mix(in srgb, var(--wk-info, #43d2e6) 45%, transparent);
+    outline-color: var(--wk-accent-bright, #ffb358);
   }
 
   .tts-btn {
     width: 32px;
     height: 32px;
     border-radius: var(--hos-radius-card);
-    background: color-mix(in srgb, var(--premium-accent-blue) 15%, transparent);
-    border: 1px solid color-mix(in srgb, var(--premium-accent-blue) 20%, transparent);
-    color: var(--premium-accent-blue);
+    background: color-mix(in srgb, var(--wk-info, #43d2e6) 15%, transparent);
+    border: 1px solid color-mix(in srgb, var(--wk-info, #43d2e6) 20%, transparent);
+    color: var(--wk-info-text, #8ce8eb);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -109,7 +121,11 @@
   }
 
   .tts-btn:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--premium-accent-blue) 30%, transparent);
+    background: color-mix(in srgb, var(--wk-info, #43d2e6) 30%, transparent);
+  }
+  .tts-btn:focus-visible {
+    outline: 2px solid var(--wk-accent-bright, #ffb358);
+    outline-offset: 2px;
   }
   .tts-btn:disabled {
     opacity: 0.3;
@@ -123,30 +139,43 @@
     padding: 10px 0;
     margin: -10px 0;
     box-sizing: content-box;
+    outline: 2px solid transparent;
+    outline-offset: 3px;
+    border-radius: var(--wk-radius-button, 9px);
+  }
+
+  .media-volume-slider:focus-visible {
+    outline-color: var(--wk-accent-bright, #ffb358);
   }
 
   .mcp-dot-playing {
-    background-color: var(--set-success, var(--wk-success, #5fd69a));
+    background-color: var(--wk-success, #5fd69a);
     box-shadow: 0 0 8px color-mix(in srgb, var(--wk-success, #5fd69a) 60%, transparent);
   }
   .mcp-playing-overlay {
     background-color: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
   }
   .mcp-subtitle {
-    color: var(--set-text-tertiary);
+    color: var(--wk-muted-dim, #6f7d88);
   }
   .mcp-ctrl-btn {
-    color: var(--set-text-secondary, rgba(255, 255, 255, 0.55));
+    color: var(--wk-ink-body, #d9e0e5);
   }
   .mcp-ctrl-btn:hover {
     color: var(--wk-ink, #f5f7f9);
   }
+  .mcp-ctrl-btn:focus-visible {
+    outline: 2px solid var(--wk-accent-bright, #ffb358);
+    outline-offset: 2px;
+    border-radius: var(--wk-radius-control-sm, 6px);
+  }
   .mcp-play-btn {
-    background-color: var(--set-info, #2563eb);
+    background-color: var(--wk-info-solid, #1d6f80);
+    color: var(--wk-on-info, #f0fcff);
     box-shadow: 0 10px 15px -3px var(--wk-bg-glow, rgba(66, 93, 118, 0.16));
   }
   .mcp-mute-btn,
   .mcp-source-label {
-    color: var(--set-text-tertiary);
+    color: var(--wk-muted-dim, #6f7d88);
   }
 }

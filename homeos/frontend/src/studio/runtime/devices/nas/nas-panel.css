@@ -57,11 +57,15 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
   }
+  /* 标题下的说明行（状态时间 + 只读提示）在窄栏里必须能折行，不能溢出到右上角的设备动态图上。 */
   .i3d-nas-meta {
     flex-shrink: 0;
-    margin: 0 0 0 auto;
+    margin: 2px 0 0;
+    max-width: 100%;
     font-size: 12px;
+    line-height: 1.4;
     color: var(--wk-muted, #8794a1);
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }

@@ -27,6 +27,7 @@ export {
   presenceHistoryBuckets,
   presenceMotionEventConfig,
   presenceSensorPresentation,
+  presenceSensorStateClassNames,
   presenceStateTimestamp,
 } from '../controls/presence-runtime'
 

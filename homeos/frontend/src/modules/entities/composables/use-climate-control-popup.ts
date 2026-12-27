@@ -1,5 +1,5 @@
 /** 基于 useEntityPopupBase 获取实时实体，并派生模式/温度/湿度等展示信息。 */
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { getEntityDomain } from '@homeos/shared/entity'
 import { Settings, ThermometerSnowflake, Droplets, Fan, Flame, Power } from '@lucide/vue'
 import { useEntityPopupBase, type EntityPopupBaseProps } from '@/modules/entities/composables/use-entity-popup'
@@ -41,6 +41,26 @@ const modeMap = {
 export function useClimateControlPopup(props: EntityPopupBaseProps) {
   const { liveEntity } = useEntityPopupBase(props)
   const entitiesStore = useEntitiesStore()
+  const isBusy = ref(false)
+  let commandToken = 0
+  /**
+   * 串行下发温控命令，避免重复点击与在途期间并发改状态。
+   * 返回 false（失败 / 在途）供温度滑块回滚。
+   */
+  async function runCommand(label: string, action: () => Promise<unknown>): Promise<boolean> {
+    if (isBusy.value) return false
+    const token = ++commandToken
+    isBusy.value = true
+    try {
+      await action()
+      return true
+    } catch (error) {
+      notifyError(error, label)
+      return false
+    } finally {
+      if (token === commandToken) isBusy.value = false
+    }
+  }
 
   /** 支持的 HVAC 模式列表（含 off）。 */
   const hvacModes = computed(() =>
@@ -157,11 +177,9 @@ export function useClimateControlPopup(props: EntityPopupBaseProps) {
     } else {
       data.temperature = val
     }
-    try {
-      await entitiesStore.callService(domain, 'set_temperature', entityId(), data, false)
-    } catch (error) {
-      notifyError(error, '设置空调温度')
-    }
+    return runCommand('设置空调温度', () =>
+      entitiesStore.callService(domain, 'set_temperature', entityId(), data, false),
+    )
   }
   /**
    * 温度滑块提交封装：提供 rangeValue、trackStyle、onInput、onChange、commit。
@@ -173,15 +191,16 @@ export function useClimateControlPopup(props: EntityPopupBaseProps) {
     onInput: onTempInput,
     onChange: onTempChange,
     commit: commitTemp,
+    cancelDrag: cancelTempDrag,
   } = useSliderCommit(targetTemp, {
     onCommit: (val: number) => setTempValue(val),
     track: () => ({
       min: minTemp.value,
       max: maxTemp.value,
       step: tempStep.value,
-      color: '#ffab3d',
-      colorEnd: '#ffd88c',
-      trackColor: 'rgba(255, 255, 255, 0.10)',
+      color: 'var(--wk-accent, #ff9d2e)',
+      colorEnd: 'var(--wk-accent-bright, #ffb358)',
+      trackColor: 'var(--wk-line-soft, rgba(255, 255, 255, 0.07))',
     }),
   })
 
@@ -218,7 +237,7 @@ export function useClimateControlPopup(props: EntityPopupBaseProps) {
     let val = Math.round((current + delta * step) / step) * step
     if (val < minTemp.value) val = minTemp.value
     if (val > maxTemp.value) val = maxTemp.value
-    await setTempValue(val)
+    return setTempValue(val)
   }
 
   /**
@@ -226,12 +245,10 @@ export function useClimateControlPopup(props: EntityPopupBaseProps) {
    * @param mode swing_mode 值。
    */
   async function setSwingMode(mode: string) {
-    try {
-      const domain = getEntityDomain(entityId()) || 'climate'
-      await entitiesStore.callService(domain, 'set_swing_mode', entityId(), { swing_mode: mode }, false)
-    } catch (error) {
-      notifyError(error, '设置摆风模式')
-    }
+    const domain = getEntityDomain(entityId()) || 'climate'
+    return runCommand('设置摆风模式', () =>
+      entitiesStore.callService(domain, 'set_swing_mode', entityId(), { swing_mode: mode }, false),
+    )
   }
 
   /**
@@ -253,12 +270,8 @@ export function useClimateControlPopup(props: EntityPopupBaseProps) {
       data.target_temp_low = low
       data.target_temp_high = next
     }
-    try {
-      const domain = getEntityDomain(entityId()) || 'climate'
-      await entitiesStore.callService(domain, 'set_temperature', entityId(), data, false)
-    } catch (error) {
-      notifyError(error, '设置双温区')
-    }
+    const domain = getEntityDomain(entityId()) || 'climate'
+    return runCommand('设置双温区', () => entitiesStore.callService(domain, 'set_temperature', entityId(), data, false))
   }
 
   /**
@@ -266,12 +279,10 @@ export function useClimateControlPopup(props: EntityPopupBaseProps) {
    * @param mode hvac_mode 值。
    */
   async function setHvacMode(mode: string) {
-    try {
-      const domain = getEntityDomain(entityId())
-      await entitiesStore.callService(domain, 'set_hvac_mode', entityId(), { hvac_mode: mode }, false)
-    } catch (error) {
-      notifyError(error, '设置空调模式')
-    }
+    const domain = getEntityDomain(entityId())
+    return runCommand('设置空调模式', () =>
+      entitiesStore.callService(domain, 'set_hvac_mode', entityId(), { hvac_mode: mode }, false),
+    )
   }
 
   /**
@@ -279,22 +290,18 @@ export function useClimateControlPopup(props: EntityPopupBaseProps) {
    * @param mode fan_mode 值。
    */
   async function setFanMode(mode: string) {
-    try {
-      const domain = getEntityDomain(entityId()) || 'climate'
-      await entitiesStore.callService(domain, 'set_fan_mode', entityId(), { fan_mode: mode }, false)
-    } catch (error) {
-      notifyError(error, '设置风扇模式')
-    }
+    const domain = getEntityDomain(entityId()) || 'climate'
+    return runCommand('设置风扇模式', () =>
+      entitiesStore.callService(domain, 'set_fan_mode', entityId(), { fan_mode: mode }, false),
+    )
   }
 
   /** 切换风扇开关：根据当前 state 决定 turn_on/turn_off。 */
   async function toggleFan() {
-    try {
+    return runCommand('切换风量', () => {
       const svc = liveEntity.value?.state === 'on' ? 'turn_off' : 'turn_on'
-      await entitiesStore.callService('fan', svc, entityId(), null, false)
-    } catch (error) {
-      notifyError(error, '切换风量')
-    }
+      return entitiesStore.callService('fan', svc, entityId(), null, false)
+    })
   }
 
   /**
@@ -312,16 +319,15 @@ export function useClimateControlPopup(props: EntityPopupBaseProps) {
    */
   async function setPreset(mode: string) {
     const domain = getEntityDomain(entityId()) || 'climate'
-    try {
-      await entitiesStore.callService(domain, 'set_preset_mode', entityId(), { preset_mode: mode }, false)
-    } catch (error) {
-      notifyError(error, '设置预设')
-    }
+    return runCommand('设置预设', () =>
+      entitiesStore.callService(domain, 'set_preset_mode', entityId(), { preset_mode: mode }, false),
+    )
   }
 
   return {
     liveEntity,
     entityName,
+    isBusy,
     stateColor,
     activeHvacModes,
     fanModes,
@@ -345,6 +351,7 @@ export function useClimateControlPopup(props: EntityPopupBaseProps) {
     onTempInput,
     onTempChange,
     commitTemp,
+    cancelTempDrag,
     adjustTemp,
     setHvacMode,
     setFanMode,

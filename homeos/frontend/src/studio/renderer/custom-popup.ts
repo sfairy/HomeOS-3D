@@ -45,8 +45,8 @@ import { syncHtmlRangeProgress } from '../shared/util/range-progress'
 import { syncedLineChartProperties } from './document'
 import {
   AIR_QUALITY_ACCENTS,
-  AIR_QUALITY_GAUGE_PROGRESS,
   resolveAirQualityDisplay,
+  resolveAirQualityGaugeProgress,
 } from '../shared/air-purifier-quality'
 import { electricBedAngleCssValue, formatElectricBedAngle } from '../shared/electric-bed-angle'
 import { createPopupCameraStage } from './popup-camera'
@@ -75,9 +75,10 @@ export function showCustomPopup(
   const customPopupHeading = domElement(document, 'div', 'hb-custom-popup-heading')
   const customPopupTitleBox = document.createElement('div'),
     customPopupTitle = document.createElement('strong')
+  customPopupTitle.id = 'hb-custom-popup-title'
   customPopupTitle.textContent = customPopupModule.name || '组合弹窗'
   customPopupTitleBox.append(customPopupTitle)
-  customPopupDialog.setAttribute('aria-label', customPopupTitle.textContent)
+  customPopupDialog.setAttribute('aria-labelledby', customPopupTitle.id)
   const customPopupCloseButton = document.createElement('button')
   customPopupCloseButton.type = 'button'
   customPopupCloseButton.textContent = '×'
@@ -88,6 +89,15 @@ export function showCustomPopup(
   customPopupGrid.style.gridTemplateColumns = 'repeat(' + popupLayoutMetrics.columns + ', minmax(0, 1fr))'
   customPopupGrid.style.gridTemplateRows = 'repeat(' + popupLayoutMetrics.rows + ', minmax(0, 1fr))'
   const popupCleanupCallbacks: any = [],
+    popupTimedCallbacks = new Set<number>(),
+    schedulePopupTimeout = (callback: () => void, delayMs: number) => {
+      const timerId = window.setTimeout(() => {
+        popupTimedCallbacks.delete(timerId)
+        callback()
+      }, delayMs)
+      popupTimedCallbacks.add(timerId)
+      return timerId
+    },
     popupMediaSpeakerVisuals: any[] = [],
     popupControlPanels: any[] = [],
     popupEntranceTargets: any[] = [],
@@ -97,6 +107,10 @@ export function showCustomPopup(
       stateHandlerByPopupEntityId.has(popupHandlerEntityId) || stateHandlerByPopupEntityId.set(popupHandlerEntityId, [])
       stateHandlerByPopupEntityId.get(popupHandlerEntityId).push(popupHandlerCallback)
     }
+  popupCleanupCallbacks.push(() => {
+    for (const timerId of popupTimedCallbacks) window.clearTimeout(timerId)
+    popupTimedCallbacks.clear()
+  })
   for (const [moduleIndex, popupModuleEntry] of popupModules.entries()) {
     const popupModuleOptions =
         popupModuleEntry.type === 'capability-device'
@@ -304,7 +318,7 @@ export function showCustomPopup(
               try {
                 await this.callEntityService('button', 'press', memorySlotEntityId),
                   bedMemoryButton.classList.add('is-success'),
-                  window.setTimeout(() => bedMemoryButton.classList.remove('is-success'), 900)
+                  schedulePopupTimeout(() => bedMemoryButton.classList.remove('is-success'), 900)
               } catch (memoryPressError: any) {
                 this.options.onError?.(memoryPressError)
               } finally {
@@ -597,7 +611,9 @@ export function showCustomPopup(
                     ? (await this.callEntityService('button', 'press', entityId),
                       (toggleStatusValue = 'success'),
                       syncPopupModuleState(currentModuleState),
-                      await new Promise((timeoutResolve) => window.setTimeout(timeoutResolve, 900)))
+                      await new Promise<void>((timeoutResolve) => {
+                        schedulePopupTimeout(() => timeoutResolve(), 900)
+                      }))
                     : await this.callEntityService('homeassistant', 'toggle', entityId)
                 } catch (moduleToggleError: any) {
                   ;(toggleStatusValue = 'idle'),
@@ -1516,7 +1532,7 @@ export function showCustomPopup(
                           popupPurifierQualityNumberElement.textContent = airQualityDisplayText || '--'
                           popupPurifierGaugeBox.style.setProperty(
                             '--hb-air-purifier-progress',
-                            AIR_QUALITY_GAUGE_PROGRESS[popupQualityLevel] + '%',
+                            resolveAirQualityGaugeProgress(popupQualityLevel, particulateStateValue?.state) + '%',
                           )
                           popupPurifierGaugeBox.classList.toggle('is-warning', popupQualityLevel === 'warning')
                           popupPurifierGaugeBox.classList.toggle('is-poor', popupQualityLevel === 'poor')
@@ -1666,6 +1682,8 @@ export function showCustomPopup(
                           popupInitialPosition = 0,
                           popupPlaybackUpdatedAtMs: any = null,
                           isPopupVolumeDragging = false,
+                          popupMediaPlaying = false,
+                          mediaPositionTimer: any = null,
                           popupVolumeLevel: any = null,
                           popupDraggingValue: any = null,
                           popupLastCommittedVolume: any = null,
@@ -1700,11 +1718,20 @@ export function showCustomPopup(
                             popupMediaElapsedLabel.textContent = formatPopupMediaTime(popupMediaPositionSeconds)
                             popupMediaDurationLabel.textContent = formatPopupMediaTime(popupMediaDuration)
                           },
-                          mediaPositionTimer = window.setInterval(popupMediaPositionTick, 1000)
+                          syncMediaPositionTimer = () => {
+                            if (popupMediaPlaying) {
+                              mediaPositionTimer === null &&
+                                (mediaPositionTimer = window.setInterval(popupMediaPositionTick, 1000))
+                            } else if (mediaPositionTimer !== null) {
+                              window.clearInterval(mediaPositionTimer)
+                              mediaPositionTimer = null
+                            }
+                          }
                         popupCleanupCallbacks.push(() => {
-                          window.clearInterval(mediaPositionTimer),
-                            window.clearTimeout(popupVolumeCommitTimer),
-                            window.clearTimeout(popupVolumeSyncTimer)
+                          mediaPositionTimer !== null && window.clearInterval(mediaPositionTimer)
+                          mediaPositionTimer = null
+                          window.clearTimeout(popupVolumeCommitTimer)
+                          window.clearTimeout(popupVolumeSyncTimer)
                         })
                         popupMediaArtworkImage.addEventListener('error', () => {
                           ;(popupMediaArtworkImage.hidden = true),
@@ -1824,7 +1851,9 @@ export function showCustomPopup(
                             ? popupPositionUpdatedAtMs
                             : null
                           isPopupVolumeDragging = lowerCase7 === 'playing'
+                          popupMediaPlaying = lowerCase7 === 'playing'
                           popupMediaPositionTick()
+                          syncMediaPositionTimer()
                           const popupReportVolumeLevel = Number(popupMediaAttributes.volume_level)
                           popupMediaVolumeSlider.disabled =
                             isCustomPopupPreview || !mediaServiceAvailable(nextPopupMediaState, 'volume_set')

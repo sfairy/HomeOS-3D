@@ -42,7 +42,12 @@ function resolveColor(colorCandidate: any, fallbackColor: any) {
   const trimmedColor = String(colorCandidate || '').trim()
   return /^(#[\da-f]{3,8}|rgba?\([\d\s.,%]+\)|hsla?\([\d\s.,%]+\))$/i.test(trimmedColor) ? trimmedColor : fallbackColor
 }
-const CHART_THRESHOLD_FALLBACK_COLORS = ['#ddffc2', '#68cc3e', '#ff8e52', '#ff1a1a']
+const CHART_THRESHOLD_FALLBACK_COLORS = [
+  '#ddffc2',
+  'var(--wk-success, #5fd69a)',
+  '#ff8e52',
+  'var(--wk-danger, #ff6b72)',
+]
 function sampleArrayAtRatio(values: any, ratio: any) {
   if (!values.length) return NaN
   const scaledIndex = (values.length - 1) * ratio,
@@ -57,7 +62,7 @@ function normalizedThresholds(thresholds: any) {
     .filter((entry) => Number.isFinite(Number(entry?.value)))
     .map((threshold) => ({
       value: Number(threshold.value),
-      color: resolveColor(threshold.color, '#68cc3e'),
+      color: resolveColor(threshold.color, '#5fd69a'),
     }))
     .sort((leftEntry, rightEntry) => leftEntry.value - rightEntry.value)
 }
@@ -109,15 +114,18 @@ export function resolvedThresholds(manualThresholds: any, seriesValues: any, thr
       : automaticThresholds(seriesValues)
 }
 export function thresholdColor(sortedThresholds: any, value: any) {
+  const orderedThresholds = (Array.isArray(sortedThresholds) ? sortedThresholds : [])
+    .filter((candidate: any) => Number.isFinite(Number(candidate?.value)))
+    .sort((leftEntry: any, rightEntry: any) => Number(leftEntry.value) - Number(rightEntry.value))
   return (
-    sortedThresholds.filter((candidate: any) => value >= candidate.value).at(-1)?.color ||
-    sortedThresholds[0]?.color ||
-    '#68cc3e'
+    orderedThresholds.filter((candidate: any) => value >= Number(candidate.value)).at(-1)?.color ||
+    orderedThresholds[0]?.color ||
+    'var(--wk-success, #5fd69a)'
   )
 }
 export function smoothChartPath(points: any) {
   if (!points.length) return ''
-  if (points.length === 1) return 'M0 ' + points[0].y + ' L100 ' + points[0].y
+  if (points.length === 1) return 'M' + Number(points[0].x || 0).toFixed(3) + ' ' + Number(points[0].y || 0).toFixed(3)
   let path = 'M' + points[0].x.toFixed(3) + ' ' + points[0].y.toFixed(3)
   for (let index = 0; index < points.length - 1; index += 1) {
     const currentPoint = points[index],

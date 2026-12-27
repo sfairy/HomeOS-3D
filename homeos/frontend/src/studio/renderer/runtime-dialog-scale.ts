@@ -1,4 +1,4 @@
-/** 运行时弹窗缩放切片：设计尺寸 → 视口自适应缩放、注册/清理缩放上下文（从 popups.ts 拆出，行为不变）。 */
+/** 运行时弹窗缩放切片：设计尺寸 → 视口自适应缩放、注册/清理缩放上下文。 */
 
 import type { PanelRenderer } from './renderer-types'
 import {
@@ -9,6 +9,18 @@ import {
 } from './renderer-primitives'
 import { playStableRuntimeDialogEntrance, runtimeDialogUsesStableMotion } from './dialog-motion'
 
+function disposeScaleContext(self: PanelRenderer, context: any) {
+  if (!context) return
+  window.cancelAnimationFrame(context.measureFrame || 0)
+  context.measureFrame = 0
+  context.layoutObserver?.disconnect()
+  context.layoutObserver = null
+  for (const entranceAnimation of context.entranceAnimations || []) entranceAnimation?.cancel?.()
+  context.entranceAnimations.length = 0
+  context.dialog?.classList?.remove('hb-runtime-scaled-dialog')
+  if (self.runtimeDialogScaleContext === context) self.runtimeDialogScaleContext = null
+}
+
 export function registerRuntimeDialogScale(
   self: PanelRenderer,
   dialogLayerElement: any,
@@ -17,6 +29,8 @@ export function registerRuntimeDialogScale(
   dialogDesignHeight: any,
   resolveSizing?: any,
 ) {
+  // 新弹窗注册时同步释放上一个缩放上下文，避免旧 Observer / rAF / entrance animation 泄漏。
+  if (self.runtimeDialogScaleContext) disposeScaleContext(self, self.runtimeDialogScaleContext)
   const hasStableMotion = runtimeDialogUsesStableMotion()
   dialogLayerElement.classList.toggle('hb-runtime-stable-motion', hasStableMotion)
   dialogLayerElement.classList.toggle(
@@ -53,24 +67,25 @@ export function registerRuntimeDialogScale(
     ((dialogCardElement.style.width = dialogScaleRecord.designWidth + 'px'),
     (dialogCardElement.style.minWidth = dialogScaleRecord.designWidth + 'px'),
     (dialogCardElement.style.maxWidth = 'none'))
-  self.updateRuntimeDialogScale()
+  if (self.runtimeDialogScaleContext === dialogScaleRecord) self.updateRuntimeDialogScale()
   dialogScaleRecord.measureFrame = window.requestAnimationFrame(() => {
-    ;(dialogScaleRecord.measureFrame = 0),
-      self.runtimeDialogScaleContext === dialogScaleRecord &&
-        (self.updateRuntimeDialogScale(),
-        dialogElement.open &&
-          (dialogScaleRecord.entranceAnimations = playStableRuntimeDialogEntrance(dialogLayerElement, dialogElement)))
+    dialogScaleRecord.measureFrame = 0
+    if (self.runtimeDialogScaleContext !== dialogScaleRecord) return
+    self.updateRuntimeDialogScale()
+    if (dialogElement.open) {
+      dialogScaleRecord.entranceAnimations = playStableRuntimeDialogEntrance(dialogLayerElement, dialogElement)
+    }
   })
   dialogScaleRecord.layoutObserver = new ResizeObserver(() => {
-    self.runtimeDialogScaleContext !== dialogScaleRecord ||
-      dialogScaleRecord.measureFrame ||
-      (dialogScaleRecord.measureFrame = window.requestAnimationFrame(() => {
-        ;(dialogScaleRecord.measureFrame = 0),
-          self.runtimeDialogScaleContext === dialogScaleRecord && self.updateRuntimeDialogScale()
-      }))
+    if (self.runtimeDialogScaleContext !== dialogScaleRecord || dialogScaleRecord.measureFrame) return
+    dialogScaleRecord.measureFrame = window.requestAnimationFrame(() => {
+      dialogScaleRecord.measureFrame = 0
+      if (self.runtimeDialogScaleContext === dialogScaleRecord) self.updateRuntimeDialogScale()
+    })
   })
   dialogScaleRecord.layoutObserver.observe(dialogElement)
   dialogCardElement && dialogScaleRecord.layoutObserver.observe(dialogCardElement)
+  return () => disposeScaleContext(self, dialogScaleRecord)
 }
 export function updateRuntimeDialogScale(self: PanelRenderer) {
   const runtimeDialogScaleContext = self.runtimeDialogScaleContext
@@ -156,11 +171,6 @@ export function updateRuntimeDialogScale(self: PanelRenderer) {
   runtimeDialogScaleContext.dialogLayer.dataset.dialogViewportHeight = String(Math.round(dialogViewport.height))
 }
 export function clearRuntimeDialogScale(self: PanelRenderer, closingDialogElement: any) {
-  if (self.runtimeDialogScaleContext?.dialog === closingDialogElement) {
-    window.cancelAnimationFrame(self.runtimeDialogScaleContext.measureFrame || 0)
-    self.runtimeDialogScaleContext.layoutObserver?.disconnect()
-    for (const entranceAnimation of self.runtimeDialogScaleContext.entranceAnimations || []) entranceAnimation.cancel()
-    closingDialogElement.classList.remove('hb-runtime-scaled-dialog')
-    self.runtimeDialogScaleContext = null
-  }
+  const context = self.runtimeDialogScaleContext
+  if (context?.dialog === closingDialogElement) disposeScaleContext(self, context)
 }

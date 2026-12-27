@@ -323,8 +323,8 @@ export function mountStage(mountOptions: any) {
   const lightPanelSection = createStageElement('section', 'i3d-light-panel')
   lightPanelSection.setAttribute('aria-label', '灯光控制')
   lightPanelSection.setAttribute('inert', '')
-  const lightPanelHeader = createStageElement('header'),
-    lightHeadingElement = createStageElement('div', 'i3d-light-heading-text'),
+  const lightPanelHeader = createStageElement('header', 'i3d-popup-heading'),
+    lightHeadingElement = createStageElement('div', 'i3d-popup-heading-text i3d-light-heading-text'),
     lightTitleElement = createStageElement('strong', '', '灯光'),
     deviceStatusElement = createStageElement('p', 'i3d-device-status')
   lightHeadingElement.append(lightTitleElement, deviceStatusElement)
@@ -362,7 +362,14 @@ export function mountStage(mountOptions: any) {
           colorValue
         )
       },
-      onCommit: (committedColor: any) => void sendLightCommand('color', committedColor),
+      onCommit: (committedColor: any, committedPreviewToken: any) => {
+        if (committedPreviewToken !== null && committedPreviewToken !== undefined) {
+          const commitLightEntry = getFocusedEntry()
+          commitLightEntry && vector.reject(commitLightEntry.entityId, committedPreviewToken)
+          applyLightStates({ preview: true })
+        }
+        void sendLightCommand('color', committedColor)
+      },
       onCancel(cancelEntityId: any, cancelReason: any) {
         vector.reject(cancelEntityId, cancelReason)
         applyLightStates({
@@ -738,32 +745,35 @@ export function mountStage(mountOptions: any) {
     }
   }
   const coverPanelOptions = {
-      onPreview: (previewDeviceBinding: any, previewPosition: any, previewTargetBinding: any) => {
+      onPreview: (previewDeviceBinding: any, previewPosition: any, previewTargetBinding: any, previewAxis?: any) => {
         const previewCoverBinding = findCoverBinding(previewDeviceBinding, previewTargetBinding)
         if (!previewCoverBinding) return
         if (previewCoverBinding.airer) return readCoverFeedback(previewCoverBinding)
-        const previewCoverKey = computeCoverKey(previewCoverBinding)
-        return (
-          (previewPosition !== null &&
-            previewCoverBinding?.coverKind === 'dream' &&
-            !coverCanAdjustBlades(
+        const previewCoverKey = computeCoverKey(previewCoverBinding),
+          isBladePreview = previewAxis === 'blade' && previewCoverBinding.coverKind === 'dream'
+        if (previewPosition === null) {
+          dreamTiltFeedback.report(previewCoverKey, null)
+          coverFeedback.report(previewCoverKey, null)
+        } else if (isBladePreview) {
+          // 叶片角度预览只进入叶片反馈轴；只有轨道停稳且满足联锁条件时才允许。
+          previewCoverBinding?.coverKind === 'dream' &&
+            coverCanAdjustBlades(
               coverState(
                 previewCoverBinding.entityId,
                 (ctx.deviceStates as any)[previewCoverBinding.entityId],
                 previewCoverBinding,
               ),
               readCoverFeedback(previewCoverBinding),
-            )) ||
-            (previewPosition === null
-              ? (dreamTiltFeedback.report(previewCoverKey, null), coverFeedback.report(previewCoverKey, null))
-              : (previewCoverBinding.coverKind === 'dream' ? dreamTiltFeedback : coverFeedback).report(
-                  previewCoverKey,
-                  previewPosition,
-                ),
-            syncCoverIconStates(),
-            wakeSceneBackground()),
-          readCoverFeedback(previewCoverBinding)
-        )
+              previewCoverBinding.coverMotorDirection === 'reversed' || previewCoverBinding.motorReversed === true,
+            ) &&
+            dreamTiltFeedback.report(previewCoverKey, previewPosition)
+        } else {
+          // 主滑杆是整体轨道预览（含梦幻帘），统一进入轨道反馈轴，不能再写进叶片轴。
+          coverFeedback.report(previewCoverKey, previewPosition)
+        }
+        syncCoverIconStates()
+        wakeSceneBackground()
+        return readCoverFeedback(previewCoverBinding)
       },
       onControl: (coverControlRequest: any, coverControlBinding: any) =>
         new Promise((coverResolve, coverReject) => {
@@ -862,11 +872,15 @@ export function mountStage(mountOptions: any) {
               interaction3dControlTimeout(coverControlRequest) + 2000,
             )
           rebuildCurtainMotion()
-          const includes =
-            coverActionBinding.coverKind === 'dream' &&
-            ['set_cover_position', 'set_cover_tilt_position'].includes(coverControlRequest.service)
+          const bladeServices = ['set_cover_tilt_position', 'open_cover_tilt', 'close_cover_tilt', 'stop_cover_tilt'],
+            isDreamBladeCommand =
+              coverActionBinding.coverKind === 'dream' && bladeServices.includes(coverControlRequest.service),
+            // 暂停叶片不属于「调整叶片」：运行中随时可停，不能套用完全关闭联锁。
+            bladeStartServices = ['set_cover_tilt_position', 'open_cover_tilt', 'close_cover_tilt'],
+            isDreamBladeStartCommand =
+              coverActionBinding.coverKind === 'dream' && bladeStartServices.includes(coverControlRequest.service)
           if (
-            includes &&
+            isDreamBladeStartCommand &&
             !coverCanAdjustBlades(
               coverState(
                 coverActionBinding.entityId,
@@ -874,14 +888,42 @@ export function mountStage(mountOptions: any) {
                 coverActionBinding,
               ),
               readCoverFeedback(coverActionBinding),
+              coverActionBinding.coverMotorDirection === 'reversed' || coverActionBinding.motorReversed === true,
             )
           ) {
             clearTimeout(coverRequestTimeoutId)
             coverReject(new Error('只有确认整体完全关闭且停止后，才能调整叶片。'))
             return
           }
+          const bladeTiltTarget =
+              coverControlRequest.service === 'set_cover_tilt_position'
+                ? coverControlRequest.data?.tilt_position
+                : coverControlRequest.service === 'open_cover_tilt'
+                  ? 100
+                  : coverControlRequest.service === 'close_cover_tilt'
+                    ? 0
+                    : null,
+            bladeFeedbackCommand =
+              coverControlRequest.service === 'stop_cover_tilt'
+                ? {
+                    ...tiltCommand,
+                    service: 'stop_cover',
+                    data: {},
+                  }
+                : {
+                    ...tiltCommand,
+                    service: 'set_cover_position',
+                    data: {
+                      position: bladeTiltTarget,
+                    },
+                  }
           let isDreamTiltPreview = false
-          if (!includes && coverActionBinding.coverKind === 'dream') {
+          if (isDreamBladeCommand) {
+            tiltPreviewByCoverKey.delete(coverEntryKey)
+          } else if (
+            coverActionBinding.coverKind === 'dream' &&
+            ['open_cover', 'close_cover', 'stop_cover'].includes(coverControlRequest.service)
+          ) {
             tiltPreviewByCoverKey.delete(coverEntryKey)
             const coverBindingState = readCoverFeedback(coverActionBinding)
             isDreamTiltPreview =
@@ -904,24 +946,13 @@ export function mountStage(mountOptions: any) {
                     },
                   },
                   coverRequestId,
+                  { defer: isDreamTiltPreview },
                 )
           }
-          const activeCoverFeedback = includes ? dreamTiltFeedback : coverFeedback
-          activeCoverFeedback.begin(
-            includes
-              ? {
-                  ...tiltCommand,
-                  service: 'set_cover_position',
-                  data: {
-                    position: coverControlRequest.data.tilt_position ?? coverControlRequest.data.position,
-                  },
-                }
-              : tiltCommand,
-            coverRequestId,
-            {
-              defer: isDreamTiltPreview,
-            },
-          )
+          const activeCoverFeedback = isDreamBladeCommand ? dreamTiltFeedback : coverFeedback
+          activeCoverFeedback.begin(isDreamBladeCommand ? bladeFeedbackCommand : tiltCommand, coverRequestId, {
+            defer: !isDreamBladeCommand && isDreamTiltPreview,
+          })
           syncCoverIconStates()
           coverControlRequestsByRequestId.set(coverRequestId, {
             resolve: coverResolve,
@@ -1144,10 +1175,12 @@ export function mountStage(mountOptions: any) {
         })
       }),
   })
+  const lightPanelBody = createStageElement('div', 'i3d-popup-body i3d-light-panel-body'),
+    lightCombinationBody = createStageElement('div', 'i3d-popup-body i3d-combination-body')
+  lightPanelBody.append(lightControlsElement, controlErrorElement)
   lightPanelSection.append(
     lightPanelHeader,
-    lightControlsElement,
-    controlErrorElement,
+    lightPanelBody,
     climatePanel.root,
     coverPanel.root,
     coverGroupPanel.root,
@@ -1191,7 +1224,8 @@ export function mountStage(mountOptions: any) {
       ctx.activeModule === 'light' &&
       !isOverviewOrAllFloors(),
   })
-  lightPanelSection.append(lightCombinationPanel.root)
+  lightCombinationBody.append(lightCombinationPanel.root)
+  lightPanelSection.append(lightCombinationBody)
   const curtainMotion = createCurtainMotion({
     THREE: three,
     requestRender: () => wakeBackgroundAnimation(),
@@ -3750,8 +3784,8 @@ export function mountStage(mountOptions: any) {
     }
   }
 
-  function updateLampButton(mountOptionsLightState: any) {
-    return updateLampButtonCore(stageLightingDeps(), mountOptionsLightState)
+  function updateLampButton(mountOptionsLightState: any, visualOptions?: { pending?: boolean }) {
+    return updateLampButtonCore(stageLightingDeps(), mountOptionsLightState, visualOptions)
   }
   function sendLightCommand(serviceName: any, serviceValue: any, commandTargetItem = getFocusedEntry()) {
     return sendLightCommandCore(stageLightingDeps(), serviceName, serviceValue, commandTargetItem)
@@ -4081,7 +4115,10 @@ export function mountStage(mountOptions: any) {
   })
   // 具名句柄：mountStage 里唯一的 Escape 监听，卸载路径可精确移除。
   const handleStageEscapeKeydown = (keydownEvent: KeyboardEvent) => {
-    keydownEvent.key === 'Escape' && exitFocusMode()
+    if (keydownEvent.key !== 'Escape' || keydownEvent.defaultPrevented) return
+    const keyTargetElement = keydownEvent.target instanceof Element ? keydownEvent.target : null
+    if (keyTargetElement?.closest?.('dialog[open]') || document.querySelector('dialog[open]')) return
+    exitFocusMode()
   }
   window.addEventListener('keydown', handleStageEscapeKeydown)
   const hostRefs: StageHostRefs = {}

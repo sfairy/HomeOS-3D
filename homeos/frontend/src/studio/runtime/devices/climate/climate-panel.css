@@ -2,9 +2,7 @@
 @layer features {
   .interaction3d-stage .i3d-light-panel.is-climate-panel {
     height: auto;
-    max-height: var(--i3d-control-max-height, calc((100% - 24px) / var(--i3d-control-scale, 2)));
-    overflow-x: hidden;
-    overflow-y: auto;
+    overflow: hidden;
   }
   .i3d-climate-panel {
     --i3d-climate-accent: var(--wk-ink-body, #d9e0e5);
@@ -178,7 +176,7 @@
   .i3d-climate-panel select.i3d-climate-choice option {
     color: var(--wk-ink-body);
     /* 与暖灰面板同色系的中性深灰，不再用冷黑 --wk-field。 */
-    background: #2b2e33;
+    background: var(--wk-surface-2, #2b2e33);
   }
   .i3d-climate-panel input[type="range"] {
     width: 100%;
@@ -193,10 +191,10 @@
     grid-auto-rows: 3px;
     align-items: start;
     gap: 8px;
-    width: calc(100% + 8px);
+    width: 100%;
     min-width: 0;
     margin-top: 9px;
-    margin-right: -8px;
+    margin-right: 0;
     container-type: inline-size;
   }
   .i3d-climate-panel .i3d-extra-card {
@@ -322,7 +320,7 @@
     font-size: 13px;
     font-weight: 600;
     line-height: 1.35;
-    color: var(--i3d-value-neutral, var(--wk-ink, #f5f7f9));
+    color: inherit;
     opacity: 1;
     text-align: right;
     font-variant-numeric: tabular-nums;
@@ -385,32 +383,32 @@
   .i3d-climate-panel .i3d-extra-card button[role="switch"],
   .i3d-device-panel .i3d-extra-card button[role="switch"],
   .i3d-extra-light button[role="switch"] {
-    color: #b7c0c7 !important;
-    border-color: rgba(255, 255, 255, 0.18) !important;
-    background: rgba(255, 255, 255, 0.12) !important;
+    color: var(--wk-ink-body, #d9e0e5) !important;
+    border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16)) !important;
+    background: var(--wk-line-soft, rgba(255, 255, 255, 0.07)) !important;
   }
   .i3d-climate-panel .i3d-extra-card button[role="switch"]:hover:not(:disabled),
   .i3d-device-panel .i3d-extra-card button[role="switch"]:hover:not(:disabled),
   .i3d-extra-light button[role="switch"]:hover:not(:disabled) {
-    color: #cfd7dd !important;
-    border-color: rgba(255, 255, 255, 0.26) !important;
-    background: rgba(255, 255, 255, 0.16) !important;
+    color: var(--wk-ink, #f5f7f9) !important;
+    border-color: var(--wk-line-strong, rgba(255, 255, 255, 0.16)) !important;
+    background: var(--wk-line, rgba(255, 255, 255, 0.09)) !important;
   }
   .i3d-climate-panel .i3d-extra-card button[role="switch"][aria-checked="true"],
   .i3d-device-panel .i3d-extra-card button[role="switch"][aria-checked="true"],
   .i3d-extra-light button[role="switch"][aria-checked="true"] {
-    color: #ffffff !important;
+    color: var(--wk-accent-contrast, #ffffff) !important;
     border-color: var(--wk-accent, #ff9d2e) !important;
     background: var(--wk-accent, #ff9d2e) !important;
   }
   .i3d-climate-panel .i3d-extra-card button[role="switch"][aria-checked="true"]:hover:not(:disabled),
   .i3d-device-panel .i3d-extra-card button[role="switch"][aria-checked="true"]:hover:not(:disabled),
   .i3d-extra-light button[role="switch"][aria-checked="true"]:hover:not(:disabled) {
-    color: #ffffff !important;
+    color: var(--wk-accent-contrast, #ffffff) !important;
     border-color: var(--wk-accent-bright, #ffb358) !important;
     background: var(--wk-accent-bright, #ffb358) !important;
   }
-  /* 暖木主题沿用其米褐配色，但同样需要 !important 压过全局 button 底色。 */
+  /* 暖木主题沿用木语浅色令牌，但同样需要 !important 压过全局 button 底色。 */
   .interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
     :is(.i3d-climate-panel, .i3d-device-panel)
     .i3d-extra-card
@@ -418,9 +416,9 @@
   .interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
     .i3d-extra-light
     button[role="switch"]:not([aria-checked="true"]) {
-    color: #766b5e !important;
-    border-color: #bca98c !important;
-    background: #e1d8ca !important;
+    color: var(--wk-wood-copy, #766b5e) !important;
+    border-color: var(--wk-wood-edge, #bca98c) !important;
+    background: var(--wk-wood-track, rgba(106, 81, 51, 0.16)) !important;
   }
   .interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
     :is(.i3d-climate-panel, .i3d-device-panel)
@@ -429,9 +427,16 @@
   .interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
     .i3d-extra-light
     button[role="switch"][aria-checked="true"] {
-    color: #fffaf0 !important;
-    border-color: #8a5c23 !important;
-    background: #a4773f !important;
+    color: var(--wk-wood-surface-strong, #fffaf1) !important;
+    border-color: var(--wk-wood-accent-strong, #8a5c23) !important;
+    background: var(--wk-wood-accent, #a4773f) !important;
+  }
+  .interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
+    .i3d-extra-light
+    button[role="switch"][aria-checked="true"] {
+    color: var(--wk-wood-selected-ink, #67471e) !important;
+    border-color: var(--wk-wood-edge, #bca98c) !important;
+    background: var(--wk-wood-selected, #e6d5b8) !important;
   }
   .i3d-climate-panel .i3d-extra-card select {
     color-scheme: dark;
@@ -439,12 +444,12 @@
   }
   .i3d-climate-panel .i3d-extra-card select option {
     color: var(--wk-ink, #f5f7f9);
-    background: #2b2e33;
+    background: var(--wk-surface-2, #2b2e33);
   }
   .interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
     :is(.i3d-climate-panel select.i3d-climate-choice option, .i3d-climate-panel .i3d-extra-card select option) {
-    color: #554632;
-    background: #f6f0e5;
+    color: var(--wk-wood-copy, #554632);
+    background: var(--wk-wood-surface, #f6f0e5);
   }
   .interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
     :is(.i3d-extra-card, .i3d-climate-panel)
@@ -455,8 +460,8 @@
     :is(.i3d-extra-card, .i3d-climate-panel)
     :is(select, select.i3d-climate-choice)
     option {
-    color: #554632;
-    background: #f6f0e5;
+    color: var(--wk-wood-copy, #554632);
+    background: var(--wk-wood-surface, #f6f0e5);
   }
   .i3d-climate-panel .i3d-extra-card select,
   .i3d-climate-panel .i3d-extra-card input {
@@ -537,8 +542,6 @@
   .interaction3d-stage .i3d-extra-native-panel.i3d-speaker-panel {
     max-height: none;
     overflow: visible;
-    overscroll-behavior: auto;
-    scrollbar-gutter: auto;
   }
   /* 门锁卡（1.0.0 紧凑版）：去掉面板壳，状态行 + 操作按钮铺满卡片，按钮等宽横排。 */
   .i3d-extra-native-panel.i3d-lock-panel {
@@ -642,26 +645,43 @@
     height: 26px;
     padding: 0 10px;
   }
-  /* NAS 卡片底部的用量条（`nas-panel.css`）：`width` 由 JS 按百分比写内联样式，这里只钉位置与颜色。缺了这条规则，`<i>` 是行内空元素 —— 高度 0，**整条状态条不可见**。 */
-  .i3d-nas-panel .i3d-extra-state-bar {
+  /* 附加卡底部的用量条（NAS / 空调 / 热水器 / 净化器等共用）：`width` 由 JS 按百分比写内联样式，这里只钉位置与语义色。缺了这条规则，`<i>` 是行内空元素 —— 高度 0，**整条状态条不可见**。 */
+  .interaction3d-stage .i3d-extra-state-bar {
     position: absolute;
     bottom: 0;
     left: 0;
     height: 2px;
     border-radius: 999px;
-    background: linear-gradient(90deg, #ffab3d 0%, #ffd88c 100%);
+    background: linear-gradient(90deg, var(--i3d-value-active) 0%, var(--i3d-value-active) 100%);
   }
-  .i3d-nas-panel .i3d-extra-state-bar[data-tone="warning"] {
-    background: var(--i3d-value-warning, #ffd07a);
+  .interaction3d-stage .i3d-extra-state-bar[data-tone="neutral"] {
+    background: var(--i3d-value-neutral);
   }
-  .i3d-nas-panel .i3d-extra-state-bar[data-tone="danger"] {
-    background: var(--i3d-value-danger, #ff9aa0);
+  .interaction3d-stage .i3d-extra-state-bar[data-tone="active"] {
+    background: var(--i3d-value-active);
   }
-  .i3d-nas-panel .i3d-extra-state-bar[data-tone="positive"] {
-    background: var(--i3d-value-positive, #8cebc0);
+  .interaction3d-stage .i3d-extra-state-bar[data-tone="info"] {
+    background: var(--i3d-value-info);
   }
-  .i3d-nas-panel .i3d-extra-state-bar[data-tone="muted"] {
-    background: var(--i3d-value-muted, #8794a1);
+  .interaction3d-stage .i3d-extra-state-bar[data-tone="warning"] {
+    background: var(--i3d-value-warning);
+  }
+  .interaction3d-stage .i3d-extra-state-bar[data-tone="danger"] {
+    background: var(--i3d-value-danger);
+  }
+  .interaction3d-stage .i3d-extra-state-bar[data-tone="positive"] {
+    background: var(--i3d-value-positive);
+  }
+  .interaction3d-stage .i3d-extra-state-bar[data-tone="muted"] {
+    background: var(--i3d-value-muted);
+  }
+  /* 附加卡告警/不可用语义：边框与背景跟 `--i3d-value-*` 联动，不再单写 .is-warning 固定色。 */
+  .interaction3d-stage .i3d-extra-card.is-warning {
+    border-color: color-mix(in srgb, var(--i3d-value-warning) 52%, transparent);
+    background: color-mix(in srgb, var(--i3d-value-warning) 7%, var(--wk-cell-soft));
+  }
+  .interaction3d-stage .i3d-extra-card.is-unavailable {
+    opacity: 0.72;
   }
   .i3d-extra-form {
     display: grid;
@@ -830,6 +850,11 @@
   .i3d-extra-card .i3d-extra-resize:focus-visible {
     outline: none !important;
     box-shadow: none;
+  }
+  /* 拖拽手柄本身几乎不可见（1px / 透明覆盖层）：把焦点环画在卡片外框上，键盘用户仍能感知焦点位置。 */
+  .i3d-extra-card:has(.i3d-extra-drag:focus-visible, .i3d-extra-resize:focus-visible) {
+    outline: var(--wk-focus-outline, 2px solid var(--wk-accent-bright, #ffb358));
+    outline-offset: 2px;
   }
   .i3d-extra-card .i3d-extra-drag {
     top: 0;
@@ -1136,8 +1161,8 @@
     margin-top: 8px;
   }
   .i3d-airer-extras .i3d-extra-grid {
-    max-height: 176px;
-    overflow-y: scroll;
+    max-height: none;
+    overflow: visible;
   }
   .i3d-climate-panel.is-air-conditioner-panel {
     min-width: 0;

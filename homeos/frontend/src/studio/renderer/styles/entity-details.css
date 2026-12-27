@@ -384,11 +384,21 @@
 }
 .hb-vacuum-battery small {
   margin-top: 6px;
-  color: var(--wk-accent, #ff9d2e);
+  color: var(--wk-muted, #8794a1);
   font-size: var(--wk-fs-md, 13px);
   font-weight: 580;
   line-height: 1;
   letter-spacing: 0.06em;
+  transition: color 0.2s ease;
+}
+.hb-vacuum-battery[data-tone="positive"] small {
+  color: var(--wk-success-text, #8cebc0);
+}
+.hb-vacuum-battery[data-tone="warning"] small {
+  color: var(--wk-warning-text, #ffd07a);
+}
+.hb-vacuum-battery[data-tone="danger"] small {
+  color: var(--wk-danger-text, #ff9aa0);
 }
 .hb-vacuum-visual-status {
   position: absolute;
@@ -653,12 +663,15 @@
   opacity: 0.48;
 }
 .hb-vacuum-details-warning {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: auto 0 0;
   padding: 9px 11px;
-  border: 1px solid var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+  border: 1px solid var(--wk-warning-line, rgba(255, 176, 32, 0.32));
   border-radius: var(--wk-radius-button, 9px);
-  color: var(--wk-accent, #ff9d2e);
-  background: var(--wk-accent-faint, rgba(255, 157, 46, 0.06));
+  color: var(--wk-warning-text, #ffd07a);
+  background: var(--wk-warning-soft, rgba(255, 176, 32, 0.12));
   font-size: var(--wk-fs-micro, 11px);
   line-height: 1.35;
 }

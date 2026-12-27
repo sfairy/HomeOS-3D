@@ -255,10 +255,24 @@ export function isSameCameraPose(cameraPoseA: any, cameraPoseB: any) {
   )
 }
 
-/** 弹窗的缩放与顶边要按内容高度摆放（不能越过舞台底边）：面板类型或内容高度变了就重算一次布局。 */
+/** 弹窗的缩放与顶边要按内容高度摆放（不能越过舞台底边）：面板类型、尺寸、子项或字体变化后重算一次布局。 */
 export function syncPanelFit(host: { lightPanelSection?: any; syncLayoutMetrics?: any }) {
-  const section = host.lightPanelSection as HTMLElement
-  const signature = section.className + '|' + section.scrollHeight
+  const section = host.lightPanelSection as HTMLElement | undefined
+  if (!section) return
+  const visibleChildren = [...section.children].filter(
+    (child) => child instanceof HTMLElement && !child.hidden && getComputedStyle(child).display !== 'none',
+  ) as HTMLElement[]
+  const signature = [
+    section.className,
+    section.hidden ? 1 : 0,
+    section.offsetHeight,
+    section.scrollHeight,
+    section.clientWidth,
+    visibleChildren.length,
+    visibleChildren.map((child) => child.offsetHeight).join(','),
+    (section.textContent || '').length,
+    typeof document !== 'undefined' && document.fonts ? document.fonts.status : '',
+  ].join('|')
   if (section.dataset.panelFit === signature) return
   section.dataset.panelFit = signature
   ;(host.syncLayoutMetrics as (() => void) | undefined)?.()

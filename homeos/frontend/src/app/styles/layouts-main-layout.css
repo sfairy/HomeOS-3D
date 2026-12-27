@@ -117,9 +117,9 @@
     background: linear-gradient(
       90deg,
       transparent,
-      var(--nav-glow, rgba(var(--premium-accent-cyan-rgb), 0.22)),
-      rgba(var(--premium-accent-cyan-rgb), 0.12),
-      var(--nav-tint, rgba(255, 159, 10, 0.06)),
+      var(--weather-glow, var(--nav-glow, rgba(var(--premium-accent-cyan-rgb), 0.22))),
+      var(--weather-brand, rgba(var(--premium-accent-cyan-rgb), 0.12)),
+      var(--weather-tint, var(--nav-tint, rgba(255, 159, 10, 0.06))),
       transparent
     );
     opacity: 0.55;
@@ -329,6 +329,17 @@
 
   .tab-bar__tabs::-webkit-scrollbar {
     display: none;
+  }
+
+  /* 隐藏测量行：与真实 Tab 同容器/同字体，只参与真实宽度测量，不参与布局与可访问性 */
+  .tab-bar__nav-wrap .tab-bar__measure {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    margin: 0;
+    visibility: hidden;
+    pointer-events: none;
+    z-index: 0;
   }
 
   .tab-bar__tab {

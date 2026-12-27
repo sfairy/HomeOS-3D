@@ -207,7 +207,8 @@ function extraRanges(rangeEntityId: any, rangeState: any) {
         label: '风速',
         min: 0,
         max: 100,
-        step: 1,
+        // 按 HA percentage_step 取整，避免 1% 细粒度滑杆覆盖步进档位。
+        step: Math.max(1, Math.round(haNumber(attributes.percentage_step) ?? 1)),
         value: haNumber(attributes.percentage) ?? 0,
       },
     ]
@@ -454,6 +455,7 @@ function purifierResizeLiveRegion(doc: Document): HTMLElement {
   purifierResizeLiveRegions.set(doc, liveElement)
   return liveElement
 }
+let extraSelectId = 0
 export function createPurifierExtras({
   element: hostElement,
   onControl: onControl,
@@ -1248,8 +1250,6 @@ export function createPurifierExtras({
               presentation.text,
             )
             row.status.title = presentation.text
-            row.section.classList.toggle('is-warning', !!presentation.warning)
-            row.section.classList.toggle('is-unavailable', presentation.available === false)
             row.presentationBar.hidden = presentation.percent == null
             row.presentationBar.style.width = (presentation.percent ?? 0) + '%'
             const semantics = resolveEntityValueSemantics({
@@ -1266,6 +1266,8 @@ export function createPurifierExtras({
             })
             setValueTone(row.status, semantics.tone, semantics.kind)
             row.presentationBar.dataset.tone = semantics.tone
+            row.section.classList.toggle('is-warning', !!presentation.warning || semantics.tone === 'warning')
+            row.section.classList.toggle('is-unavailable', presentation.available === false || !semantics.available)
             return
           }
           const stateLabel = extraStateLabel(row.item.entityId, entityState, numberFormat),
@@ -1283,6 +1285,8 @@ export function createPurifierExtras({
             available,
           })
           setValueTone(row.status, semantics.tone, numericReadout ? 'number' : 'state')
+          row.section.classList.toggle('is-warning', semantics.tone === 'warning')
+          row.section.classList.toggle('is-unavailable', !semantics.available)
         })(),
         (row.status.hidden = ['select', 'button'].includes(row.item.type)),
         row.native &&
@@ -1762,19 +1766,48 @@ export function createPurifierExtras({
             controlElement.classList.add('i3d-extra-select-trigger')
             controlElement.setAttribute('aria-haspopup', 'listbox')
             controlElement.setAttribute('aria-expanded', 'false')
-            const menuElement = createEl('div')
+            const menuElement = createEl('div'),
+              menuId = 'i3d-extra-select-' + ++extraSelectId
             ;(cardState.menu = menuElement),
               (cardState.choices = []),
+              (menuElement.id = menuId),
               (menuElement.className = 'i3d-extra-select-menu'),
               menuElement.setAttribute('popover', 'auto'),
               menuElement.setAttribute('role', 'listbox'),
               menuElement.setAttribute('aria-label', (control.label || control.entityId) + ' 选项'),
               (menuElement.hidden = true),
+              controlElement.setAttribute('aria-controls', menuId),
               cardSection.append(controlElement, menuElement),
               controlElement.addEventListener('click', () => openSelectMenu(cardState)),
               controlElement.addEventListener('keydown', (triggerKeyEvent: any) => {
-                ;['ArrowDown', 'ArrowUp'].includes(triggerKeyEvent.key) &&
-                  (triggerKeyEvent.preventDefault(), openSelectMenu(cardState))
+                if (triggerKeyEvent.key === 'Escape' && openSelect === cardState) {
+                  triggerKeyEvent.preventDefault()
+                  triggerKeyEvent.stopPropagation()
+                  closeSelect(true)
+                  return
+                }
+                if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(triggerKeyEvent.key)) return
+                triggerKeyEvent.preventDefault()
+                if (openSelect === cardState) {
+                  const choiceCount = cardState.choices.length
+                  if (!choiceCount) return
+                  const focusedIndex = cardState.choices.indexOf(doc.activeElement),
+                    nextIndex =
+                      triggerKeyEvent.key === 'Home'
+                        ? 0
+                        : triggerKeyEvent.key === 'End'
+                          ? choiceCount - 1
+                          : focusedIndex < 0
+                            ? triggerKeyEvent.key === 'ArrowDown'
+                              ? 0
+                              : choiceCount - 1
+                            : (focusedIndex + (triggerKeyEvent.key === 'ArrowDown' ? 1 : -1) + choiceCount) %
+                              choiceCount
+                  cardState.choices[nextIndex]?.focus?.()
+                  return
+                }
+                openSelectMenu(cardState)
+                if (triggerKeyEvent.key === 'ArrowUp') cardState.choices[cardState.choices.length - 1]?.focus?.()
               }),
               menuElement.addEventListener('toggle', (toggleEvent: any) => {
                 toggleEvent.newState === 'closed' && openSelect === cardState && closeSelect()
@@ -1788,17 +1821,48 @@ export function createPurifierExtras({
                   closeSelect(true)
                   return
                 }
-                if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(menuKeyEvent.key)) return
-                menuKeyEvent.preventDefault()
-                const activeIndex = cardState.choices.indexOf(doc.activeElement),
-                  choiceCount = cardState.choices.length,
-                  nextIndex =
+                const choiceCount = cardState.choices.length
+                if (!choiceCount) return
+                const activeIndex = cardState.choices.indexOf(doc.activeElement)
+                if (menuKeyEvent.key === 'Enter' || menuKeyEvent.key === ' ') {
+                  const focusedChoice = cardState.choices[activeIndex]
+                  if (focusedChoice) {
+                    menuKeyEvent.preventDefault()
+                    closeSelect(true)
+                    cardState.control.value = focusedChoice.value
+                    cardState.submit()
+                  }
+                  return
+                }
+                if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(menuKeyEvent.key)) {
+                  menuKeyEvent.preventDefault()
+                  const nextIndex =
                     menuKeyEvent.key === 'Home'
                       ? 0
                       : menuKeyEvent.key === 'End'
                         ? choiceCount - 1
                         : (activeIndex + (menuKeyEvent.key === 'ArrowDown' ? 1 : -1) + choiceCount) % choiceCount
-                cardState.choices[nextIndex]?.focus?.()
+                  cardState.choices[nextIndex]?.focus?.()
+                  return
+                }
+                // 标准 listbox 类型定位：输入字符跳到对应选项，便于长列表键盘选择。
+                if (
+                  menuKeyEvent.key.length === 1 &&
+                  !menuKeyEvent.ctrlKey &&
+                  !menuKeyEvent.metaKey &&
+                  !menuKeyEvent.altKey
+                ) {
+                  const probe = menuKeyEvent.key.toLocaleLowerCase()
+                  const match = cardState.choices.find((choiceOption: any) =>
+                    String(choiceOption.textContent || '')
+                      .toLocaleLowerCase()
+                      .startsWith(probe),
+                  )
+                  if (match) {
+                    menuKeyEvent.preventDefault()
+                    match.focus?.()
+                  }
+                }
               })
           } else if (controlType === 'button') {
             const confirmElement = createEl('div')

@@ -9,8 +9,7 @@
   height: auto;
   min-height: 160px;
   max-width: none;
-  --i3d-panel-max-height: none;
-  max-height: var(--i3d-control-max-height, none);
+  --i3d-popup-visual-clearance: 132px;
   padding: 20px;
   z-index: 20;
   overflow: hidden;
@@ -64,7 +63,8 @@
   user-select: none;
 }
 .interaction3d-stage .i3d-light-panel.has-error:not(.has-light-controls) {
-  height: 210px;
+  height: auto;
+  min-height: 160px;
   overflow: hidden;
 }
 /* 灯光指令在途（is-command-pending）：控件降透明度提示同步中，避免误以为没有响应而重复提交。 */
@@ -77,6 +77,47 @@
 .interaction3d-stage .i3d-combination-card.is-command-pending .i3d-device-status::after {
   content: " · 同步中";
   opacity: 0.78;
+}
+/* 灯光指令在途：灯体同步呼吸，与状态行的「同步中」呼应；不可用态整体降权。 */
+.interaction3d-stage .i3d-power.is-command-pending .i3d-lamp-bulb,
+.interaction3d-stage .i3d-power.is-command-pending .i3d-lamp-aura {
+  animation: i3d-lamp-command-pulse 1.1s ease-in-out infinite alternate;
+}
+.interaction3d-stage .i3d-power.is-command-pending .i3d-lamp-body {
+  animation: i3d-lamp-command-bob 1.1s ease-in-out infinite alternate;
+}
+.interaction3d-stage .i3d-power.is-unavailable {
+  filter: saturate(0.45);
+  opacity: 0.62;
+}
+.interaction3d-stage .i3d-power.is-unavailable :is(.i3d-lamp-bulb, .i3d-lamp-aura, .i3d-lamp-body) {
+  animation: none !important;
+}
+@keyframes i3d-lamp-command-pulse {
+  from {
+    opacity: 0.84;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes i3d-lamp-command-bob {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .interaction3d-stage .i3d-power.is-command-pending .i3d-lamp-bulb,
+  .interaction3d-stage .i3d-power.is-command-pending .i3d-lamp-aura,
+  .interaction3d-stage .i3d-power.is-command-pending .i3d-lamp-body {
+    animation: none;
+  }
+  .interaction3d-stage .i3d-power.is-command-pending .i3d-lamp-bulb {
+    opacity: 0.96;
+  }
 }
 .interaction3d-stage .i3d-light-panel.is-open {
   transform: translate(0) scale(var(--i3d-control-scale, 2));
@@ -99,15 +140,20 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
     backdrop-filter: none;
   }
 }
-.interaction3d-stage .i3d-light-panel header {
+.interaction3d-stage .i3d-light-panel > header.i3d-popup-heading {
   position: relative;
   z-index: 1;
   flex: 0 0 112px;
   display: block;
+  align-items: initial;
   min-width: 0;
-  padding: 10px 132px 12px 0;
+  min-height: 0;
+  padding: 10px var(--i3d-popup-visual-clearance) 12px 0;
   box-sizing: border-box;
   overflow: visible;
+}
+.interaction3d-stage .i3d-light-panel > header .i3d-popup-heading-text {
+  min-height: 0;
 }
 .interaction3d-stage .i3d-light-heading-text {
   position: relative;

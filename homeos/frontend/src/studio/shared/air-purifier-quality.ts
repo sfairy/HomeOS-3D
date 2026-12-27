@@ -42,8 +42,9 @@ function levelFromStateText(text: string): AirQualityLevel {
   const lowerCaseText = text.toLowerCase()
   if (/very.?poor|severe|很差|较差|重度|严重|poor|unhealthy|中度/.test(lowerCaseText)) return 'poor'
   if (/moderate|fair|一般|轻度|污染/.test(lowerCaseText)) return 'warning'
+  // 「优良」是良，不是优；先判良再判优，避免 `/优/` 宽匹配把「优良」误判为 excellent。
+  if (/good|优良|良/.test(lowerCaseText)) return 'good'
   if (/excellent|优/.test(lowerCaseText)) return 'excellent'
-  if (/good|良/.test(lowerCaseText)) return 'good'
   return 'unknown'
 }
 
@@ -86,7 +87,7 @@ export function resolveAirQualityDisplay({
   return { text: '空气较差', level: 'poor' }
 }
 
-/** 仪表进度百分比。 */
+/** 仪表进度百分比（无 PM2.5 数值时的等级兜底值）。 */
 export const AIR_QUALITY_GAUGE_PROGRESS: Record<AirQualityLevel, number> = {
   excellent: 72,
   good: 58,
@@ -95,11 +96,43 @@ export const AIR_QUALITY_GAUGE_PROGRESS: Record<AirQualityLevel, number> = {
   unknown: 0,
 }
 
-/** 仪表强调色与其半透明底。 */
+/**
+ * 按真实 PM2.5 数值计算仪表进度：数值越低弧段越满（0 μg/m³ → 100%），
+ * 超出警告阈值后按比例收窄到最低 8%。数值缺失时回退到等级静态值。
+ */
+export function resolveAirQualityGaugeProgress(level: AirQualityLevel, pm25Value?: unknown): number {
+  const value = parseParticulateValue(pm25Value)
+  if (value === null) return AIR_QUALITY_GAUGE_PROGRESS[level]
+  const excellent = AIR_PURIFIER_PM25_THRESHOLDS.excellent
+  const good = AIR_PURIFIER_PM25_THRESHOLDS.good
+  const warning = AIR_PURIFIER_PM25_THRESHOLDS.warning
+  if (value <= excellent) return Math.round(100 - (value / excellent) * 28)
+  if (value <= good) return Math.round(72 - ((value - excellent) / (good - excellent)) * 30)
+  if (value <= warning) return Math.round(42 - ((value - good) / (warning - good)) * 16)
+  const over = Math.min(1, (value - warning) / warning)
+  return Math.max(8, Math.round(26 - over * 18))
+}
+
+/** 仪表强调色与其半透明底（全部走语义令牌，暗色 / 暖木主题自动适配）。 */
 export const AIR_QUALITY_ACCENTS: Record<AirQualityLevel, { accent: string; soft: string }> = {
-  excellent: { accent: '#76cfa1', soft: 'rgba(118,207,161,.13)' },
-  good: { accent: '#76cfa1', soft: 'rgba(118,207,161,.13)' },
-  warning: { accent: '#e4b15f', soft: 'rgba(228,177,95,.15)' },
-  poor: { accent: '#db7770', soft: 'rgba(219,119,112,.15)' },
-  unknown: { accent: '#7d8990', soft: 'rgba(125,137,144,.13)' },
+  excellent: {
+    accent: 'var(--wk-vis-air-excellent, var(--wk-success, #5fd69a))',
+    soft: 'var(--wk-success-soft, rgba(95, 214, 154, 0.12))',
+  },
+  good: {
+    accent: 'var(--wk-vis-air-good, #9fd58a)',
+    soft: 'rgba(159, 213, 138, 0.14)',
+  },
+  warning: {
+    accent: 'var(--wk-vis-air-moderate, var(--wk-warning, #ffb020))',
+    soft: 'var(--wk-warning-soft, rgba(255, 176, 32, 0.12))',
+  },
+  poor: {
+    accent: 'var(--wk-vis-air-poor, var(--wk-danger, #ff6b72))',
+    soft: 'var(--wk-danger-soft, rgba(255, 107, 114, 0.12))',
+  },
+  unknown: {
+    accent: 'var(--wk-vis-air-unknown, var(--wk-muted, #8794a1))',
+    soft: 'var(--wk-sensor-offline-soft, rgba(135, 148, 161, 0.12))',
+  },
 }

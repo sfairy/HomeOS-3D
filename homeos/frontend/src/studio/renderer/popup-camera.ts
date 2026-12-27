@@ -117,37 +117,59 @@ export function createPopupCameraStage(options: PopupCameraStageOptions): HTMLEl
   return stage
 }
 
+/**
+ * 摄像头状态 → 文案 / 类名唯一映射。
+ * 重连与暂停都回到 is-connecting，避免画面恢复前仍残留 is-live / is-unavailable。
+ */
+const POPUP_CAMERA_STATUS_STATES: Record<
+  string,
+  { text: string; statusClass: 'is-connecting' | 'is-live' | 'is-unavailable'; stageClass: string }
+> = {
+  connecting: { text: '正在连接', statusClass: 'is-connecting', stageClass: 'is-connecting' },
+  reconnecting: { text: '正在重连', statusClass: 'is-connecting', stageClass: 'is-connecting' },
+  suspended: { text: '后台已暂停', statusClass: 'is-connecting', stageClass: 'is-connecting' },
+  live: { text: '实时画面', statusClass: 'is-live', stageClass: 'is-ready' },
+  unavailable: { text: '画面不可用', statusClass: 'is-unavailable', stageClass: 'is-unavailable' },
+}
+
+function applyPopupCameraStatusState(
+  status: HTMLElement,
+  stage: HTMLElement,
+  visual: HTMLElement,
+  preview: boolean,
+  stateKey: string,
+) {
+  if (preview) return
+  const next = POPUP_CAMERA_STATUS_STATES[stateKey]
+  if (!next) return
+  status.textContent = next.text
+  status.classList.remove('is-connecting', 'is-live', 'is-unavailable')
+  status.classList.add(next.statusClass)
+  visual.classList.remove('is-live', 'is-unavailable')
+  if (next.statusClass === 'is-live') visual.classList.add('is-live')
+  if (next.statusClass === 'is-unavailable') visual.classList.add('is-unavailable')
+  stage.classList.remove('is-connecting', 'is-unavailable', 'is-ready', 'is-revealing')
+  stage.classList.add(next.stageClass)
+}
+
 /** 重连 / 就绪 / 不可用：同步状态文案、舞台类与设备示意图类。 */
 function readyHandlers(
   options: PopupCameraStageOptions,
   stage: HTMLElement,
   setAudioReady: (ready: boolean) => void,
 ): Record<string, unknown> {
-  const { status, visual } = options
+  const { status, visual, preview } = options
   return {
     onStateChange: (state: string) => {
-      if (state === 'reconnecting') status.textContent = '正在重连'
-      else if (state === 'suspended') status.textContent = '后台已暂停'
+      applyPopupCameraStatusState(status, stage, visual, preview, state)
     },
     onReady: () => {
       setAudioReady(true)
-      status.textContent = '实时画面'
-      status.classList.remove('is-connecting', 'is-unavailable')
-      status.classList.add('is-live')
-      visual.classList.remove('is-unavailable')
-      visual.classList.add('is-live')
-      stage.classList.remove('is-connecting', 'is-unavailable', 'is-revealing')
-      stage.classList.add('is-ready')
+      applyPopupCameraStatusState(status, stage, visual, preview, 'live')
     },
     onUnavailable: () => {
       setAudioReady(false)
-      status.textContent = '画面不可用'
-      status.classList.remove('is-connecting', 'is-live')
-      status.classList.add('is-unavailable')
-      visual.classList.remove('is-live')
-      visual.classList.add('is-unavailable')
-      stage.classList.remove('is-connecting', 'is-revealing')
-      stage.classList.add('is-unavailable')
+      applyPopupCameraStatusState(status, stage, visual, preview, 'unavailable')
     },
   }
 }

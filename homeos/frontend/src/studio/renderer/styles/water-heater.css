@@ -5,8 +5,8 @@
   min-height: 112px;
 }
 .hb-entity-details-dialog.water-heater-details .hb-climate-details-controls {
-  --hb-climate-accent: var(--wk-danger, #ff6b72);
-  --hb-climate-accent-soft: var(--wk-danger, #ff6b72);
+  --hb-climate-accent: var(--wk-vis-climate-heat, #ff8a65);
+  --hb-climate-accent-soft: color-mix(in srgb, var(--wk-vis-climate-heat, #ff8a65) 15%, transparent);
   position: relative;
   grid-template-columns: minmax(0, 63%) minmax(0, 37%);
   grid-template-rows: 190px auto;
@@ -75,7 +75,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   box-sizing: border-box;
-  scrollbar-color: var(--wk-danger-soft-strong, rgba(255, 107, 114, 0.2)) transparent;
+  scrollbar-color: color-mix(in srgb, var(--wk-vis-climate-heat, #ff8a65) 22%, transparent) transparent;
   scrollbar-width: thin;
 }
 .hb-entity-details-dialog.water-heater-details .mode-options .hb-climate-details-options {
@@ -115,7 +115,7 @@
   border-radius: var(--wk-radius-button, 9px);
   background: linear-gradient(145deg, #ffffff0a, #ffffff04);
   box-shadow: 0 7px 16px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
-  scrollbar-color: var(--wk-danger-soft-strong, rgba(255, 107, 114, 0.2)) transparent;
+  scrollbar-color: color-mix(in srgb, var(--wk-vis-climate-heat, #ff8a65) 22%, transparent) transparent;
   scrollbar-width: thin;
 }
 .hb-entity-details-dialog.water-heater-details .hb-water-heater-control-panel > .hb-water-heater-extensions {

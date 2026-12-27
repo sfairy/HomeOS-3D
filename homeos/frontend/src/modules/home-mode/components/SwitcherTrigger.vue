@@ -12,6 +12,8 @@ import { ChevronDown, Loader2 } from '@lucide/vue'
  * @property {Object|null} activeMode - 当前激活的模式对象，无激活模式时为 null（影响激活态样式）
  * @property {boolean} loading - 是否处于加载态（加载时禁用按钮）
  * @property {boolean} acting - 是否正在执行模式切换操作（展示旋转图标）
+ * @property {boolean} controlBlocked - HA 未就绪时禁用切换入口
+ * @property {boolean} menuOpen - 模式菜单是否展开（aria-expanded）
  * @property {string} label - 按钮展示的文案
  * @property {string} labelTitle - 悬浮提示（多互斥组同时激活时列出全部模式名）
  * @property {Object|Function} modeIcon - 当前模式图标组件或渲染函数
@@ -20,6 +22,8 @@ defineProps({
   activeMode: { type: [Object, null], default: null },
   loading: { type: Boolean, required: true },
   acting: { type: Boolean, required: true },
+  controlBlocked: { type: Boolean, default: false },
+  menuOpen: { type: Boolean, default: false },
   label: { type: String, required: true },
   labelTitle: { type: String, default: '' },
   modeIcon: { type: [Object, Function], required: true },
@@ -43,8 +47,11 @@ const emit = defineEmits(['toggle'])
     :class="{
       'home-mode-switcher__btn--active': !!activeMode,
     }"
-    :disabled="loading"
-    :title="labelTitle || undefined"
+    :disabled="loading || controlBlocked"
+    aria-haspopup="dialog"
+    :aria-expanded="menuOpen"
+    aria-controls="home-mode-switcher-menu"
+    :title="controlBlocked ? 'HA 未就绪，暂不可切换模式' : labelTitle || undefined"
     :aria-label="label"
     @click.stop="emit('toggle')"
   >

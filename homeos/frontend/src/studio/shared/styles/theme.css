@@ -382,6 +382,8 @@
     --i3d-wood-field-hover: var(--wk-field-hover);
     --i3d-device-status-normal: var(--wk-success);
     --i3d-device-status-warning: var(--wk-warning);
+    --i3d-device-status-off: var(--wk-muted);
+    --i3d-device-status-unknown: var(--wk-muted);
     --i3d-presentation-width: calc(var(--hos-screen-w, 100vw) - 32px);
     --i3d-presentation-height: calc(var(--hos-screen-h, 100dvh) - 32px);
 

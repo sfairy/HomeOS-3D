@@ -3,6 +3,7 @@ import type { PanelRenderer } from '../renderer-types'
 import { componentDialogTitle } from '../renderer-primitives'
 import { domElement } from '@/studio/shared/util/dom'
 import { bindRuntimeDialogEscape, showRuntimeDialog } from '../popups'
+import { registerRuntimeDialogCleanup } from '../runtime-dialog-focus'
 import { cameraPopupLayout as cameraPopupLayoutImpl, cameraPreviewRatio, popupPlacement } from '../../bridge/presets'
 import { attachPopupLayoutDrag, type PopupLayoutDragMetrics } from '../popup-drag'
 import { mountCameraMedia } from '@/studio/renderer/registry/camera-media'
@@ -780,19 +781,26 @@ export function showCameraPreview(
   }
   self.bindRuntimeDialogOutsideDismiss(cameraPreviewOverlay, cameraPreviewDialog, cameraPreviewCard)
   bindRuntimeDialogEscape(cameraPreviewDialog, () => cameraPreviewDialog.close())
-  cameraPreviewDialog.addEventListener(
-    'close',
-    () => {
-      window.clearTimeout(cameraMotionTimeoutId), cameraMotionAnimation?.cancel()
-      for (const cleanupFn of cameraCleanupCallbacks.splice(0)) cleanupFn()
-      self.clearRuntimeDialogScale(cameraPreviewDialog),
-        self.detailsDialog === cameraPreviewDialog && (self.detailsDialog = null),
-        cameraPreviewOverlay.remove()
-    },
-    {
-      once: true,
-    },
-  )
+  let isCameraPreviewDisposed = false
+  const disposeCameraPreview = () => {
+    if (isCameraPreviewDisposed) return
+    isCameraPreviewDisposed = true
+    window.clearTimeout(cameraMotionTimeoutId)
+    cameraMotionAnimation?.cancel()
+    cameraMotionAnimation = null
+    for (const cleanupFn of cameraCleanupCallbacks.splice(0)) {
+      try {
+        cleanupFn()
+      } catch {
+        // 忽略单个清理异常，保证其余资源（流/监听器）继续释放。
+      }
+    }
+    self.clearRuntimeDialogScale(cameraPreviewDialog)
+    if (self.detailsDialog === cameraPreviewDialog) self.detailsDialog = null
+    cameraPreviewOverlay.remove()
+  }
+  registerRuntimeDialogCleanup(cameraPreviewDialog, disposeCameraPreview)
+  cameraPreviewDialog.addEventListener('close', disposeCameraPreview, { once: true })
   showRuntimeDialog(cameraPreviewDialog)
   cameraPreviewDialog.resizeInteraction3d?.()
 }

@@ -43,7 +43,9 @@ export function createStageLightCard({
   source = () => 0,
 }: StageLightCardOptions) {
   let disposed = false,
-    previewFrameId = 0
+    previewFrameId = 0,
+    colorPreviewActive = false,
+    colorPreview: { entityId: string; token: any } | null = null
   const cancelPreviewFrame = () => {
       previewFrameId && window.cancelAnimationFrame(previewFrameId)
       previewFrameId = 0
@@ -80,15 +82,34 @@ export function createStageLightCard({
       const item = current()
       if (!item || editing() || !lightPanelState(item).available) return null
       const token = lightPreview.set(item.entityId, 'color', previewColor)
+      colorPreviewActive = true
+      colorPreview = token === undefined || token === null ? null : { entityId: item.entityId, token }
       wakeStage()
       syncLightStates({ preview: true })
       updateLampButtonVisual(lightPanelState(item))
       return token
     },
-    onCommit(committedColor: any) {
+    onCommit(committedColor: any, previewToken: any) {
+      colorPreviewActive = false
+      const committedPreview = colorPreview
+      colorPreview = null
+      if (committedPreview) {
+        lightPreview.reject(committedPreview.entityId, committedPreview.token)
+        wakeStage()
+        syncLightStates({ preview: true })
+      } else if (previewToken !== null && previewToken !== undefined) {
+        const item = current()
+        if (item) {
+          lightPreview.reject(item.entityId, previewToken)
+          wakeStage()
+          syncLightStates({ preview: true })
+        }
+      }
       void control('color', committedColor)
     },
     onCancel(cancelEntityId: any, cancelReason: any) {
+      colorPreviewActive = false
+      colorPreview = null
       lightPreview.reject(cancelEntityId, cancelReason)
       if (!disposed) {
         syncLightStates({ preview: true })
@@ -127,7 +148,34 @@ export function createStageLightCard({
       create('small', '', sliderKey === 'temperature' ? '冷色' : '亮'),
     )
     field.append(sliderHeading, input, legend)
-    let previewSource = source()
+    let previewSource = source(),
+      activePreview: { entityId: string; token: any } | null = null
+    const clearSliderPreview = () => {
+      if (!activePreview) return false
+      const { entityId, token } = activePreview
+      activePreview = null
+      lightPreview.reject(entityId, token)
+      return true
+    }
+    const syncFromFocusedEntity = () => {
+      if (clearSliderPreview() && !disposed) {
+        wakeStage()
+        syncLightStates({ preview: true })
+      }
+      const item = current()
+      if (!item) return
+      // 指令在途时不抢写旧值，等实体回显后的 update() 统一回写。
+      if ([...pending.values()].some((entry) => entry.entityId === item.entityId)) return
+      const state = lightPanelState(item),
+        rawValue = sliderKey === 'temperature' ? state.kelvin : state.brightness,
+        displayedValue = sliderKey === 'brightness' && !state.on ? 0 : rawValue
+      if (typeof displayedValue !== 'number') return
+      if (String(input.value) !== String(displayedValue)) input.value = String(displayedValue)
+      output.value =
+        sliderKey === 'brightness' && !state.on ? '0%' : `${displayedValue}${sliderKey === 'temperature' ? ' K' : '%'}`
+      syncProgress()
+    }
+    input.addEventListener('blur', syncFromFocusedEntity)
     const resolveServiceName = () => (sliderKey === 'brightness' && modeMenu.value === 'white' ? 'white' : sliderKey)
     input.addEventListener('input', () => {
       output.value = `${input.value}${sliderKey === 'temperature' ? ' K' : '%'}`
@@ -135,17 +183,26 @@ export function createStageLightCard({
       const item = current()
       if (!item || editing() || !lightPanelState(item).available) return
       previewSource = source()
-      lightPreview.set(item.entityId, resolveServiceName(), Number(input.value))
+      const previewToken = lightPreview.set(item.entityId, resolveServiceName(), Number(input.value))
+      activePreview =
+        previewToken === undefined || previewToken === null ? null : { entityId: item.entityId, token: previewToken }
       // 拖动期间只做 3D 实时预览；用 rAF 合并高频 input，避免每帧重建面板或重复刷新整场灯光。
       schedulePreviewFrame()
     })
     input.addEventListener('change', () => {
       if (previewSource !== source()) return
       cancelPreviewFrame()
+      const committedPreview = activePreview
+      activePreview = null
+      if (committedPreview) {
+        lightPreview.reject(committedPreview.entityId, committedPreview.token)
+        wakeStage()
+        syncLightStates({ preview: true })
+      }
       void control(resolveServiceName(), Number(input.value))
     })
     controls.append(field)
-    return { root: field, input, value: output, syncProgress }
+    return { root: field, input, value: output, syncProgress, cancelPreview: clearSliderPreview }
   }
 
   // 与主面板一致的排列：色温在前、亮度在后；预设按钮组兜底非彩光/非双滑杆灯具。
@@ -174,7 +231,9 @@ export function createStageLightCard({
   })
 
   function updateLampButtonVisual(lightState: any) {
-    const brightnessPercent = Math.max(
+    const available = lightState.available !== false,
+      lampOn = available && lightState.on === true,
+      brightnessPercent = Math.max(
         1,
         Math.min(100, Number(lightState.brightness) || (lightState.brightnessSupported ? 1 : 100)),
       ),
@@ -189,16 +248,17 @@ export function createStageLightCard({
               lightState.colorHs
             ? lightState.colorRgb || hsToRgbColor(lightState.colorHs)
             : warmColor.map((channel, index) => Math.round(channel + (coolColor[index] - channel) * kelvinRatio))
-    powerButton.classList.toggle('is-on', lightState.on)
-    powerButton.setAttribute('aria-pressed', String(lightState.on))
+    powerButton.classList.toggle('is-on', lampOn)
+    powerButton.classList.toggle('is-unavailable', !available)
+    powerButton.setAttribute('aria-pressed', String(lampOn))
     powerButton.setAttribute(
       'aria-label',
-      `${current()?.label || lightState.name}${lightState.available ? (lightState.on ? '已开启，点击关闭' : '已关闭，点击开启') : '当前不可用'}`,
+      `${current()?.label || lightState.name}${available ? (lampOn ? '已开启，点击关闭' : '已关闭，点击开启') : '当前不可用'}`,
     )
     powerButton.style.setProperty('--i3d-lamp-color', `rgb(${lampColor.join(',')})`)
     powerButton.style.setProperty(
       '--i3d-lamp-opacity',
-      lightState.on && brightnessPercent > 0 ? String(0.08 + (brightnessPercent / 100) * 0.92) : '0',
+      lampOn && brightnessPercent > 0 ? String(0.08 + (brightnessPercent / 100) * 0.92) : '0',
     )
     powerButton.style.setProperty('--i3d-lamp-scale', String(0.62 + (brightnessPercent / 100) * 1.05))
   }
@@ -226,9 +286,12 @@ export function createStageLightCard({
     updateLampButtonVisual(lightState)
     status.classList.toggle('is-on', lightState.available && lightState.on)
 
-    const isCommandPending = [...pending.values()].some((entry) => entry.entityId === item.entityId)
-    panel.classList.toggle('is-command-pending', isCommandPending && lightState.available && !isEditing)
-    panel.setAttribute('aria-busy', String(isCommandPending))
+    const isCommandPending = [...pending.values()].some((entry) => entry.entityId === item.entityId),
+      lampCommandPending = isCommandPending && lightState.available && !isEditing
+    panel.classList.toggle('is-command-pending', lampCommandPending)
+    panel.setAttribute('aria-busy', String(lampCommandPending))
+    powerButton.classList.toggle('is-command-pending', lampCommandPending)
+    powerButton.setAttribute('aria-busy', String(lampCommandPending))
 
     const hasControls = lightState.brightnessSupported || lightState.temperatureSupported || lightState.colorSupported,
       modes = {
@@ -272,7 +335,7 @@ export function createStageLightCard({
     }
     controls.removeAttribute('aria-hidden')
     powerButton.disabled = isEditing || !lightState.available || isCommandPending
-    brightnessSlider.input.min = '1'
+    brightnessSlider.input.min = lightState.on ? '1' : '0'
     brightnessSlider.input.max = '100'
     temperatureSlider.input.min = String(lightState.minimum)
     temperatureSlider.input.max = String(lightState.maximum)
@@ -282,12 +345,20 @@ export function createStageLightCard({
     ] as Array<[ReturnType<typeof createSlider>, boolean, number | null, string]>) {
       slider.root.hidden = !isEnabled
       slider.input.disabled = isEditing || !lightState.available
-      const nextValue = sliderValue ?? (slider === brightnessSlider ? 100 : lightState.minimum)
-      document.activeElement !== slider.input &&
-        Number(slider.input.value) !== nextValue &&
-        (slider.input.value = String(nextValue))
-      document.activeElement !== slider.input &&
-        (slider.value.value = sliderValue === null || sliderValue === undefined ? '—' : `${sliderValue}${unit}`)
+      const isOffBrightness = slider === brightnessSlider && !lightState.on,
+        displayedValue = isOffBrightness ? 0 : sliderValue,
+        nextValue = displayedValue ?? (slider === brightnessSlider ? 100 : lightState.minimum)
+      if (document.activeElement !== slider.input && Number(slider.input.value) !== nextValue) {
+        slider.input.value = String(nextValue)
+      }
+      if (document.activeElement !== slider.input) {
+        slider.value.value = isOffBrightness
+          ? '0%'
+          : sliderValue === null || sliderValue === undefined
+            ? '—'
+            : `${sliderValue}${unit}`
+        slider.value.textContent = slider.value.value
+      }
       setValueTone(
         slider.value,
         sliderValue === null || sliderValue === undefined
@@ -352,8 +423,19 @@ export function createStageLightCard({
     dispose() {
       disposed = true
       cancelPreviewFrame()
-      modeMenu.dispose()
+      const leftoverColorPreview = colorPreview
+      colorPreview = null
       colorPicker.dispose()
+      leftoverColorPreview && lightPreview.reject(leftoverColorPreview.entityId, leftoverColorPreview.token)
+      const hadColorPreview = colorPreviewActive || !!leftoverColorPreview,
+        rejectedSliderPreview = [brightnessSlider.cancelPreview(), temperatureSlider.cancelPreview()].some(Boolean)
+      modeMenu.dispose()
+      colorPreviewActive = false
+      // 组合面板翻页 / 卸载时释放未提交预览，避免 3D 灯光停留在无主预览色上。
+      if (hadColorPreview || rejectedSliderPreview) {
+        wakeStage()
+        syncLightStates({ preview: true })
+      }
     },
   }
 }

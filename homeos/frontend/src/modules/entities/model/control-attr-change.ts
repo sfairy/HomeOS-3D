@@ -84,7 +84,7 @@ export function describeAttrChange(
   entityId: string,
   oldAttrs: EntityAttributes | undefined,
   newAttrs: EntityAttributes | undefined,
-  formatValue: (key: string, value: unknown) => string = formatAttrValue,
+  formatValue: (key: string, value: unknown, attrs?: EntityAttributes) => string = formatAttrValue,
 ): string | null {
   const domain = getEntityDomain(entityId)
   const triggers = ATTR_CHANGE_TRIGGERS[domain]
@@ -92,7 +92,7 @@ export function describeAttrChange(
   for (const key of triggers) {
     if (JSON.stringify(oldAttrs[key]) !== JSON.stringify(newAttrs[key])) {
       const label = ATTR_CHANGE_LABELS[key] || key
-      return `${label} ${formatValue(key, oldAttrs[key])} → ${formatValue(key, newAttrs[key])}`
+      return `${label} ${formatValue(key, oldAttrs[key], newAttrs)} → ${formatValue(key, newAttrs[key], newAttrs)}`
     }
   }
   return null

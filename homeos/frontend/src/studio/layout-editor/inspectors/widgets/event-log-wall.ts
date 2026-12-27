@@ -203,7 +203,8 @@ export function setupEventLogWallInspector(ctx: EventLogWallContext) {
         [eventLogWallPropertyName]: eventLogWallPropertyValue,
       }
     })
-    ;['watchScope', 'entityIds'].includes(eventLogWallPropertyName) && ctx.getEditorRenderer()?.connectRuntime?.()
+    ;['enabled', 'watchScope', 'entityIds'].includes(eventLogWallPropertyName) &&
+      ctx.getEditorRenderer()?.connectRuntime?.()
   }
   ctx.eventLogWallEnabledElement.addEventListener('click', (eventLogWallEnabledEvent: any) => {
     const eventLogWallEnabledButton = eventLogWallEnabledEvent.target.closest('[data-event-log-wall-enabled]')

@@ -7,7 +7,7 @@
   z-index: 1;
   display: flex;
   align-items: center;
-  padding-right: 118px;
+  padding-right: var(--i3d-popup-visual-clearance, 118px);
   min-height: 52px;
   overflow: visible;
 }
@@ -25,7 +25,6 @@
   --i3d-device-intensity: 0;
   --i3d-device-level: 0;
   --i3d-device-progress: 0;
-  --i3d-device-angle: 0deg;
   --i3d-cover-open: 0;
   --i3d-cover-blade-open: 0;
   /* 梦幻帘翻转角度（0° 平铺闭合 → 90° 侧立打开）与轨道收拢比例（0–1）。 */
@@ -45,7 +44,7 @@
   --i3d-device-shadow: rgba(0, 0, 0, 0.48);
   --i3d-device-shadow-soft: rgba(0, 0, 0, 0.28);
   --i3d-led-off: rgba(255, 255, 255, 0.18);
-  --i3d-alert: #ff6a5e;
+  --i3d-alert: var(--i3d-value-danger, #ff6a5e);
   /* 3D 设备模型主色：暖瓷机身 / 深色玻璃 / 铜饰 / 青色控制光。 */
   --i3d-pearl-hi: #ffffff;
   --i3d-pearl-top: #f6f1e7;
@@ -127,7 +126,12 @@
   z-index: 3;
 }
 
-.interaction3d-stage .i3d-device-visual.is-decorative {
+/* 装饰性 / 原生 disabled 的按钮只取消交互态，不整体降透明度：
+   设备状态（on / running / warning / off / unavailable）必须只由实体状态驱动，
+   否则纯展示型图标（通用设备、NAS、门锁、冰箱）会被 `disabled`（选择器优先级更高）
+   一律压成半透明，看起来像一直离线，也压过通用图形自己的 off 半透明档位。 */
+.interaction3d-stage .i3d-device-visual.is-decorative,
+.interaction3d-stage .i3d-device-visual:disabled {
   cursor: default;
 }
 
@@ -139,11 +143,16 @@
   filter: brightness(1.14);
 }
 
-.interaction3d-stage .i3d-device-visual:disabled,
 .interaction3d-stage .i3d-device-visual.is-unavailable {
   opacity: 0.55;
   cursor: default;
   filter: none;
+}
+
+/* 不可用状态一律停掉内部动效：即使某个状态类残留，也不在离线图标上播放运行动画。 */
+.interaction3d-stage .i3d-device-visual.is-unavailable :is(.i3d-device-drawing, .i3d-device-drawing--model),
+.interaction3d-stage .i3d-device-visual.is-unavailable :is(.i3d-device-drawing, .i3d-device-drawing--model) * {
+  animation: none !important;
 }
 
 .interaction3d-stage .i3d-device-drawing {
@@ -454,6 +463,21 @@
   --i3d-airflow-tempo: 0.62;
   --i3d-airflow-splay: 1.45;
   --i3d-airflow-strength: 0.92;
+}
+
+/* 制热：气流更集中、节奏舒缓，配合暖色 accent；制冷：更直、更快、更散。 */
+.interaction3d-stage .i3d-device-visual[data-climate-mode="heat"] {
+  --i3d-airflow-height: 21px;
+  --i3d-airflow-tempo: 1.12;
+  --i3d-airflow-splay: 0.78;
+  --i3d-airflow-strength: 0.82;
+}
+
+.interaction3d-stage .i3d-device-visual[data-climate-mode="cool"] {
+  --i3d-airflow-height: 26px;
+  --i3d-airflow-tempo: 0.76;
+  --i3d-airflow-splay: 1.22;
+  --i3d-airflow-strength: 0.9;
 }
 
 .interaction3d-stage .i3d-device-visual.is-on .i3d-device-climate-airflow i,
@@ -2048,14 +2072,26 @@
   position: absolute;
   inset: -8px;
   border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--i3d-device-accent) 46%, transparent), transparent 70%);
   opacity: 0;
   transition: opacity 0.35s ease;
+}
+
+.interaction3d-stage .i3d-device-airer-glow::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle, color-mix(in srgb, var(--i3d-device-accent) 46%, transparent), transparent 70%);
+  content: "";
 }
 
 .interaction3d-stage .i3d-device-visual.is-light-on .i3d-device-airer-glow {
   opacity: 0.9;
   animation: i3d-device-airer-glow 1.6s ease-in-out infinite alternate;
+}
+
+/* 色温 0–1 来自关联灯光实体，越高越接近冷白，驱动灯罩光晕亮度；滤镜下沉到静态伪元素，只动画父层 opacity。 */
+.interaction3d-stage .i3d-device-visual.is-light-on .i3d-device-airer-glow::before {
+  filter: brightness(calc(0.9 + var(--i3d-device-light-temperature, 0.5) * 0.22));
 }
 
 .interaction3d-stage .i3d-device-airer-lamp {
@@ -2316,7 +2352,12 @@
 }
 
 .interaction3d-stage .i3d-device-visual--television.is-on .i3d-device-tv-progress {
-  opacity: 0.9;
+  opacity: 0.36;
+}
+
+/* 播放中进度条提亮；暂停/空闲时保留轨道读数但降权，扫描高光仅播放中运行。 */
+.interaction3d-stage .i3d-device-visual--television.is-playing .i3d-device-tv-progress {
+  opacity: 0.95;
 }
 
 .interaction3d-stage .i3d-device-tv-stand {
@@ -2606,6 +2647,33 @@
     box-shadow 0.25s ease;
 }
 
+/* 音箱底部播放进度弧线：由 --i3d-device-progress 驱动，暂停/空闲时降权。 */
+.interaction3d-stage .i3d-device-speaker-progress {
+  position: absolute;
+  z-index: 7;
+  right: 9px;
+  bottom: 7px;
+  left: 9px;
+  height: 2px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--i3d-device-accent) 56%, white), var(--i3d-device-accent));
+  box-shadow: 0 0 7px color-mix(in srgb, var(--i3d-device-accent) 54%, transparent);
+  opacity: 0;
+  transform: scaleX(var(--i3d-device-progress, 0));
+  transform-origin: 0 50%;
+  transition:
+    transform 0.25s linear,
+    opacity 0.3s ease;
+}
+
+.interaction3d-stage .i3d-device-visual--speaker.is-on .i3d-device-speaker-progress {
+  opacity: 0.34;
+}
+
+.interaction3d-stage .i3d-device-visual--speaker.is-playing .i3d-device-speaker-progress {
+  opacity: 0.94;
+}
+
 .interaction3d-stage .i3d-device-visual--speaker.is-playing .i3d-device-speaker-light {
   background: color-mix(in srgb, var(--i3d-device-accent) 52%, var(--i3d-control-cyan));
   box-shadow:
@@ -2643,24 +2711,24 @@
 }
 
 .interaction3d-stage .i3d-device-visual--lock[data-lock-state="locked"] {
-  --i3d-lock-tone: #63d6a6;
+  --i3d-lock-tone: var(--i3d-value-positive, #63d6a6);
 }
 
 .interaction3d-stage .i3d-device-visual--lock[data-lock-state="unlocked"] {
-  --i3d-lock-tone: #ffb454;
+  --i3d-lock-tone: var(--i3d-value-warning, #ffb454);
 }
 
 .interaction3d-stage .i3d-device-visual--lock[data-lock-state="locking"],
 .interaction3d-stage .i3d-device-visual--lock[data-lock-state="unlocking"] {
-  --i3d-lock-tone: #73c8ff;
+  --i3d-lock-tone: var(--i3d-value-info, #73c8ff);
 }
 
 .interaction3d-stage .i3d-device-visual--lock[data-lock-state="jammed"] {
-  --i3d-lock-tone: #ff6a5e;
+  --i3d-lock-tone: var(--i3d-value-danger, #ff6a5e);
 }
 
 .interaction3d-stage .i3d-device-visual--lock[data-lock-state="unknown"] {
-  --i3d-lock-tone: #8794a1;
+  --i3d-lock-tone: var(--i3d-value-muted, #8794a1);
 }
 
 .interaction3d-stage .i3d-device-lock-aura {
@@ -3033,9 +3101,7 @@
     box-shadow 0.25s ease;
 }
 
-.interaction3d-stage .i3d-device-visual--nas.is-on .i3d-device-nas-led,
-.interaction3d-stage .i3d-device-visual--nas[data-status="normal"] .i3d-device-nas-led,
-.interaction3d-stage .i3d-device-visual--nas[data-status="warning"] .i3d-device-nas-led {
+.interaction3d-stage .i3d-device-visual--nas.is-on .i3d-device-nas-led {
   background: color-mix(in srgb, var(--i3d-device-accent) 76%, white);
   box-shadow:
     0 0 6px color-mix(in srgb, var(--i3d-device-accent) 72%, transparent),
@@ -3524,6 +3590,69 @@
   }
 }
 
+/* ── 通用状态联动：在途同步 / 告警呼吸 / 关闭与不可用降权 ────── */
+
+/* 指令在途：所有设备图形统一做轻微呼吸，强调「已提交、等待回显」。 */
+.interaction3d-stage .i3d-device-visual.is-busy :is(.i3d-device-drawing, .i3d-device-drawing--model) {
+  animation: i3d-device-busy-pulse 1.15s ease-in-out infinite alternate;
+}
+
+@keyframes i3d-device-busy-pulse {
+  from {
+    opacity: 0.88;
+    scale: 0.985;
+  }
+  to {
+    opacity: 1;
+    scale: 1.015;
+  }
+}
+
+/* 告警/故障但仍运行（data-status="warning"）：光晕以告警色呼吸，不把图标直接熄灭。 */
+.interaction3d-stage
+  .i3d-device-visual[data-status="warning"]
+  :is(
+    .i3d-device-climate-aura,
+    .i3d-device-heater-aura,
+    .i3d-device-bath-aura,
+    .i3d-device-purifier-aura,
+    .i3d-device-fan-aura,
+    .i3d-device-ceiling-fan-aura,
+    .i3d-device-exhaust-fan-aura,
+    .i3d-device-tv-glow,
+    .i3d-device-speaker-aura,
+    .i3d-device-nas-aura,
+    .i3d-device-generic-aura
+  ) {
+  animation: i3d-device-warning-breathe 1.25s ease-in-out infinite alternate;
+}
+
+@keyframes i3d-device-warning-breathe {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 设备冷却 / 不可用：整体降饱和降透明，仍保持可辨认轮廓；锁具保留自己的锁态语义。 */
+.interaction3d-stage
+  .i3d-device-visual:not(.i3d-device-visual--lock):is([data-status="off"], .is-unavailable)
+  :is(.i3d-device-drawing, .i3d-device-drawing--model) {
+  opacity: 0.68;
+  filter: saturate(0.55) brightness(0.94);
+  transition:
+    opacity 0.3s ease,
+    filter 0.3s ease;
+}
+
+/* 湿度/温度显示屏：紧凑角标宽度有限，长文案先截断，保留可读数字。 */
+.interaction3d-stage .i3d-device-climate-display {
+  text-overflow: clip;
+  letter-spacing: 0;
+}
+
 /* 面板内被视觉图替代的原生开关仍保留在无障碍树中。 */
 .interaction3d-stage .i3d-climate-panel .i3d-climate-power.is-visual-replaced,
 .interaction3d-stage .i3d-popup-power-actions.is-visual-replaced {
@@ -3550,6 +3679,27 @@
   .interaction3d-stage .i3d-device-visual.is-running .i3d-device-climate-airflow i {
     opacity: 0.45;
     transform: scaleY(0.75) rotate(calc(var(--i3d-airflow-tilt, 0deg) * var(--i3d-airflow-splay, 1)));
+  }
+  /* 关闭动画后：在途保留静态提亮、告警保留告警色光环。 */
+  .interaction3d-stage .i3d-device-visual.is-busy :is(.i3d-device-drawing, .i3d-device-drawing--model) {
+    opacity: 0.96;
+  }
+  .interaction3d-stage
+    .i3d-device-visual[data-status="warning"]
+    :is(
+      .i3d-device-climate-aura,
+      .i3d-device-heater-aura,
+      .i3d-device-bath-aura,
+      .i3d-device-purifier-aura,
+      .i3d-device-fan-aura,
+      .i3d-device-ceiling-fan-aura,
+      .i3d-device-exhaust-fan-aura,
+      .i3d-device-tv-glow,
+      .i3d-device-speaker-aura,
+      .i3d-device-nas-aura,
+      .i3d-device-generic-aura
+    ) {
+    opacity: 0.82;
   }
   .interaction3d-stage
     .i3d-device-visual--air-purifier.is-on

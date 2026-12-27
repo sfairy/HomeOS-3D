@@ -6,7 +6,7 @@
   flex-shrink: 0;
 }
 .interaction3d-stage .i3d-light-panel.is-light-combination {
-  height: var(--i3d-combination-page-height, 506px);
+  height: auto;
   padding: 12px;
   overflow: hidden;
 }
@@ -14,14 +14,24 @@
   display: none;
 }
 .interaction3d-stage .i3d-light-panel.is-light-combination.has-light-controls {
-  height: var(--i3d-combination-page-height, 506px);
+  height: auto;
   overflow: hidden;
+}
+.interaction3d-stage .i3d-light-panel.is-light-combination > .i3d-popup-body {
+  flex: none;
+  gap: 0;
+}
+.interaction3d-stage .i3d-combination-body {
+  flex: none;
 }
 .interaction3d-stage .i3d-combination:not([hidden]) {
   position: relative;
   display: flex;
+  width: 100%;
+  /* 高度由组合面板按可用视口与卡片自然高度算出的分页高度决定，面板自身 auto 跟随。 */
+  height: var(--i3d-combination-page-height, 506px);
   min-height: 0;
-  flex: 1;
+  flex: none;
 }
 .i3d-combination-layout {
   position: absolute;

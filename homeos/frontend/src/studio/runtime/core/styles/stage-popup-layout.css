@@ -9,33 +9,31 @@
 .interaction3d-stage :is(.i3d-climate-error, .i3d-tv-error, .i3d-control-error, .i3d-cover-feedback.is-error) {
   color: var(--wk-danger-text, #ff9aa0);
 }
+/* 设备弹窗正文按内容自然高度展开：不做内部滚动，超视口时由 --i3d-control-scale 整体缩放适配。 */
 .interaction3d-stage .i3d-popup-body {
   display: flex;
   flex-direction: column;
   gap: inherit;
-  flex: 0 1 auto;
+  flex: none;
   min-height: 0;
   min-width: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow: visible;
 }
 .interaction3d-stage .i3d-popup-body > * {
   flex-shrink: 0;
 }
-.interaction3d-stage .i3d-popup-body:not(.i3d-extra-native-panel .i3d-popup-body) {
-  margin-right: -16px;
-  padding-right: 16px;
-  scrollbar-gutter: stable;
+.interaction3d-stage .i3d-popup-body[hidden],
+.interaction3d-stage .i3d-popup-body:not(:has(> :not([hidden]))) {
+  display: none !important;
 }
 .interaction3d-stage .i3d-light-panel:is(.is-climate-panel, .is-airer-panel, .is-television-panel) {
   overflow: hidden;
 }
-.interaction3d-stage .i3d-light-panel > :is(.i3d-climate-panel, .i3d-television-panel),
+.interaction3d-stage .i3d-light-panel > :is(.i3d-climate-panel, .i3d-television-panel, .i3d-popup-body),
 .interaction3d-stage .is-airer-panel > .i3d-cover-panel {
   display: flex;
   flex-direction: column;
-  flex: 0 1 auto;
+  flex: none;
   min-height: 0;
   overflow: visible;
 }
@@ -43,9 +41,13 @@
   height: auto;
 }
 .interaction3d-stage .i3d-light-panel > .i3d-cover-panel {
-  flex: 0 1 auto;
+  flex: none;
   height: auto;
   min-height: 0;
+}
+.interaction3d-stage .i3d-light-panel .i3d-popup-heading {
+  --i3d-popup-visual-clearance: 118px;
+  padding-right: var(--i3d-popup-visual-clearance);
 }
 .interaction3d-stage .i3d-climate-panel .i3d-popup-body {
   gap: 3px;
@@ -63,12 +65,11 @@
   max-height: none;
   overflow: visible;
   padding-right: 0;
-  scrollbar-gutter: auto;
 }
 .interaction3d-stage .i3d-speaker-panel {
   overflow: visible;
   padding-right: 0;
-  scrollbar-gutter: auto;
+  overscroll-behavior: auto;
 }
 .interaction3d-stage .i3d-module-tabs.is-follow-hidden {
   visibility: hidden;

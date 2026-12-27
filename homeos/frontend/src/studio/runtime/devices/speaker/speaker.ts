@@ -101,9 +101,39 @@ export function createSpeakerPanel({
     browseAbortController: any = null,
     breadcrumbPath: any = [],
     artworkUrl = '',
+    artworkRetryTimer: any = null,
+    artworkFailedUrl = '',
+    volumeDraftPercent: number | null = null,
     draftPowerOn: boolean | null = null,
     draftPlaying: boolean | null = null,
     draftTimeoutId: any = null
+  const clearArtworkRetry = () => {
+      artworkRetryTimer !== null && clearTimeout(artworkRetryTimer)
+      artworkRetryTimer = null
+    },
+    /** 以实体当前状态回写音量滑杆与读数；`force` 用于失败回滚即使滑杆仍聚焦也强制复位。 */
+    syncVolumeFromEntity = (force = false) => {
+      if (!activeEntity) return
+      if (!force && document.activeElement === volumeInput) return
+      const entityState = speakerState(activeEntity.item, activeEntity.states),
+        volumeLevel = entityState.attributes.volume_level,
+        volumePercent = Number.isFinite(volumeLevel) ? Math.round(Number(volumeLevel) * 100) : null
+      volumeInput.value = String(volumePercent ?? 0)
+      volumeDraftPercent = null
+      syncHtmlRangeProgress(volumeInput)
+      volumeValue.textContent = volumePercent === null ? '—' : volumePercent + '%'
+      setValueTone(
+        volumeValue,
+        volumePercent === null ? 'muted' : entityState.attributes.is_volume_muted === true ? 'muted' : 'active',
+        'number',
+      )
+      const draftVolume = Math.max(0, Math.min(1, (volumePercent ?? 0) / 100))
+      syncDeviceVisual({
+        volume: draftVolume,
+        level: draftVolume,
+        intensity: Math.max(0.25, draftVolume),
+      })
+    }
   // 媒体错误统一走弹窗反馈聚合区（`speaker-panel.js`）。
   const ownFeedbackSlot = hostFeedbackSlot ? null : createPopupFeedback({ element: panelElement }),
     feedbackSlot = hostFeedbackSlot || ownFeedbackSlot,
@@ -127,6 +157,9 @@ export function createSpeakerPanel({
         if (isDisposed || volumeFeedbackToken === null) return
         volumeFeedbackToken = null
         messageElement.textContent = '设备未响应，请重试。'
+        // 超时同样回滚未回显的草稿音量，避免滑杆永久停留在未生效值。
+        volumeDraftPercent = null
+        syncVolumeFromEntity(true)
       }, SPEAKER_VOLUME_FEEDBACK_TIMEOUT_MS)
     },
     readVolumeFeedback = (volumeLevel: any) => {
@@ -273,7 +306,8 @@ export function createSpeakerPanel({
     service: 'volume_set',
   })
   volumeInput.addEventListener('input', () => {
-    syncHtmlRangeProgress(volumeInput), (volumeValue.textContent = Math.round(Number(volumeInput.value)) + '%')
+    volumeDraftPercent = Math.round(Number(volumeInput.value))
+    syncHtmlRangeProgress(volumeInput), (volumeValue.textContent = volumeDraftPercent + '%')
     setValueTone(volumeValue, 'active', 'number')
     const draftVolume = Math.max(0, Math.min(1, (Number(volumeInput.value) || 0) / 100))
     syncDeviceVisual({
@@ -282,13 +316,25 @@ export function createSpeakerPanel({
       intensity: Math.max(0.25, draftVolume),
     })
   })
-  volumeInput.addEventListener(
-    'change',
-    () =>
-      void executeCommand('volume_set', {
-        volume_level: Number(volumeInput.value) / 100,
-      }),
-  )
+  // 聚焦期间实体回写由 update/renderPanel 暂缓；失焦且无未决草稿时重新对齐实体值。
+  volumeInput.addEventListener('blur', () => {
+    if (isServicePending('volume_set') || volumeDraftPercent !== null) return
+    syncVolumeFromEntity(true)
+    renderPanel()
+  })
+  volumeInput.addEventListener('change', () => {
+    const targetPercent = Math.round(Number(volumeInput.value))
+    volumeDraftPercent = targetPercent
+    void executeCommand('volume_set', {
+      volume_level: targetPercent / 100,
+    }).then((succeeded) => {
+      // 失败回滚：滑杆此时可能仍聚焦，强制写回实体音量，避免停在失败值。
+      if (!succeeded && !isDisposed) {
+        syncVolumeFromEntity(true)
+        renderPanel()
+      }
+    })
+  })
   seekInput.addEventListener(
     'change',
     () =>
@@ -540,20 +586,34 @@ export function createSpeakerPanel({
       (albumElement.hidden = !entityState.album),
       artworkUrl !== entityState.artwork)
     ) {
+      clearArtworkRetry()
+      artworkFailedUrl = ''
       artworkUrl = entityState.artwork
       artworkImage.hidden = true
-      const artworkRevision = revisionCount
+      const artworkRevision = revisionCount,
+        artworkCandidate = entityState.artwork
       artworkImage.onload = () => {
         !isDisposed &&
           artworkRevision === revisionCount &&
           activeEntity &&
-          artworkUrl === entityState.artwork &&
-          (artworkImage.hidden = false)
+          artworkUrl === artworkCandidate &&
+          (clearArtworkRetry(), (artworkFailedUrl = ''), (artworkImage.hidden = false))
       }
       artworkImage.onerror = () => {
         artworkImage.hidden = true
+        if (isDisposed || artworkUrl !== artworkCandidate) return
+        artworkFailedUrl = artworkCandidate
+        clearArtworkRetry()
+        // 封面失败不永久缓存该 URL：4s 后清空记录并重试，避免封面一次失败后永久消失。
+        artworkRetryTimer = setTimeout(() => {
+          artworkRetryTimer = null
+          if (isDisposed || artworkFailedUrl !== artworkCandidate || artworkUrl !== artworkCandidate) return
+          artworkUrl = ''
+          artworkFailedUrl = ''
+          if (!panelElement.hidden) renderPanel()
+        }, 4000)
       }
-      entityState.artwork ? (artworkImage.src = entityState.artwork) : artworkImage.removeAttribute('src')
+      artworkCandidate ? (artworkImage.src = artworkCandidate) : artworkImage.removeAttribute('src')
     }
     playPauseButton.textContent = entityState.playing ? '暂停' : '播放'
     for (const controlBinding of controlBindings) {
@@ -586,10 +646,18 @@ export function createSpeakerPanel({
     renderTimeline(entityState)
     const volumeLevel = entityState.attributes.volume_level
     readVolumeFeedback(volumeLevel)
-    document.activeElement !== volumeInput &&
-      ((volumeInput.value = Number.isFinite(volumeLevel) ? volumeLevel * 100 : 0),
-      syncHtmlRangeProgress(volumeInput),
-      (volumeValue.textContent = Number.isFinite(volumeLevel) ? Math.round(volumeLevel * 100) + '%' : '—'))
+    if (
+      volumeDraftPercent !== null &&
+      Number.isFinite(volumeLevel) &&
+      Math.abs(Number(volumeLevel) * 100 - volumeDraftPercent) <= 1
+    )
+      volumeDraftPercent = null
+    if (volumeDraftPercent === null && document.activeElement !== volumeInput) syncVolumeFromEntity(true)
+    if (volumeDraftPercent === null) {
+      volumeInput.value = Number.isFinite(volumeLevel) ? String(Math.round(Number(volumeLevel) * 100)) : '0'
+      syncHtmlRangeProgress(volumeInput)
+      volumeValue.textContent = Number.isFinite(volumeLevel) ? Math.round(Number(volumeLevel) * 100) + '%' : '—'
+    }
     setValueTone(
       volumeValue,
       Number.isFinite(volumeLevel) ? (entityState.attributes.is_volume_muted === true ? 'muted' : 'active') : 'muted',
@@ -668,7 +736,12 @@ export function createSpeakerPanel({
       on: effectiveOn,
       available: !!entityState.available,
       playing: effectivePlaying,
-      busy: isServicePending('turn_on') || isServicePending('turn_off'),
+      busy:
+        pendingCommandMap.size > 0 ||
+        !!browseAbortController ||
+        isServicePending('turn_on') ||
+        isServicePending('turn_off'),
+      status: !entityState.available ? 'unknown' : effectiveOn ? (effectivePlaying ? 'normal' : 'idle') : 'off',
       disabled: !canTogglePower,
       interactive: canTogglePower,
       label: entityState.name || '音响',
@@ -695,6 +768,9 @@ export function createSpeakerPanel({
     libraryHeading.textContent = ''
     backButton.hidden = true
     errorElement.textContent = ''
+    clearArtworkRetry()
+    artworkFailedUrl = ''
+    volumeDraftPercent = null
     artworkUrl = ''
     artworkImage.removeAttribute('src')
     artworkImage.hidden = true

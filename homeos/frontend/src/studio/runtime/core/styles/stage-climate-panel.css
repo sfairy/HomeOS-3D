@@ -56,10 +56,7 @@
   background: currentColor;
   mask: center / contain no-repeat;
   -webkit-mask: center / contain no-repeat;
-  color: var(--wk-info-text, #8ce8eb);
-}
-.interaction3d-stage .is-temperature .i3d-meter-icon {
-  color: var(--wk-accent-text, #ffc071);
+  color: var(--i3d-value-info, var(--wk-info-text, #8ce8eb));
 }
 .interaction3d-stage .i3d-meter-reading.is-unavailable,
 .interaction3d-stage .i3d-environment-battery.is-unavailable {
@@ -89,11 +86,7 @@
 }
 .interaction3d-stage[data-scene-style="warm-wood"] .i3d-meter-icon,
 .interaction3d-stage[data-scene-style="natural-wood"] .i3d-meter-icon {
-  color: #467482;
-}
-.interaction3d-stage[data-scene-style="warm-wood"] .is-temperature .i3d-meter-icon,
-.interaction3d-stage[data-scene-style="natural-wood"] .is-temperature .i3d-meter-icon {
-  color: #9c683b;
+  color: var(--i3d-value-info);
 }
 .interaction3d-stage .is-sensor-choice > .i3d-marker-icon {
   display: none;
@@ -206,6 +199,8 @@
   --i3d-wood-field-hover: #eee3d0;
   --i3d-device-status-normal: #386b43;
   --i3d-device-status-warning: #8b5518;
+  --i3d-device-status-off: #716657;
+  --i3d-device-status-unknown: #716657;
 }
 .interaction3d-stage[data-scene-style="warm-wood"]
   :is(
@@ -225,7 +220,7 @@
 .interaction3d-stage[data-scene-style="warm-wood"]
   :is(.i3d-slider output, .hb-cover-details-position output, .i3d-device-status.is-on, .i3d-volume-value),
 .interaction3d-stage[data-scene-style="natural-wood"] .i3d-volume-value {
-  color: #815827;
+  color: var(--i3d-value-active);
 }
 .interaction3d-stage[data-scene-style="warm-wood"]
   :is(
@@ -233,7 +228,7 @@
     .i3d-light-preset small,
     .i3d-cover-heading p,
     .i3d-cover-feedback,
-    .i3d-cover-blade-hint,
+    .hb-cover-details-position-name,
     .hb-cover-details-position-legend small,
     .i3d-climate-heading p,
     .i3d-climate-option-group h4,
@@ -305,8 +300,8 @@
 }
 /* 浅木主题（暖阳原木 / 自然木语）只替换轨道令牌，绘制规则不再复制。 */
 .interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"]) {
-  --hb-slider-fill-from: #ffab3d;
-  --hb-slider-fill-to: #ffd88c;
+  --hb-slider-fill-from: var(--wk-wood-mark, #b58f52);
+  --hb-slider-fill-to: var(--wk-wood-range-high, #c9a35e);
   --hb-slider-track-rest: rgba(106, 81, 51, 0.22);
   --hb-temperature-track-mask: rgba(106, 81, 51, 0.24);
   --hb-temperature-track-gradient: linear-gradient(90deg, #e4ad6b 0%, #f3ead9 50%, #a8c7dd 100%);
@@ -515,12 +510,12 @@
 .interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
   .i3d-lock-panel
   .i3d-nas-status.is-moving {
-  color: #815827;
+  color: var(--i3d-value-active);
 }
 .interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
   .i3d-lock-panel
   .i3d-nas-status.is-jammed {
-  color: #a2411f;
+  color: var(--i3d-value-danger);
 }
 .interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
   .i3d-lock-panel
@@ -530,12 +525,12 @@
 .interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
   .i3d-lock-panel
   .i3d-lock-detail-name {
-  color: #8a7a5e;
+  color: var(--i3d-value-muted);
 }
 .interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
   .i3d-lock-panel
   .i3d-lock-detail-value {
-  color: #4a4235;
+  color: var(--i3d-value-neutral);
 }
 .interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
   .i3d-lock-panel

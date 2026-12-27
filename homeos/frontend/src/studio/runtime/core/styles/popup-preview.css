@@ -19,9 +19,9 @@
   cursor: grab;
   touch-action: none;
   user-select: none;
-  border-color: var(--hos-color-accent, #43d2e6);
+  border-color: var(--wk-info, #43d2e6);
   box-shadow:
-    0 0 0 2px rgba(67, 210, 230, 0.35),
+    0 0 0 2px var(--wk-info-line-strong, rgba(67, 210, 230, 0.5)),
     -10px 14px 34px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3));
 }
 .i3d-popup-preview.is-editing.is-dragging {
@@ -124,16 +124,12 @@
 }
 .hb-interaction3d-runtime:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
   :is(.i3d-popup-preview, dialog.i3d-vacuum-details) {
-  color: #493f34;
-  border-color: #bca98c;
-  background: linear-gradient(
-    145deg,
-    rgba(255, 253, 247, var(--i3d-panel-opacity, 0.74)),
-    rgba(243, 237, 225, var(--i3d-panel-opacity, 0.74))
-  );
+  color: var(--wk-wood-ink, #493f34);
+  border-color: var(--wk-wood-edge, #bca98c);
+  background: var(--wk-wood-panel, linear-gradient(145deg, #fffdf8 0%, #f8f2e8 52%, #f1e9dc 100%));
   box-shadow:
-    0 12px 32px #4334212b,
-    inset 0 1px #fff9;
+    0 12px 32px var(--wk-wood-shadow, #4334212b),
+    inset 0 1px var(--wk-wood-surface-strong, #fffaf1);
 }
 .hb-interaction3d-runtime:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
   :is(
@@ -144,7 +140,7 @@
     .hb-vacuum-details-option-group strong,
     .i3d-popup-preview-name
   ) {
-  color: #493f34;
+  color: var(--wk-wood-ink, #493f34);
 }
 .hb-interaction3d-runtime:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
   :is(
@@ -155,12 +151,12 @@
     .hb-vacuum-battery small,
     .i3d-popup-preview-actions
   ) {
-  color: #716657;
+  color: var(--wk-wood-muted, #716657);
 }
 .hb-interaction3d-runtime:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
   :is(.hb-vacuum-details-stats > div, .hb-vacuum-details-option-group, .i3d-popup-preview-actions) {
-  border-color: #bca98c66;
-  background: #ede4d550;
+  border-color: var(--wk-wood-rule, #bca98c66);
+  background: var(--wk-wood-field, #ede4d580);
 }
 .hb-interaction3d-runtime:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
   :is(
@@ -169,20 +165,20 @@
     .hb-camera-preview-heading button,
     .i3d-popup-preview-heading button
   ) {
-  color: #554632;
-  border-color: #bca98c;
-  background: #f6f0e5;
+  color: var(--wk-wood-copy, #554632);
+  border-color: var(--wk-wood-edge, #bca98c);
+  background: var(--wk-wood-surface, #f6f0e5);
   box-shadow: none;
 }
 .hb-interaction3d-runtime:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
   :is(.hb-vacuum-details-actions button.active, .hb-vacuum-details-options button.active) {
-  color: #67471e;
-  border-color: #a48351;
-  background: #e6d5b8;
+  color: var(--wk-wood-selected-ink, #67471e);
+  border-color: var(--wk-wood-edge, #bca98c);
+  background: var(--wk-wood-selected, #e6d5b8);
 }
 .hb-interaction3d-runtime:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
   .i3d-popup-preview-heading {
-  border-color: #bca98c66;
+  border-color: var(--wk-wood-rule, #bca98c66);
 }
 .i3d-popup-preview {
   padding: 20px;
@@ -294,9 +290,9 @@
 .hb-interaction3d-runtime:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
   .i3d-popup-preview-actions
   span {
-  color: #554632;
-  border-color: #bca98c;
-  background: #f6f0e5;
+  color: var(--wk-wood-copy, #554632);
+  border-color: var(--wk-wood-edge, #bca98c);
+  background: var(--wk-wood-surface, #f6f0e5);
 }
 .i3d-device-change-dialog > .dialog-heading {
   padding: 24px 24px 0;

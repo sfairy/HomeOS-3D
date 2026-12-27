@@ -601,11 +601,11 @@
   background: var(--wk-surface-3, #1b2631);
 }
 .hb-air-purifier-gauge.is-warning {
-  --hb-air-purifier-accent: var(--wk-accent, #ff9d2e);
-  --hb-air-purifier-accent-soft: var(--wk-accent-soft, rgba(255, 157, 46, 0.12));
+  --hb-air-purifier-accent: var(--wk-vis-air-moderate, var(--wk-warning, #ffb020));
+  --hb-air-purifier-accent-soft: var(--wk-warning-soft, rgba(255, 176, 32, 0.12));
 }
 .hb-air-purifier-gauge.is-poor {
-  --hb-air-purifier-accent: var(--wk-danger, #ff6b72);
+  --hb-air-purifier-accent: var(--wk-vis-air-poor, var(--wk-danger, #ff6b72));
   --hb-air-purifier-accent-soft: var(--wk-danger-soft, rgba(255, 107, 114, 0.12));
 }
 .hb-air-purifier-gauge-content {

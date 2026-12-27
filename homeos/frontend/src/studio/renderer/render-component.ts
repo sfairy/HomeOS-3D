@@ -457,8 +457,12 @@ export function renderComponent(
     )
   } else {
     const call = Object.hasOwn(renderComponentRecord.actions || {}, 'tap'),
+      opensEntityDetailsOnTap =
+        (renderComponentRecord.type === 'camera' || renderComponentRecord.type === 'presence-sensor') &&
+        renderComponentRecord.bindings?.entity?.entityId &&
+        !call,
       runtimeActionOptions = timeCalendarActionComponent(
-        renderComponentRecord.type === 'camera' && renderComponentRecord.bindings?.entity?.entityId && !call
+        opensEntityDetailsOnTap
           ? {
               ...renderComponentRecord,
               actions: {
@@ -503,6 +507,21 @@ export function renderComponent(
         ),
         componentHostElement.classList.add('hb-runtime-fitted-hit-area'),
         componentHostElement.append(runtimeActionHitboxElement))
+      if (runtimeActionHitboxElement === componentHostElement) {
+        componentHostElement.setAttribute('role', 'button')
+        componentHostElement.tabIndex = 0
+        componentHostElement.setAttribute(
+          'aria-label',
+          String(
+            renderComponentRecord.title ||
+              renderComponentRecord.name ||
+              renderComponentRecord.label ||
+              renderComponentRecord.properties?.label ||
+              renderComponentRecord.type ||
+              '交互组件',
+          ),
+        )
+      }
       this.bindRuntimeActions(runtimeActionHitboxElement, runtimeActionOptions)
     }
   }

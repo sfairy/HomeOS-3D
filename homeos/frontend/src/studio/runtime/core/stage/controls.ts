@@ -99,6 +99,17 @@ export function buildSliderControlCore(
         }))
     }),
     rangeInput.addEventListener('change', () => void deps.sendLightCommand(sliderKey, Number(rangeInput.value))),
+    // 聚焦期间不把实体回写盖掉用户正在操作的滑杆；失焦后从当前实体状态重新对齐。
+    rangeInput.addEventListener('blur', () => {
+      const focusedLight = deps.getFocusedEntry()
+      if (!focusedLight) return
+      const currentLightState = deps.resolveLightState(focusedLight),
+        syncedValue = sliderKey === 'temperature' ? currentLightState.kelvin : currentLightState.brightness
+      if (typeof syncedValue !== 'number' || !Number.isFinite(syncedValue)) return
+      rangeInput.value = String(syncedValue)
+      sliderOutputElement.value = '' + syncedValue + (sliderKey === 'temperature' ? ' K' : '%')
+      syncSliderProgress()
+    }),
     syncSliderProgress(),
     deps.lightControlsElement.append(sliderFieldLabel),
     {

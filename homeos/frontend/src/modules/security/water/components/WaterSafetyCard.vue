@@ -1,14 +1,20 @@
 <script setup lang="ts">
 /** 用水安全卡片：主水阀状态 + 实时流量 + 手动关阀。分工说明（避免重复告警与误导）。 */
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Droplets, RefreshCw, ShieldAlert, Waves } from '@lucide/vue'
 import { closeWaterValve, getWaterStatus, openWaterValve } from '@/modules/security/water/api/water'
 import type { WaterStatus } from '@/modules/security/water/api/water'
 
+const STALE_AFTER_MS = 120_000
 const loading = ref(true)
 const busy = ref(false)
+const pendingAction = ref<'open' | 'close' | null>(null)
+const lastUpdatedAt = ref<number | null>(null)
+const nowTick = ref(Date.now())
 const error = ref('')
+let refreshSequence = 0
+let tickTimer: ReturnType<typeof setInterval> | null = null
 const status = ref<WaterStatus>({
   valveEntityId: '',
   valveState: null,
@@ -22,6 +28,22 @@ const valveClosed = computed(() => {
   const state = String(status.value.valveState || '').toLowerCase()
   return state === 'closed' || state === 'off'
 })
+const valveOffline = computed(() => {
+  if (!hasValve.value) return false
+  const state = String(status.value.valveState || '').toLowerCase()
+  return !state || ['unavailable', 'unknown', 'none'].includes(state)
+})
+const dataStale = computed(() => {
+  if (lastUpdatedAt.value === null) return false
+  return nowTick.value - lastUpdatedAt.value > STALE_AFTER_MS
+})
+const dataNotice = computed(() => {
+  if (!configured.value || loading.value) return ''
+  if (valveOffline.value) return '主水阀离线或状态未知，读数为上次缓存'
+  if (error.value && lastUpdatedAt.value !== null) return '刷新失败，当前为上次缓存数据'
+  if (dataStale.value) return '数据可能已过期，点击刷新获取最新状态'
+  return ''
+})
 const totalFlow = computed(() => flows.value.reduce((sum, item) => sum + (Number(item.lpm) || 0), 0))
 /** 是否接了流量传感器：没接就不该显示 0.00 —— 那是「没有数据」，不是「没有用水」。 */
 const hasFlowSensor = computed(() => flows.value.length > 0)
@@ -33,11 +55,15 @@ const unconfiguredHint = '尚未接入主水阀或流量传感器 · 水浸告�
 type Tone = 'ok' | 'warn' | 'off' | 'flow'
 const valveTone = computed<Tone>(() => {
   if (!hasValve.value) return 'off'
+  if (valveOffline.value) return 'off'
   if (valveClosed.value) return 'warn'
   return totalFlow.value > 0.01 ? 'flow' : 'ok'
 })
 const valveLabel = computed(() => {
+  if (pendingAction.value === 'close') return '正在关闭主水阀…'
+  if (pendingAction.value === 'open') return '正在打开主水阀…'
   if (!hasValve.value) return '主水阀未配置'
+  if (valveOffline.value) return '主水阀离线'
   if (valveClosed.value) return '主水阀已关闭'
   return totalFlow.value > 0.01 ? '正在用水' : '主水阀正常'
 })
@@ -49,24 +75,30 @@ const todayUsage = computed(() => {
 })
 
 async function refresh() {
+  const sequence = ++refreshSequence
   loading.value = true
   try {
     const response = await getWaterStatus()
+    if (sequence !== refreshSequence) return
     status.value = response.data ?? status.value
+    lastUpdatedAt.value = Date.now()
+    nowTick.value = lastUpdatedAt.value
     error.value = ''
   } catch (err) {
+    if (sequence !== refreshSequence) return
     error.value = (err as { message?: string })?.message || '读取用水状态失败'
   } finally {
-    loading.value = false
+    if (sequence === refreshSequence) loading.value = false
   }
 }
 
 async function toggleValve() {
   if (busy.value) return
+  const action = valveClosed.value ? openWaterValve : closeWaterValve
   busy.value = true
+  pendingAction.value = valveClosed.value ? 'open' : 'close'
   error.value = ''
   try {
-    const action = valveClosed.value ? openWaterValve : closeWaterValve
     const response = await action()
     const payload = response.data
     if (payload?.queued) {
@@ -82,11 +114,21 @@ async function toggleValve() {
     error.value = (err as { message?: string })?.message || '操作主水阀失败'
   } finally {
     busy.value = false
+    pendingAction.value = null
   }
 }
 
 onMounted(() => {
   void refresh()
+  tickTimer = setInterval(() => {
+    nowTick.value = Date.now()
+  }, 30_000)
+})
+
+onBeforeUnmount(() => {
+  refreshSequence += 1
+  if (tickTimer !== null) clearInterval(tickTimer)
+  tickTimer = null
 })
 </script>
 
@@ -117,7 +159,8 @@ onMounted(() => {
       <button
         type="button"
         class="hos-icon-btn"
-        :disabled="loading"
+        :disabled="loading || busy"
+        :aria-busy="loading || busy"
         aria-label="刷新用水状态"
         title="刷新"
         @click="refresh"
@@ -125,6 +168,8 @@ onMounted(() => {
         <RefreshCw class="hos-icon-btn__icon" :class="{ 'is-spinning': loading }" />
       </button>
     </header>
+
+    <p v-if="dataNotice" class="water-safety__notice" role="status">{{ dataNotice }}</p>
 
     <div v-if="configured" class="water-safety__bar">
       <div class="water-safety__metrics">
@@ -163,10 +208,19 @@ onMounted(() => {
           type="button"
           class="water-safety__btn"
           :data-danger="valveClosed ? 'false' : 'true'"
-          :disabled="busy"
+          :disabled="busy || loading"
+          :aria-busy="busy"
           @click="toggleValve"
         >
-          {{ valveClosed ? '打开主水阀' : '立即关闭主水阀' }}
+          {{
+            pendingAction === 'close'
+              ? '正在关闭主水阀…'
+              : pendingAction === 'open'
+                ? '正在打开主水阀…'
+                : valveClosed
+                  ? '打开主水阀'
+                  : '立即关闭主水阀'
+          }}
         </button>
         <RouterLink v-else class="water-safety__link" to="/settings?tab=params&section=water">
           配置主水阀

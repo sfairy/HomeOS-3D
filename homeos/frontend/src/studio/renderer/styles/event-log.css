@@ -100,10 +100,16 @@
   color: var(--hb-event-log-wall-climate-color, #67e8f9);
 }
 .hb-event-log-wall__state--alert {
-  color: var(--hb-event-log-wall-alert-color, #f87171);
+  color: var(--hb-event-log-wall-alert-color, var(--wk-danger, #f87171));
+}
+.hb-event-log-wall__state--warning {
+  color: var(--hb-event-log-wall-warning-color, var(--wk-warning, #ffb020));
+}
+.hb-event-log-wall__state--success {
+  color: var(--hb-event-log-wall-success-color, var(--wk-success, #5fd69a));
 }
 .hb-event-log-wall__state--muted {
-  color: var(--hb-event-log-wall-muted-color, #9ca3af);
+  color: var(--hb-event-log-wall-muted-color, var(--wk-muted, #9ca3af));
 }
 .hb-event-log-wall__time {
   flex-shrink: 0;

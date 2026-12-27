@@ -1,24 +1,44 @@
 .interaction3d-stage .i3d-alarm-card {
-  --meter-top: #303d4b;
-  --meter-bottom: #222d38;
+  /* 与温湿度卡片共用深色玻璃口径：同一组表面 / 描边 / 阴影令牌与 14px 圆角。 */
+  --i3d-alarm-top: var(--wk-alarm-surface-top, var(--wk-surface-3, #1b2631));
+  --i3d-alarm-bottom: var(--wk-alarm-surface-bottom, var(--wk-surface, #111820));
+  --i3d-alarm-ink: var(--wk-ink, #f5f7f9);
+  --i3d-alarm-border: var(--wk-line, rgba(255, 255, 255, 0.09));
+  --i3d-alarm-good: var(--wk-sensor-active-text, var(--wk-success-text, #8cebc0));
+  --i3d-alarm-good-tone: var(--wk-sensor-active, var(--wk-success, #5fd69a));
+  --i3d-alarm-warning: var(--wk-sensor-warning-text, var(--wk-warning-text, #ffd07a));
+  --i3d-alarm-warning-tone: var(--wk-sensor-warning, var(--wk-warning, #ffb020));
+  --i3d-alarm-danger: var(--wk-sensor-alert-text, var(--wk-danger-text, #ff9aa0));
+  --i3d-alarm-danger-tone: var(--wk-sensor-alert, var(--wk-danger, #ff6b72));
+  /* 与温湿度卡片离线/不可用读数同源：统一落到 --wk-sensor-offline（哑灰蓝），不再单独造一套 idle 色。 */
+  --i3d-alarm-muted: var(--wk-sensor-offline, var(--wk-muted, #8794a1));
+  --i3d-alarm-muted-tone: var(--wk-sensor-offline, var(--wk-muted, #8794a1));
+  /* 状态主色：读数图标与语义读数共用，默认同温湿度卡片的 is-tone-good（监测中 / 无事件 = 健康绿），
+     仅告警、自检、不可用才切换语义色；取值全部走语义变量。 */
+  --alarm-tone: var(--i3d-alarm-good-tone);
+  --alarm-value-tone: var(--i3d-alarm-good);
   position: relative;
   isolation: isolate;
   box-sizing: border-box;
-  /* 字号解封后卡片至少要放得下「图标 + 一行文字」（随 em 放大）。 */
-  min-width: calc(66px + 1em);
+  /* 字号放大时卡片至少要放得下「图标 + 一行文字」（随 em 放大）。 */
+  min-width: calc(52px + 3.8em);
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  gap: 8px;
   padding: 12px;
-  border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  border: 1px solid var(--i3d-alarm-border);
   border-radius: 14px;
   background: transparent;
-  color: var(--wk-ink, #f5f7f9);
+  color: var(--i3d-alarm-ink);
   text-align: left;
-  font-family:
-    Helvetica Neue,
-    sans-serif;
+  font-family: var(--wk-font-sans, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif);
+  font-size: 1em;
   line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-color 0.24s ease,
+    box-shadow 0.24s ease,
+    color 0.24s ease;
 }
 .interaction3d-stage .i3d-alarm-card:before {
   content: "";
@@ -26,7 +46,7 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: linear-gradient(145deg, var(--meter-top), var(--meter-bottom));
+  background: linear-gradient(145deg, var(--i3d-alarm-top), var(--i3d-alarm-bottom));
   box-shadow:
     0 8px 22px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)),
     inset 0 1px var(--wk-line-soft, rgba(255, 255, 255, 0.07));
@@ -40,55 +60,97 @@
   left: calc(50% - 4px);
   width: 8px;
   height: 8px;
-  background: var(--meter-bottom);
+  background: var(--i3d-alarm-bottom);
   opacity: var(--label-background-opacity, 1);
   z-index: -1;
-  border-right: 1px solid currentColor;
-  border-bottom: 1px solid currentColor;
+  border-right: 1px solid;
+  border-bottom: 1px solid;
+  border-color: inherit;
   transform: rotate(45deg);
 }
-.interaction3d-stage .i3d-alarm-icon {
-  display: block;
-  width: 28px;
-  height: 28px;
-  flex: 0 0 auto;
-  background: currentColor;
-  mask: center / contain no-repeat;
-  -webkit-mask: center / contain no-repeat;
-}
-.interaction3d-stage .i3d-alarm-card-text {
-  display: grid;
+.interaction3d-stage .i3d-alarm-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
   min-width: 0;
-  overflow-wrap: anywhere;
 }
 .interaction3d-stage .i3d-alarm-card-title {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
   font-size: 1em;
   font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.interaction3d-stage .i3d-alarm-card-detail,
 .interaction3d-stage .i3d-alarm-card-battery {
-  opacity: 0.8;
+  display: inline-flex;
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  margin-left: auto;
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--i3d-alarm-ink);
 }
-.interaction3d-stage .i3d-alarm-card.has-work-state .i3d-alarm-card-title {
-  padding-right: 4.5em;
+.interaction3d-stage .i3d-alarm-card-battery > .i3d-alarm-card-battery-icon {
+  mask: center / contain no-repeat url("/api/v1/icons/asset/battery.svg");
+  -webkit-mask: center / contain no-repeat url("/api/v1/icons/asset/battery.svg");
+}
+.interaction3d-stage .i3d-alarm-card-battery .i3d-meter-unit {
+  margin-left: 0;
+  font-size: 0.86em;
+  opacity: 0.72;
+}
+.interaction3d-stage .i3d-alarm-card-battery[data-tone="good"] > .i3d-meter-icon {
+  color: var(--i3d-alarm-good-tone);
+}
+.interaction3d-stage .i3d-alarm-card-battery[data-tone="good"] .i3d-meter-number {
+  color: var(--i3d-alarm-good);
+}
+.interaction3d-stage .i3d-alarm-card-battery[data-tone="warn"] > .i3d-meter-icon {
+  color: var(--i3d-alarm-warning-tone);
+}
+.interaction3d-stage .i3d-alarm-card-battery[data-tone="warn"] .i3d-meter-number {
+  color: var(--i3d-alarm-warning);
+}
+.interaction3d-stage .i3d-alarm-card-battery[data-tone="bad"] > .i3d-meter-icon {
+  color: var(--i3d-alarm-danger-tone);
+}
+.interaction3d-stage .i3d-alarm-card-battery[data-tone="bad"] .i3d-meter-number {
+  color: var(--i3d-alarm-danger);
+}
+.interaction3d-stage .i3d-alarm-card-battery:is([data-tone="unknown"], .is-unavailable) > .i3d-meter-icon,
+.interaction3d-stage .i3d-alarm-card-battery:is([data-tone="unknown"], .is-unavailable) .i3d-meter-number {
+  color: var(--i3d-alarm-muted);
 }
 .interaction3d-stage .i3d-alarm-card-work {
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  z-index: 1;
-  max-width: 46%;
+  /* 与温湿度卡片 `.i3d-environment-badge` 同一套语义徽标口径：soft 底 + line 描边 + text 文字，
+     不再用高亮发光点/高饱和胶囊，避免比温湿度卡片更抢眼。 */
+  --work-ink: var(--i3d-alarm-good);
+  --work-line: var(--wk-sensor-active-line, var(--wk-success-line, rgba(95, 214, 154, 0.32)));
+  --work-soft: var(--wk-sensor-active-soft, var(--wk-success-soft, rgba(95, 214, 154, 0.12)));
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  max-width: 100%;
   margin: 0;
-  padding: 0;
+  padding: 1px 6px;
+  border: 1px solid var(--work-line);
+  border-radius: var(--wk-radius-pill, 9999px);
+  background: var(--work-soft);
   overflow: hidden;
   font-style: normal;
   font-size: 0.72em;
-  font-weight: 650;
-  line-height: 1.25;
-  text-align: right;
+  font-weight: 600;
+  line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--wk-success-text, #8cebc0);
+  color: var(--work-ink);
 }
 .interaction3d-stage
   .i3d-alarm-card-work:is(
@@ -97,19 +159,79 @@
     [data-status="expired"],
     [data-status="dirty"]
   ) {
-  color: var(--wk-danger-text, #ff9aa0);
+  --work-ink: var(--i3d-alarm-danger);
+  --work-line: var(--wk-sensor-alert-line, var(--wk-danger-line, rgba(255, 107, 114, 0.32)));
+  --work-soft: var(--wk-sensor-alert-soft, var(--wk-danger-soft, rgba(255, 107, 114, 0.12)));
 }
 .interaction3d-stage .i3d-alarm-card-work:is([data-status="warming"], [data-status="testing"]) {
-  color: var(--wk-accent-text, #ffc071);
+  --work-ink: var(--i3d-alarm-warning);
+  --work-line: var(--wk-sensor-warning-line, var(--wk-warning-line, rgba(255, 176, 32, 0.32)));
+  --work-soft: var(--wk-sensor-warning-soft, var(--wk-warning-soft, rgba(255, 176, 32, 0.12)));
 }
 .interaction3d-stage
   .i3d-alarm-card-work:is([data-status="unknown"], [data-status="unavailable"], [data-status="unbound"]) {
-  color: var(--wk-ink-body, #d9e0e5);
+  --work-ink: var(--i3d-alarm-muted);
+  --work-line: var(--wk-sensor-offline-line, rgba(135, 148, 161, 0.3));
+  --work-soft: var(--wk-sensor-offline-soft, rgba(135, 148, 161, 0.12));
 }
 .interaction3d-stage .i3d-alarm-card-work[data-status="normal"] {
-  color: var(--wk-success-text, #8cebc0);
+  --work-ink: var(--i3d-alarm-good);
+  --work-line: var(--wk-sensor-active-line, var(--wk-success-line, rgba(95, 214, 154, 0.32)));
+  --work-soft: var(--wk-sensor-active-soft, var(--wk-success-soft, rgba(95, 214, 154, 0.12)));
 }
-/* 水浸双状态分行 */
+.interaction3d-stage .i3d-alarm-card[data-kind="gas"][data-status="alarm"] .i3d-alarm-card-work[data-status="alarm"] {
+  --work-ink: var(--i3d-alarm-warning);
+  --work-line: var(--wk-sensor-warning-line, var(--wk-warning-line, rgba(255, 176, 32, 0.32)));
+  --work-soft: var(--wk-sensor-warning-soft, var(--wk-warning-soft, rgba(255, 176, 32, 0.12)));
+}
+.interaction3d-stage .i3d-alarm-card-values {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--wk-line-strong, rgba(255, 255, 255, 0.16));
+  color: var(--wk-ink, #f5f7f9);
+  font-size: 1.1em;
+  font-variant-numeric: tabular-nums;
+}
+.interaction3d-stage .i3d-alarm-card-reading {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2em) minmax(0, max-content) minmax(0, 1fr);
+  align-items: baseline;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.interaction3d-stage .i3d-alarm-card .i3d-alarm-icon {
+  display: block;
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  align-self: center;
+  background: var(--alarm-tone);
+  mask: center / contain no-repeat;
+  -webkit-mask: center / contain no-repeat;
+  transition: background 0.24s ease;
+}
+.interaction3d-stage .i3d-alarm-card-label {
+  min-width: 0;
+  padding-right: 2px;
+  overflow: hidden;
+  font-size: 0.85em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.interaction3d-stage .i3d-alarm-card-detail {
+  min-width: 0;
+  font-weight: 400;
+  text-align: right;
+  color: var(--alarm-value-tone);
+  overflow-wrap: anywhere;
+  transition: color 0.24s ease;
+}
+/* 水浸双状态分行 / 烟雾最近事件两行 */
 .interaction3d-stage .i3d-alarm-source,
 .interaction3d-stage .i3d-alarm-detail-line {
   display: block;
@@ -119,29 +241,60 @@
 }
 .interaction3d-stage
   .i3d-alarm-card:is([data-status="alarm"], [data-status="fault"], [data-status="expired"], [data-status="dirty"]) {
-  border-color: currentColor;
-  color: var(--wk-danger-text, #ff9aa0);
+  --alarm-tone: var(--i3d-alarm-danger-tone);
+  --alarm-value-tone: var(--i3d-alarm-danger);
+  border-color: color-mix(in srgb, var(--i3d-alarm-danger-tone) 78%, transparent);
+  color: var(--i3d-alarm-danger);
+  box-shadow:
+    0 8px 22px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)),
+    0 0 0 1px color-mix(in srgb, var(--i3d-alarm-danger-tone) 26%, transparent),
+    0 6px 20px color-mix(in srgb, var(--i3d-alarm-danger-tone) 22%, transparent);
 }
-.interaction3d-stage
-  .i3d-alarm-card:is(
-    [data-status="unknown"],
-    [data-status="unavailable"],
-    [data-status="unbound"],
-    [data-status="warming"],
-    [data-status="testing"],
-    [data-status="event-idle"]
-  ) {
-  color: var(--wk-ink-body, #d9e0e5);
+.interaction3d-stage .i3d-alarm-card[data-kind="gas"][data-status="alarm"] {
+  --alarm-tone: var(--i3d-alarm-warning);
+  --alarm-value-tone: var(--i3d-alarm-warning);
+  border-color: color-mix(in srgb, var(--i3d-alarm-warning-tone) 78%, transparent);
+  color: var(--i3d-alarm-warning);
+  box-shadow:
+    0 8px 22px var(--wk-shadow-color-soft, rgba(0, 0, 0, 0.3)),
+    0 0 0 1px color-mix(in srgb, var(--i3d-alarm-warning-tone) 26%, transparent),
+    0 6px 20px color-mix(in srgb, var(--i3d-alarm-warning-tone) 22%, transparent);
+}
+.interaction3d-stage .i3d-alarm-card:is([data-status="warming"], [data-status="testing"]) {
+  /* 同温湿度卡片的 is-tone-warn：只让读数图标和读数变琥珀，标题/标签保持正文色。 */
+  --alarm-tone: var(--i3d-alarm-warning-tone);
+  --alarm-value-tone: var(--i3d-alarm-warning);
+}
+.interaction3d-stage .i3d-alarm-card:is([data-status="unknown"], [data-status="unavailable"], [data-status="unbound"]) {
+  --alarm-tone: var(--i3d-alarm-muted-tone);
+  --alarm-value-tone: var(--i3d-alarm-muted);
+  /* 同温湿度卡片「读数不可用」：标题/标签保持正文墨色，只有读数图标与读数转离线灰。 */
+  color: var(--i3d-alarm-ink);
 }
 .interaction3d-stage .i3d-alarm-card [hidden] {
   display: none !important;
 }
+/* 浅木主题逐项对齐温湿度卡片（stage-climate-panel.css 中的同款数值）：
+   底 #fcf8f0→#eee7db、墨 #4e4438、边 #b7a489、分隔线 #cbbb9f、读数区文字 #51483a；
+   语义色沿用与温湿度卡片完全相同的全局 sensor 令牌，不再另造偏暗的木色档。 */
 .interaction3d-stage[data-scene-style="warm-wood"] .i3d-alarm-card,
 .interaction3d-stage[data-scene-style="natural-wood"] .i3d-alarm-card {
-  --meter-top: #fcf8f0;
-  --meter-bottom: #eee7db;
+  --i3d-alarm-top: #fcf8f0;
+  --i3d-alarm-bottom: #eee7db;
+  --i3d-alarm-ink: #4e4438;
+  --i3d-alarm-border: #b7a489;
+  --i3d-alarm-good: var(--wk-sensor-active-text, var(--wk-success-text, #8cebc0));
+  --i3d-alarm-good-tone: var(--wk-sensor-active, var(--wk-success, #5fd69a));
+  --i3d-alarm-warning: var(--wk-sensor-warning-text, var(--wk-warning-text, #ffd07a));
+  --i3d-alarm-warning-tone: var(--wk-sensor-warning, var(--wk-warning, #ffb020));
+  --i3d-alarm-danger: var(--wk-sensor-alert-text, var(--wk-danger-text, #ff9aa0));
+  --i3d-alarm-danger-tone: var(--wk-sensor-alert, var(--wk-danger, #ff6b72));
+  --i3d-alarm-muted: var(--wk-sensor-offline, var(--wk-muted, #8794a1));
+  --i3d-alarm-muted-tone: var(--wk-sensor-offline, var(--wk-muted, #8794a1));
+  --alarm-tone: var(--i3d-alarm-good-tone);
+  --alarm-value-tone: var(--i3d-alarm-good);
   /* 与基础变体同步：主题切换后也不能回退掉随字号放大的最小宽度。 */
-  min-width: calc(66px + 1em);
+  min-width: calc(52px + 3.8em);
   color: #4e4438;
   border-color: #b7a489;
 }
@@ -151,42 +304,10 @@
     0 8px 20px #59492940,
     inset 0 1px #fff;
 }
-.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
-  .i3d-alarm-card-work[data-status="normal"] {
-  color: #3f7a52;
-}
-.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
-  .i3d-alarm-card-work:is(
-    [data-status="alarm"],
-    [data-status="fault"],
-    [data-status="expired"],
-    [data-status="dirty"]
-  ) {
-  color: #a13f2c;
-}
-.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
-  .i3d-alarm-card-work:is([data-status="warming"], [data-status="testing"]) {
-  color: #9a6b2a;
-}
-.interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
-  .i3d-alarm-card-work:is([data-status="unknown"], [data-status="unavailable"], [data-status="unbound"]) {
-  color: #8a7d6c;
-}
-.interaction3d-stage[data-scene-style="warm-wood"]
-  .i3d-alarm-card:is([data-status="alarm"], [data-status="fault"], [data-status="expired"], [data-status="dirty"]) {
-  border-color: currentColor;
-  color: #a13f2c;
-}
-.interaction3d-stage[data-scene-style="warm-wood"]
-  .i3d-alarm-card:is(
-    [data-status="unknown"],
-    [data-status="unavailable"],
-    [data-status="unbound"],
-    [data-status="warming"],
-    [data-status="testing"],
-    [data-status="event-idle"]
-  ) {
-  color: #716657;
+.interaction3d-stage[data-scene-style="warm-wood"] .i3d-alarm-card-values,
+.interaction3d-stage[data-scene-style="natural-wood"] .i3d-alarm-card-values {
+  border-top-color: #cbbb9f;
+  color: #51483a;
 }
 .interaction3d-stage .i3d-security-label {
   position: absolute;

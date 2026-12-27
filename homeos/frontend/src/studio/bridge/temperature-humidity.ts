@@ -1,4 +1,5 @@
 import { formatHANumber } from '@/studio/shared/util/ha-number'
+import { batteryLevelTone } from '@/studio/shared/util/battery-level'
 import { wallPlanPoints } from '@/studio/shared/scene/arc'
 
 /** 精度映射推导（舞台所需）。由 runtime 统一发布 `number-formats`，这里只做再导出。 */
@@ -86,67 +87,166 @@ export const ENVIRONMENT_METRICS = [
     names: /(?:^|[_. ])(?:battery|battery_level)(?:_|$)|电量|电池/i,
   },
   ENVIRONMENT_SENSORS = [...ENVIRONMENT_METRICS, ENVIRONMENT_BATTERY]
-const layoutSignatureByElement = new WeakMap()
-export function layoutEnvironmentReadings(hostElement: any, requestedColumnCount = 0) {
-  if (!hostElement.isConnected) return
-  const selector = hostElement.querySelector('.i3d-temperature-humidity-values'),
-    filter = [...selector.children].filter((visibleCellElement) => !visibleCellElement.hidden),
-    contains = hostElement.classList.contains('is-metric-names-hidden'),
+const layoutSignatureByElement = new WeakMap<any, string>()
+const layoutStateByElement = new WeakMap<
+  any,
+  { requestedColumnCount: number; observer?: any; lastWidth?: number; fontPromise?: Promise<unknown> }
+>()
+/**
+ * 环境卡片读数布局：测量图标/标签/读数/单位自然宽度，计算列数、窄列与堆叠态，并同步网格。
+ * 不再写 `hostElement.style.minWidth` 副作用；返回卡片实际所需外边宽度供 marker 同步命中与锚点几何。
+ */
+export function layoutEnvironmentReadings(hostElement: any, requestedColumnCount = 0): number {
+  if (!hostElement?.querySelector || !hostElement.isConnected) return 0
+  const selector = hostElement.querySelector('.i3d-temperature-humidity-values')
+  if (!selector?.children) return 0
+  const ownerDocument = hostElement.ownerDocument,
+    defaultView = ownerDocument?.defaultView,
     num =
       Number.isInteger(requestedColumnCount) && requestedColumnCount >= 1 && requestedColumnCount <= 4
         ? requestedColumnCount
-        : 0,
+        : 0
+  let layoutState = layoutStateByElement.get(hostElement)
+  if (!layoutState) {
+    layoutState = { requestedColumnCount: num }
+    layoutStateByElement.set(hostElement, layoutState)
+  }
+  layoutState.requestedColumnCount = num
+  if (!layoutState.observer && defaultView?.ResizeObserver) {
+    try {
+      const observer = new defaultView.ResizeObserver(() => {
+        if (!hostElement.isConnected) {
+          layoutState?.observer?.disconnect?.()
+          layoutState && (layoutState.observer = null)
+          layoutStateByElement.delete(hostElement)
+          layoutSignatureByElement.delete(hostElement)
+          return
+        }
+        layoutSignatureByElement.delete(hostElement)
+        layoutEnvironmentReadings(hostElement, layoutState?.requestedColumnCount || 0)
+      })
+      observer.observe(selector)
+      layoutState.observer = observer
+    } catch {
+      layoutState.observer = undefined
+    }
+  }
+  const fonts = ownerDocument?.fonts
+  if (!layoutState.fontPromise && fonts?.ready?.then) {
+    layoutState.fontPromise = Promise.resolve(fonts.ready)
+      .then(() => {
+        if (!hostElement.isConnected) return
+        layoutSignatureByElement.delete(hostElement)
+        layoutEnvironmentReadings(hostElement, layoutState?.requestedColumnCount || 0)
+      })
+      .catch(() => undefined)
+  }
+  const filter = [...selector.children].filter((visibleCellElement: any) => !visibleCellElement.hidden),
+    contains = hostElement.classList.contains('is-metric-names-hidden'),
+    computedHostStyle = defaultView?.getComputedStyle?.(hostElement),
+    computedSelectorStyle = defaultView?.getComputedStyle?.(selector),
+    themeScope = hostElement.closest?.('[data-scene-style]'),
+    theme = themeScope?.getAttribute?.('data-scene-style') || '',
+    fontStatus = String(fonts?.status || ''),
+    measuredClientWidth = selector.clientWidth,
+    cellsSignature = filter
+      .map((signatureCellElement: any) =>
+        [
+          signatureCellElement.textContent || '',
+          [...(signatureCellElement.children || [])]
+            .map(
+              (cellChildElement: any) =>
+                (cellChildElement.hidden ? 'h' : 'v') +
+                (cellChildElement.classList?.contains('i3d-meter-sparkline') ? 's' : ''),
+            )
+            .join(','),
+        ].join(':'),
+      )
+      .join('|'),
     join = [
       hostElement.style.width,
       hostElement.style.fontSize,
+      computedHostStyle?.fontSize || '',
+      computedHostStyle?.fontFamily || '',
+      computedHostStyle?.fontWeight || '',
+      computedHostStyle?.zoom || String(defaultView?.devicePixelRatio || ''),
+      theme,
+      fontStatus,
+      measuredClientWidth,
+      selector.clientWidth,
       contains,
       num,
-      ...filter.map((signatureCellElement) => signatureCellElement.textContent),
+      cellsSignature,
     ].join('|')
-  if (layoutSignatureByElement.get(hostElement) === join) return
+  if (layoutSignatureByElement.get(hostElement) === join && layoutState.lastWidth) return layoutState.lastWidth
   selector.classList.remove('is-meter-narrow')
   selector.classList.remove('is-meter-stacked')
   selector.classList.add('is-meter-measuring')
-  const defaultView = hostElement.ownerDocument.defaultView,
-    gridColumnGapPx = parseFloat(defaultView.getComputedStyle(selector).columnGap) || 0,
+  const gridColumnGapPx = parseFloat(computedSelectorStyle?.columnGap) || 0,
+    gridRowGapPx = parseFloat(computedSelectorStyle?.rowGap) || 0,
     list = [0, 0, 0, 0]
   let maxCellColumnGapPx = 0
-  filter.forEach((metricCellElement) => {
+  filter.forEach((metricCellElement: any) => {
     maxCellColumnGapPx = Math.max(
       maxCellColumnGapPx,
-      parseFloat(defaultView.getComputedStyle(metricCellElement).columnGap) || 0,
+      parseFloat(defaultView?.getComputedStyle?.(metricCellElement)?.columnGap) || 0,
     )
-    ;[...metricCellElement.children].forEach((cellChildElement, childIndex) => {
-      cellChildElement.hidden || (list[childIndex] = Math.max(list[childIndex] || 0, cellChildElement.offsetWidth))
+    let cellChildIndex = 0
+    ;[...(metricCellElement.children || [])].forEach((cellChildElement: any) => {
+      if (cellChildElement.classList?.contains('i3d-meter-sparkline')) return
+      const childColumnIndex = cellChildIndex
+      cellChildIndex += 1
+      cellChildElement.hidden ||
+        (list[childColumnIndex] = Math.max(list[childColumnIndex] || 0, Number(cellChildElement.offsetWidth) || 0))
     })
   })
-  const clientWidth = selector.clientWidth,
+  const [iconWidth, labelWidth, numberWidth, unitWidth] = list,
     max = Math.max(
       1,
       list.reduce((accumulatedWidth, columnWidth) => accumulatedWidth + columnWidth, 0) +
         (contains ? 2 : 3) * maxCellColumnGapPx,
     ),
-    columnCount = Math.max(
-      1,
-      Math.min(filter.length, num || Math.floor((clientWidth + gridColumnGapPx) / (max + gridColumnGapPx))),
+    horizontalInsetPx =
+      (parseFloat(computedHostStyle?.paddingLeft) || 0) +
+      (parseFloat(computedHostStyle?.paddingRight) || 0) +
+      (parseFloat(computedHostStyle?.borderLeftWidth) || 0) +
+      (parseFloat(computedHostStyle?.borderRightWidth) || 0),
+    styleWidthPx = parseFloat(hostElement.style.width) || 0,
+    clientWidth = measuredClientWidth > 0 ? measuredClientWidth : Math.max(0, styleWidthPx - horizontalInsetPx),
+    fittingColumnCount =
+      max > 0 && clientWidth > 0
+        ? Math.max(1, Math.floor((clientWidth + gridColumnGapPx) / (max + gridColumnGapPx)))
+        : 1,
+    columnCount = Math.max(1, Math.min(Math.max(1, filter.length), num || fittingColumnCount)),
+    cellWidthPx = Math.max(1, (clientWidth - (columnCount - 1) * gridColumnGapPx) / columnCount),
+    valueNeedWidth = numberWidth + (unitWidth > 0 ? maxCellColumnGapPx + unitWidth : 0),
+    inlineNeedWidth = Math.max(
+      iconWidth + (contains ? 0 : labelWidth) + maxCellColumnGapPx,
+      valueNeedWidth,
+      contains ? 0 : labelWidth,
     ),
-    cellWidthPx = Math.max(1, (clientWidth - (columnCount - 1) * gridColumnGapPx) / columnCount)
-  // 字号解封后要按列数推算容器最小宽度，否则放大字号的读数会被单元格挤掉。约 1.2em 一个字符 + 图标与内边距基线 26px + 列间距；列数取用户设定（未填按 1 列）。
-  const estimatedCellFontPx =
-      parseFloat(defaultView.getComputedStyle(selector).fontSize) ||
-      parseFloat(hostElement.style.fontSize) * 1.1 ||
-      13.2,
-    estimatedColumnCount = Math.max(1, Math.min(filter.length, num || 1))
-  hostElement.style.minWidth =
-    Math.ceil(26 + estimatedColumnCount * estimatedCellFontPx * 1.2 + (estimatedColumnCount - 1) * gridColumnGapPx) +
-    'px'
+    stackedThreshold = inlineNeedWidth + Math.max(maxCellColumnGapPx, 1) * 2,
+    isNarrow = max > cellWidthPx + 0.5,
+    isStacked = isNarrow && cellWidthPx + 0.5 < stackedThreshold,
+    meterRowGapPx = Math.max(1, Math.min(4, gridRowGapPx || 4))
   selector.style.setProperty('--meter-unit-width', list[3] + 'px')
   selector.style.setProperty('--meter-cell-width', cellWidthPx + 'px')
+  selector.style.setProperty('--meter-row-gap', meterRowGapPx + 'px')
   selector.style.gridTemplateColumns = 'repeat(' + columnCount + ', minmax(0, 1fr))'
   selector.classList.remove('is-meter-measuring')
-  selector.classList.toggle('is-meter-narrow', max > cellWidthPx)
-  selector.classList.toggle('is-meter-stacked', max > cellWidthPx && cellWidthPx < list[0] * 2 + maxCellColumnGapPx * 2)
-  clientWidth > 0 && layoutSignatureByElement.set(hostElement, join)
+  selector.classList.toggle('is-meter-narrow', isNarrow)
+  selector.classList.toggle('is-meter-stacked', isStacked)
+  hostElement.dataset.meterLayout = join
+  const renderedWidth = Math.max(
+      Number(hostElement.offsetWidth) || 0,
+      Number(hostElement.scrollWidth) || 0,
+      styleWidthPx,
+      Math.ceil(clientWidth + horizontalInsetPx),
+    ),
+    requiredWidth = Math.max(1, renderedWidth)
+  layoutState.lastWidth = requiredWidth
+  if (measuredClientWidth > 0) layoutSignatureByElement.set(hostElement, join)
+  return requiredWidth
 }
 export function normalizeTemperatureHumidity(rawConfig: any) {
   const allowedFieldNames = [
@@ -195,6 +295,69 @@ export function temperatureHumidityFloorCenter(floor: any) {
     y: resolveAxisCenter('y'),
   }
 }
+export type EnvironmentMetricTone = 'good' | 'warn' | 'bad' | 'unknown'
+
+/** 环境标签各指标的阈值着色（温度/湿度/PM2.5/PM10/CO₂/甲醛/TVOC/AQI/光照/电量）。 */
+export function environmentMetricTone(metricKey: string, value: unknown, unit = ''): EnvironmentMetricTone {
+  const numericValue = typeof value === 'number' ? value : Number.parseFloat(String(value ?? ''))
+  if (!Number.isFinite(numericValue)) return 'unknown'
+  const normalizedUnit = String(unit || '').toLowerCase()
+  switch (metricKey) {
+    case 'temperature': {
+      const celsius =
+        normalizedUnit.includes('°f') || normalizedUnit.includes('℉') ? ((numericValue - 32) * 5) / 9 : numericValue
+      if (celsius < 16 || celsius > 30) return 'bad'
+      if (celsius < 18 || celsius > 26) return 'warn'
+      return 'good'
+    }
+    case 'humidity':
+      if (numericValue < 25 || numericValue > 75) return 'bad'
+      if (numericValue < 35 || numericValue > 65) return 'warn'
+      return 'good'
+    case 'pm25':
+      return numericValue <= 35 ? 'good' : numericValue <= 75 ? 'warn' : 'bad'
+    case 'pm10':
+      return numericValue <= 50 ? 'good' : numericValue <= 150 ? 'warn' : 'bad'
+    case 'co2':
+      return numericValue <= 1000 ? 'good' : numericValue <= 1500 ? 'warn' : 'bad'
+    case 'formaldehyde': {
+      const microgramUnit = normalizedUnit.includes('µg') || normalizedUnit.includes('ug')
+      const goodLimit = microgramUnit ? 80 : 0.08,
+        warnLimit = microgramUnit ? 100 : 0.1
+      return numericValue <= goodLimit ? 'good' : numericValue <= warnLimit ? 'warn' : 'bad'
+    }
+    case 'tvoc': {
+      const microgramUnit = normalizedUnit.includes('µg') || normalizedUnit.includes('ug') || numericValue > 10
+      const goodLimit = microgramUnit ? 600 : 0.6,
+        warnLimit = microgramUnit ? 1000 : 1
+      return numericValue <= goodLimit ? 'good' : numericValue <= warnLimit ? 'warn' : 'bad'
+    }
+    case 'aqi':
+      return numericValue <= 50 ? 'good' : numericValue <= 100 ? 'warn' : 'bad'
+    case 'illuminance':
+      if (numericValue < 20) return 'bad'
+      if (numericValue < 100 || numericValue > 2000) return 'warn'
+      return 'good'
+    case 'battery': {
+      const tone = batteryLevelTone(numericValue)
+      return tone === 'good' ? 'good' : tone === 'warn' ? 'warn' : tone === 'danger' ? 'bad' : 'unknown'
+    }
+    default:
+      return 'unknown'
+  }
+}
+
+/** 读取实体状态时间戳（优先 last_reported，再回退 last_updated / last_changed，减少同值上报伪过期）。 */
+export function environmentStateTimestampMs(state: unknown): number | null {
+  const rawState = (state as any)?.newState || state
+  if (!rawState) return null
+  for (const timestampKey of ['last_reported', 'last_updated', 'last_changed']) {
+    const timestamp = Date.parse(String(rawState?.[timestampKey] ?? rawState?.attributes?.[timestampKey] ?? ''))
+    if (Number.isFinite(timestamp)) return timestamp
+  }
+  return null
+}
+
 export function temperatureHumidityReading(readingState: any, displayPrecision: number | null = null) {
   const entityState = readingState?.newState || readingState,
     stateValue = entityState?.state,

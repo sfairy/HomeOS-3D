@@ -35,40 +35,36 @@ const emit = defineEmits(['toggle'])
 
 <template>
   <div v-if="showPresenceBadge || showPresenceEmpty" class="home-mode-switcher__presence-wrap">
-    <!-- 有人员配置：展示在家/离家状态徽标，支持键盘 enter/space 触发以保证可访问性 -->
-    <span
+    <!-- 使用原生 button：天然可获得焦点/键盘激活与读屏语义，避免手写 role/tabindex -->
+    <button
       v-if="showPresenceBadge"
+      type="button"
       class="home-mode-switcher__presence"
       :class="{
         'home-mode-switcher__presence--away': !presenceHome?.anyoneHome,
         'home-mode-switcher__presence--tip-open': presenceTipOpen,
       }"
-      role="button"
-      tabindex="0"
+      aria-haspopup="dialog"
       :aria-expanded="presenceTipOpen"
-      :aria-describedby="presenceTipOpen ? 'home-mode-presence-tip' : undefined"
+      aria-controls="home-mode-presence-tip"
       @click.stop="emit('toggle')"
-      @keydown.enter.prevent="emit('toggle')"
-      @keydown.space.prevent="emit('toggle')"
     >
-      <Users class="wk-w-12 wk-h-12 wk-shrink-0" />
+      <Users class="wk-w-12 wk-h-12 wk-shrink-0" aria-hidden="true" />
       <span class="home-mode-switcher__presence-text">{{ presenceSummary }}</span>
-    </span>
-    <!-- 无人员配置：展示「人员未配置」空态徽标，交互行为与上方一致 -->
-    <span
+    </button>
+    <!-- 无人员配置：展示「人员未配置」空态徽标 -->
+    <button
       v-else
+      type="button"
       class="home-mode-switcher__presence home-mode-switcher__presence--away"
-      role="button"
-      tabindex="0"
+      aria-haspopup="dialog"
       :aria-expanded="presenceTipOpen"
-      :aria-describedby="presenceTipOpen ? 'home-mode-presence-tip' : undefined"
+      aria-controls="home-mode-presence-tip"
       @click.stop="emit('toggle')"
-      @keydown.enter.prevent="emit('toggle')"
-      @keydown.space.prevent="emit('toggle')"
     >
-      <Users class="wk-w-12 wk-h-12 wk-shrink-0" />
+      <Users class="wk-w-12 wk-h-12 wk-shrink-0" aria-hidden="true" />
       <span class="home-mode-switcher__presence-text">{{ '人员未配置' }}</span>
-    </span>
+    </button>
     <!-- 人员详情气泡：仅当气泡展开且模式下拉菜单未打开时显示，避免两层浮层重叠 -->
     <Transition name="presence-pop">
       <div
@@ -81,7 +77,8 @@ const emit = defineEmits(['toggle'])
             !presenceHome?.anyoneHome &&
             'home-mode-switcher__presence-pop--away',
         ]"
-        role="tooltip"
+        role="dialog"
+        aria-label="在家人员"
         @click.stop
       >
         <template v-if="showPresenceBadge && presenceMembers.length">

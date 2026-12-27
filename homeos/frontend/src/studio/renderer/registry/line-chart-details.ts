@@ -6,8 +6,13 @@ import {
   clampNumberWithFallback,
   appendSvgElement,
 } from './contracts'
-import { resolvedThresholds, smoothChartPath, thresholdColor } from '../controls/weather-chart-runtime'
-import { formatLineChartValue, lineChartGeometry } from '../controls/line-chart-runtime'
+import { resolvedThresholds, smoothChartPath } from '../controls/weather-chart-runtime'
+import {
+  chartCurrentColor,
+  formatLineChartValue,
+  lineChartGeometry,
+  parseChartNumeric,
+} from '../controls/line-chart-runtime'
 /** 渲染期直接挂在 DOM 元素上的组件控制器钩子（与 registry.ts 中声明保持一致）。 */
 type ComponentControllerHooks = {
   syncFloorplanAutoDiagramState?: () => void
@@ -20,7 +25,7 @@ export function renderLineChartDetails(lineChartDetailsComponent: any, lineChart
   const detailsEntityId = lineChartDetailsComponent.bindings?.entity?.entityId || '',
     detailsEntityState = lineChartDetailsRenderEnvironment.states.get(detailsEntityId),
     detailsUnit = String(detailsEntityState?.attributes?.unit_of_measurement || ''),
-    detailsStateValue = Number.parseFloat(detailsEntityState?.state),
+    detailsStateValue = parseChartNumeric(detailsEntityState?.state),
     detailsHistorySeries = buildHistorySeries(
       lineChartDetailsRenderEnvironment,
       detailsEntityId,
@@ -37,13 +42,13 @@ export function renderLineChartDetails(lineChartDetailsComponent: any, lineChart
   if (
     (lineChartDetailsElement.style.setProperty(
       '--hb-chart-current-color',
-      Number.isFinite(detailsStateValue) ? thresholdColor(detailsThresholdList, detailsStateValue) : '#68cc3e',
+      chartCurrentColor(detailsThresholdList, detailsStateValue),
     ),
     (lineChartDetailsElement.syncLineChartState = (detailsSyncedEntityState) => {
-      const syncedDetailsValue = Number.parseFloat(detailsSyncedEntityState?.state)
+      const syncedDetailsValue = parseChartNumeric(detailsSyncedEntityState?.state)
       lineChartDetailsElement.style.setProperty(
         '--hb-chart-current-color',
-        Number.isFinite(syncedDetailsValue) ? thresholdColor(detailsThresholdList, syncedDetailsValue) : '#68cc3e',
+        chartCurrentColor(detailsThresholdList, syncedDetailsValue),
       )
     }),
     !detailsHistorySeries.length)
@@ -98,7 +103,7 @@ export function renderLineChartDetails(lineChartDetailsComponent: any, lineChart
       : [
           {
             value: detailsGeometry.minimum,
-            color: '#68cc3e',
+            color: 'var(--wk-success, #5fd69a)',
           },
         ]
   for (const detailsThresholdEntry of [...detailsThresholdEntries].sort(

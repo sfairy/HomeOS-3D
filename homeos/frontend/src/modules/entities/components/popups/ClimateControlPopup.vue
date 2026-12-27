@@ -44,6 +44,7 @@
           type="button"
           class="temp-adjust-btn"
           :aria-label="'降低设定温度'"
+          :disabled="isBusy"
           @click.stop="adjustTemp(-1)"
         >
           <Minus class="w-5 h-5" />
@@ -59,6 +60,7 @@
           type="button"
           class="temp-adjust-btn"
           :aria-label="'提高设定温度'"
+          :disabled="isBusy"
           @click.stop="adjustTemp(1)"
         >
           <Plus class="w-5 h-5" />
@@ -75,10 +77,13 @@
           class="temp-slider"
           data-no-swipe-close
           :style="tempTrackStyle"
+          :aria-busy="isBusy"
           @input="onTempInput"
           @change="onTempChange"
           @mouseup="commitTemp"
           @touchend="commitTemp"
+          @pointercancel="cancelTempDrag"
+          @blur="cancelTempDrag"
         />
       </div>
       <div class="flex items-center justify-end w-full px-1">
@@ -89,6 +94,7 @@
             liveEntity?.state === 'off' ? 'ccp-off-btn--active' : 'ccp-off-btn--idle',
           ]"
           :aria-pressed="liveEntity?.state === 'off'"
+          :disabled="isBusy"
           @click.stop="setHvacMode('off')"
         >
           <Power class="w-3.5 h-3.5" />
@@ -102,6 +108,7 @@
         :key="mode"
         :class="['mode-card', liveEntity?.state === mode ? modeInfo(mode).activeClass : '']"
         :aria-pressed="liveEntity?.state === mode"
+        :disabled="isBusy"
         @click.stop="setHvacMode(mode)"
       >
         <component
@@ -132,6 +139,7 @@
           :key="mode"
           :class="['fan-mode-btn', liveEntity?.attributes?.fan_mode === mode ? 'active' : '']"
           :aria-pressed="liveEntity?.attributes?.fan_mode === mode"
+          :disabled="isBusy"
           @click.stop="setFanMode(mode)"
         >
           {{ getFanModeLabel(mode) }}
@@ -146,6 +154,7 @@
           liveEntity?.state === 'on' ? 'ccp-fan-btn--on' : 'ccp-fan-btn--off',
         ]"
         :aria-pressed="liveEntity?.state === 'on'"
+        :disabled="isBusy"
         @click.stop="toggleFan"
       >
         <Fan
@@ -175,6 +184,7 @@
               type="button"
               class="temp-adjust-btn temp-adjust-btn--sm"
               :aria-label="'降低低温'"
+              :disabled="isBusy"
               @click.stop="adjustDualTemp('low', -tempStep)"
             >
               <Minus class="w-4 h-4" />
@@ -184,6 +194,7 @@
               type="button"
               class="temp-adjust-btn temp-adjust-btn--sm"
               :aria-label="'提高低温'"
+              :disabled="isBusy"
               @click.stop="adjustDualTemp('low', tempStep)"
             >
               <Plus class="w-4 h-4" />
@@ -197,6 +208,7 @@
               type="button"
               class="temp-adjust-btn temp-adjust-btn--sm"
               :aria-label="'降低高温'"
+              :disabled="isBusy"
               @click.stop="adjustDualTemp('high', -tempStep)"
             >
               <Minus class="w-4 h-4" />
@@ -206,6 +218,7 @@
               type="button"
               class="temp-adjust-btn temp-adjust-btn--sm"
               :aria-label="'提高高温'"
+              :disabled="isBusy"
               @click.stop="adjustDualTemp('high', tempStep)"
             >
               <Plus class="w-4 h-4" />
@@ -229,6 +242,7 @@
           :key="mode"
           :class="['fan-mode-btn', liveEntity?.attributes?.swing_mode === mode ? 'active' : '']"
           :aria-pressed="liveEntity?.attributes?.swing_mode === mode"
+          :disabled="isBusy"
           @click.stop="setSwingMode(mode)"
         >
           {{ mode }}
@@ -254,6 +268,7 @@
             liveEntity?.attributes?.preset_mode === p ? 'preset-btn--active' : '',
           ]"
           :aria-pressed="liveEntity?.attributes?.preset_mode === p"
+          :disabled="isBusy"
           @click.stop="setPreset(p)"
         >
           {{ getPresetLabel(p) }}
@@ -287,6 +302,7 @@ defineEmits(['close'])
 const {
   liveEntity,
   entityName,
+  isBusy,
   stateColor,
   activeHvacModes,
   fanModes,
@@ -310,6 +326,7 @@ const {
   onTempInput,
   onTempChange,
   commitTemp,
+  cancelTempDrag,
   adjustTemp,
   setHvacMode,
   setFanMode,

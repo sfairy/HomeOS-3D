@@ -1,19 +1,37 @@
 @layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
 @layer features {
   .lcp-section-label {
-    color: var(--set-text-secondary, rgba(255, 255, 255, 0.55));
+    color: var(--wk-muted, #8794a1);
   }
   .lcp-brightness {
-    color: var(--set-warn, #facc15);
+    color: var(--wk-warning-text, #ffd07a);
   }
   .lcp-kelvin-range {
-    color: var(--set-text-tertiary);
+    color: var(--wk-muted-dim, #6f7d88);
   }
   .lcp-power-on {
-    background-color: var(--accent, #fbbf24);
+    background-color: var(--wk-accent, #ff9d2e);
+    color: var(--wk-on-accent, #201308);
   }
   .lcp-power-off {
     background-color: var(--wk-surface-3, #1b2631);
-    color: var(--wk-muted, #8794a1);
+    color: var(--wk-ink-body, #d9e0e5);
+  }
+
+  /* 暖木浅色主题下替换强调色，避免沿用暗色琥珀/深色表面 */
+  :is([data-runtime-dialog-theme="warm-wood"], [data-scene-style="warm-wood"], [data-theme="warm-wood"])
+    .lcp-brightness,
+  :is([data-runtime-dialog-theme="warm-wood"], [data-scene-style="warm-wood"], [data-theme="warm-wood"])
+    .lcp-section-label {
+    color: var(--wk-wood-accent-strong, #8a5c23);
+  }
+  :is([data-runtime-dialog-theme="warm-wood"], [data-scene-style="warm-wood"], [data-theme="warm-wood"]) .lcp-power-on {
+    background-color: var(--wk-wood-accent, #94703b);
+    color: var(--wk-wood-on-fill, #fffdf7);
+  }
+  :is([data-runtime-dialog-theme="warm-wood"], [data-scene-style="warm-wood"], [data-theme="warm-wood"])
+    .lcp-power-off {
+    background-color: var(--wk-wood-selected, #e6d5b8);
+    color: var(--wk-wood-ink, #3d3b35);
   }
 }

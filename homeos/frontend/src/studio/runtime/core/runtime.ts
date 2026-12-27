@@ -57,6 +57,7 @@ type RuntimeContextBag = {
   getSavedComponent?: (componentId: string) => any
   openCameraPreview?: (...args: any[]) => any
   openVacuumDetails?: (...args: any[]) => any
+  openEntityDetails?: (entityId: string) => void
   runVacuumRoom?: (...args: any[]) => Promise<any>
 }
 const INTERACTION3D_API_BASE = '/api/v1/modules/interaction3d',
@@ -1836,6 +1837,10 @@ export function mountInteraction3d(
       ((isFocusActive || isFocusPanelOpen) && !hostElement.contains(clickEvent.target) && dismissFocus())
   }
   function handleDocumentKeyDown(keyEvent: any) {
+    // 弹窗/子控件已处理 Escape（defaultPrevented，或事件来自打开的 dialog）时，不再触发舞台级关闭逻辑。
+    if (keyEvent.defaultPrevented) return
+    const keyTargetElement = keyEvent.target instanceof Element ? keyEvent.target : null
+    if (keyTargetElement?.closest?.('dialog[open]')) return
     keyEvent.key === 'Escape' && closePopupLayoutPreview()
     ;(isFocusActive || isFocusPanelOpen) && keyEvent.key === 'Escape' && dismissFocus()
   }
@@ -2003,9 +2008,15 @@ export function mountInteraction3d(
       !isEditing &&
       !runtimeContext.editable &&
       !isFocusInactiveMessage &&
-      ['control', 'vacuum-room', 'camera-popup', 'vacuum-popup', 'focus-state', 'vacuum-follow-state'].includes(
-        stageMessage.type,
-      ) &&
+      [
+        'control',
+        'vacuum-room',
+        'camera-popup',
+        'vacuum-popup',
+        'environment-details',
+        'focus-state',
+        'vacuum-follow-state',
+      ].includes(stageMessage.type) &&
       (isPageHidden ||
         isPageFrozen ||
         isPreviewSuspended ||
@@ -2042,6 +2053,18 @@ export function mountInteraction3d(
           ? (currentLoadCode = '')
           : // 主题贴图挂了会静默退回基色：提示一次「已使用基础外观」，但不挡住画面。
             stageMessage.code === 'material-warning' && (currentLoadCode = '3D-M01')
+      return
+    }
+    if (
+      stageMessage.type === 'environment-details' &&
+      isAuthorized &&
+      isScenePresented &&
+      !isEditing &&
+      !runtimeContext.editable
+    ) {
+      const environmentDetailEntityId = typeof stageMessage.entityId === 'string' ? stageMessage.entityId.trim() : ''
+      if (environmentDetailEntityId && typeof runtimeContext.openEntityDetails === 'function')
+        runtimeContext.openEntityDetails(environmentDetailEntityId)
       return
     }
     if (
@@ -2109,6 +2132,11 @@ export function mountInteraction3d(
           openCameraPreviewId = ''
           throw cameraPreviewError
         }
+      } else if (!runtimeContext.openCameraPreview || !cameraConfig) {
+        // 选中的摄像头配置缺失 / 已隐藏 / 来源不完整：清掉聚焦选择并回发 dismiss-focus，避免聚焦态卡死无弹窗。
+        activeCameraSelectionId = ''
+        setFocusActive(isVacuumPopupOpen || !!activeVacuumSelectionId)
+        postToStageFrame({ type: 'dismiss-focus', immediate: true })
       }
     }
     if (
@@ -2161,6 +2189,12 @@ export function mountInteraction3d(
           openVacuumPopupId = ''
           throw vacuumPreviewError
         }
+      } else if (!runtimeContext.openVacuumDetails || !vacuumPopupConfig) {
+        // 选中的扫地机配置缺失 / 已隐藏 / 实体不可用：清掉聚焦选择并回发 dismiss-focus，避免聚焦态卡死。
+        activeVacuumSelectionId = ''
+        isFocusPanelOpen = false
+        setFocusActive(isVacuumPopupOpen || !!activeCameraSelectionId)
+        postToStageFrame({ type: 'dismiss-focus', immediate: true })
       }
     }
     if (

@@ -3,6 +3,7 @@ import { domainIndexToArray } from '@/modules/entities/model/derived'
 import type { HaEntityState } from '@/modules/entities/model/entity'
 import { touchEntityStoreDisplayDeps } from '@/modules/entities/composables/entity'
 import { getEntityDomain, isControllableEntityId } from '@homeos/shared/entity'
+import { BATTERY_DANGER_THRESHOLD, batteryLevelTone } from '@/core/base/battery-level'
 
 /* 原 group-battery-util.ts 的实现 */
 
@@ -35,8 +36,9 @@ interface BatteryDeviceEntry {
   level: number
 }
 
-/** 与 GroupModal 低电量告警分区一致 */
-export const BATTERY_LOW_THRESHOLD = 30
+/** 与 3D 语义解析共享同一阈值：低电量告警分区 = 危险阈值（≤20%）。 */
+export const BATTERY_LOW_THRESHOLD = BATTERY_DANGER_THRESHOLD
+export { batteryLevelTone }
 
 /**
  * 是否属于「系统自身」的电池实体（路由器、网关、HomeOS 主机等）。

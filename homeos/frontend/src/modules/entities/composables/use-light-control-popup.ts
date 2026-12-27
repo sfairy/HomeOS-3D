@@ -3,6 +3,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useLiveEntity } from '@/modules/entities/composables/use-live-entity'
 import { useEntityPopupHeader } from '@/modules/entities/composables/use-entity-popup'
 import { useHaEntityService } from '@/modules/entities/model/ha'
+import { notifyError } from '@/core/ui/toast'
 import { useSliderCommit } from '@/modules/entities/composables/use-slider-commit'
 import { fetchEntityById } from '@/modules/entities/model/cold-fetch'
 import {
@@ -60,6 +61,26 @@ const COLOR_MODE_NAMES = new Set(['hs', 'rgb', 'xy', 'rgbw', 'rgbww'])
  */
 export function useLightControlPopup(props: { entityId?: string; entity?: { entity_id?: string } | null }) {
   const { callService } = useHaEntityService()
+  const isBusy = ref(false)
+  let commandToken = 0
+  /**
+   * 串行下发灯光命令并兜底错误提示。返回 false 表示本次未执行或失败，
+   * 滑块提交据此回滚到实体当前值。重复点击在途期间直接忽略。
+   */
+  async function runCommand(label: string, action: () => Promise<void>): Promise<boolean> {
+    if (isBusy.value) return false
+    const token = ++commandToken
+    isBusy.value = true
+    try {
+      await action()
+      return true
+    } catch (error) {
+      notifyError(error, label)
+      return false
+    } finally {
+      if (token === commandToken) isBusy.value = false
+    }
+  }
   // 能力属性（supported_color_modes/Kelvin 范围等），需通过 REST 刷新获取完整值
   const capabilityAttrs = ref<Record<string, unknown>>({})
   const liveEntity = useLiveEntity(
@@ -186,11 +207,12 @@ export function useLightControlPopup(props: { entityId?: string; entity?: { enti
     onInput: onColorTempInput,
     onChange: onColorTempChange,
     commit: commitColorTemp,
+    cancelDrag: cancelColorTemp,
   } = useSliderCommit(colorTempVal, {
     onCommit: (nextColorTemp: number) => setColorTemp(nextColorTemp),
     track: () => ({ min: minKelvin.value, max: maxKelvin.value, step: colorTempStep.value }),
     buildTrackStyle: (value: number, { min, max, step }: { min: number; max: number; step: number }) =>
-      colorTempSliderTrackStyle(value, min, max, 'rgba(255,255,255,0.1)', step),
+      colorTempSliderTrackStyle(value, min, max, 'var(--wk-line-soft, rgba(255, 255, 255, 0.07))', step),
   })
 
   // 亮度滑块：amber 变体，释放时调用 setBrightness
@@ -201,15 +223,16 @@ export function useLightControlPopup(props: { entityId?: string; entity?: { enti
     onInput: onBrightnessInput,
     onChange: onBrightnessChange,
     commit: commitBrightness,
+    cancelDrag: cancelBrightness,
   } = useSliderCommit(brightnessPct, {
     onCommit: (nextBrightness: number) => setBrightness(nextBrightness),
     track: () => ({
       min: 1,
       max: 100,
       step: 1,
-      color: '#ffab3d',
-      colorEnd: '#ffd88c',
-      trackColor: 'rgba(255, 255, 255, 0.10)',
+      color: 'var(--wk-accent, #ff9d2e)',
+      colorEnd: 'var(--wk-accent-bright, #ffb358)',
+      trackColor: 'var(--wk-line-soft, rgba(255, 255, 255, 0.07))',
     }),
   })
 
@@ -228,9 +251,9 @@ export function useLightControlPopup(props: { entityId?: string; entity?: { enti
       min: 0,
       max: 10,
       step: 0.5,
-      color: '#ffab3d',
-      colorEnd: '#ffd88c',
-      trackColor: 'rgba(255, 255, 255, 0.10)',
+      color: 'var(--wk-accent, #ff9d2e)',
+      colorEnd: 'var(--wk-accent-bright, #ffb358)',
+      trackColor: 'var(--wk-line-soft, rgba(255, 255, 255, 0.07))',
     }),
   )
   /**
@@ -392,13 +415,15 @@ export function useLightControlPopup(props: { entityId?: string; entity?: { enti
    */
   async function applyRgbColor({ r: red, g: green, b: blue }: { r: number; g: number; b: number }) {
     const entityId = liveEntity.value?.entity_id
-    if (!entityId) return
-    await callService(
-      'light',
-      'turn_on',
-      entityId,
-      buildLightTurnOnData({ rgbColor: [red, green, blue], ...transitionPayload() }),
-      '设置颜色失败',
+    if (!entityId) return false
+    return runCommand('设置颜色失败', () =>
+      callService(
+        'light',
+        'turn_on',
+        entityId,
+        buildLightTurnOnData({ rgbColor: [red, green, blue], ...transitionPayload() }),
+        '设置颜色失败',
+      ),
     )
   }
 
@@ -427,13 +452,15 @@ export function useLightControlPopup(props: { entityId?: string; entity?: { enti
    */
   async function setEffect(nextEffect: string) {
     const entityId = liveEntity.value?.entity_id
-    if (!entityId) return
-    await callService(
-      'light',
-      'turn_on',
-      entityId,
-      { effect: nextEffect || 'off', ...transitionPayload() },
-      '灯效设置失败',
+    if (!entityId) return false
+    return runCommand('灯效设置失败', () =>
+      callService(
+        'light',
+        'turn_on',
+        entityId,
+        { effect: nextEffect || 'off', ...transitionPayload() },
+        '灯效设置失败',
+      ),
     )
   }
 
@@ -452,9 +479,9 @@ export function useLightControlPopup(props: { entityId?: string; entity?: { enti
   /** 切换灯光开关 */
   async function togglePower() {
     const entityId = liveEntity.value?.entity_id
-    if (!entityId) return
+    if (!entityId) return false
     const svc = isOn.value ? 'turn_off' : 'turn_on'
-    await callService('light', svc, entityId, undefined, '开关失败')
+    return runCommand('开关失败', () => callService('light', svc, entityId, undefined, '开关失败'))
   }
 
   /**
@@ -463,14 +490,20 @@ export function useLightControlPopup(props: { entityId?: string; entity?: { enti
    */
   async function setBrightness(brightnessValue: number) {
     const entityId = liveEntity.value?.entity_id
-    if (!entityId) return
+    if (!entityId) return false
     // HA 同时接受 brightness_pct 与 brightness；核心统一转 brightness 位
-    await callService(
-      'light',
-      'turn_on',
-      entityId,
-      { brightness_pct: brightnessValue, brightness: lightBrightnessFromPct(brightnessValue), ...transitionPayload() },
-      '亮度设置失败',
+    return runCommand('亮度设置失败', () =>
+      callService(
+        'light',
+        'turn_on',
+        entityId,
+        {
+          brightness_pct: brightnessValue,
+          brightness: lightBrightnessFromPct(brightnessValue),
+          ...transitionPayload(),
+        },
+        '亮度设置失败',
+      ),
     )
   }
 
@@ -515,22 +548,25 @@ export function useLightControlPopup(props: { entityId?: string; entity?: { enti
    */
   async function setColorTemp(colorTempValue: number) {
     const entityId = liveEntity.value?.entity_id
-    if (!entityId) return
+    if (!entityId) return false
     const data = { ...buildColorTempServiceData(colorTempValue), ...transitionPayload() }
-    await callService('light', 'turn_on', entityId, data, '色温设置失败')
+    return runCommand('色温设置失败', () => callService('light', 'turn_on', entityId, data, '色温设置失败'))
   }
 
   /** 应用过渡时间到灯光 */
   async function applyTransition() {
     const entityId = liveEntity.value?.entity_id
-    if (!entityId) return
-    await callService('light', 'turn_on', entityId, { transition: transitionTime.value }, '过渡设置失败')
+    if (!entityId) return false
+    return runCommand('过渡设置失败', () =>
+      callService('light', 'turn_on', entityId, { transition: transitionTime.value }, '过渡设置失败'),
+    )
   }
 
   return {
     liveEntity,
     entityName,
     isOn,
+    isBusy,
     popupHeight,
     supportsBrightness,
     hasRgb,
@@ -552,12 +588,14 @@ export function useLightControlPopup(props: { entityId?: string; entity?: { enti
     onColorTempInput,
     onColorTempChange,
     commitColorTemp,
+    cancelColorTemp,
     brightnessLocal,
     brightnessRange,
     brightnessTrackStyle,
     onBrightnessInput,
     onBrightnessChange,
     commitBrightness,
+    cancelBrightness,
     transitionTime,
     transitionTrackStyle,
     paletteRef,

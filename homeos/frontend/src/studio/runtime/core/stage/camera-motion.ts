@@ -11,6 +11,7 @@ import { curtainGroupEntryId } from '../../devices/cover/cover'
 import { genericDeviceProfile, isGenericDeviceKind } from '../../devices/device/device'
 import { postHostMessage } from './stage-shared'
 import { documentIdOf } from './entry-id'
+import { temperatureHumidityEntities } from '@/studio/bridge/temperature-humidity'
 import { devicePopupSettings, popupDeviceKeys } from '@/studio/shared/popup-placement'
 import { getDisplayViewLocked } from '@/studio/shared/window-contract'
 import { isMediaDeviceKind, mediaDeviceProfile } from '@/studio/bridge/presets'
@@ -413,10 +414,10 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
     !activatedMarkerItem ||
     // 编辑态允许选中「模型已被删除」的条目，否则这些设备在编辑器里点不开、也没法重设视角。
     (!deps.isEditing && activatedMarkerItem.modelAvailable === false) ||
-    (!deps.isEditing && (activatedMarkerItem.overviewQuip || activatedMarkerItem.passiveSensor)) ||
-    (deps.followVacuumId && !deps.isEditing) ||
-    // 车辆标签与车模共用点击行为，不再整体屏蔽；是否响应由 `clickAction` 决定。
-    (!deps.isEditing && activatedMarkerItem.deviceKind === 'temperature-humidity')
+    (!deps.isEditing &&
+      (activatedMarkerItem.overviewQuip ||
+        (activatedMarkerItem.passiveSensor && activatedMarkerItem.deviceKind !== 'temperature-humidity'))) ||
+    (deps.followVacuumId && !deps.isEditing)
   )
     return
   const markerClickAction = activatedMarkerItem.clickAction || 'focus'
@@ -436,6 +437,14 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
     return
   }
   if (!deps.isEditing && markerClickAction === 'none') return
+  if (!deps.isEditing && activatedMarkerItem.deviceKind === 'temperature-humidity') {
+    // 3D 温湿度环境卡：运行时点击/键盘激活打开首个已配置指标的实体详情页。
+    const temperatureHumidityDetailEntityId = temperatureHumidityEntities([activatedMarkerItem])[0]?.entityId
+    typeof temperatureHumidityDetailEntityId === 'string' &&
+      temperatureHumidityDetailEntityId &&
+      postHostMessage({ type: 'environment-details', entityId: temperatureHumidityDetailEntityId })
+    return
+  }
   if (activatedMarkerItem.deviceKind === 'camera') {
     deps.isControlReady && activatedMarkerItem.entityId && focusMarkerByIdCore(deps, activatedMarkerId)
     return

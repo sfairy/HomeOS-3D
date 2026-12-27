@@ -492,7 +492,7 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                             <option value="auto">自动（全部控制类设备）</option>
                             <option value="manual">手动指定实体</option>
                         </select></label>
-                    <p class="inspector-section-note">自动模式订阅灯光、开关、窗帘、空调等控制类设备（最多 400 个）；切换到手动后仅监听下方实体。</p>
+                    <p class="inspector-section-note">自动模式订阅灯光、开关、窗帘、空调等控制类设备（最多 400 个，不含传感器）；切换到手动后仅监听下方实体，可手动指定任意实体（含功率、网络流量等 sensor）。</p>
                     <label>实体 ID（每行一个）<textarea id="event-log-wall-entity-ids" rows="3"
                             placeholder="light.living_room&#10;switch.air_purifier"></textarea></label>
                 </section>

@@ -22,11 +22,11 @@ COVER_SERVICES = {
     'set_cover_tilt_position': 128 }
 
 
-#: 梦幻帘（带叶片）额外允许/需要校验的 cover 服务集合（与上游 0.9.6 对齐）。
+#: 梦幻帘真正驱动叶片的 tilt 服务集合；``set_cover_position`` 始终属于整体轨道，
+#: 不能当作叶片通道去套「整体完全关闭」联锁（否则轨道在途时主滑杆会被后端拒绝）。
 DREAM_BLADE_SERVICES = frozenset({
     'open_cover_tilt',
     'close_cover_tilt',
-    'set_cover_position',
     'set_cover_tilt_position',
 })
 
@@ -121,8 +121,6 @@ def validate_cover_command(
     if unknown_control and not opener and service not in ('open_cover', 'close_cover', 'stop_cover'):
         raise ServicePayloadRejected(409, '晾衣架升降状态未知，暂时只能上升、下降或暂停。')
     if dream and service in DREAM_BLADE_SERVICES:
-        if standard_rail and service == 'set_cover_position' and features & 240:
-            return
         if state.get('state') not in ('open', 'closed') or attributes.get('assumed_state') is True:
             raise ServicePayloadRejected(409, '请等待窗帘停止并确认状态后再调整叶片。')
         number = attribute_number
@@ -138,7 +136,7 @@ def validate_cover_command(
             closed = state['state'] == 'open' and number(rail) == 100
         else:
             closed = state['state'] == 'closed' and (rail is None or number(rail) == 0)
-        if service == 'set_cover_position' or closed:
+        if closed:
             return
         raise ServicePayloadRejected(409, '只有确认整体完全关闭且停止后，才能调整叶片。')
     return

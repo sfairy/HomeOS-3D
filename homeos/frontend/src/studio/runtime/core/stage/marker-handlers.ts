@@ -36,6 +36,8 @@ function resolvedMarkerHeight(marker: any, host: any) {
 }
 import {
   temperatureHumidityReading as readTemperatureHumidity,
+  environmentMetricTone,
+  environmentStateTimestampMs,
   temperatureHumidityEntities,
   DEFAULT_LABEL_SIZE as defaultLabelSize,
   DEFAULT_LABEL_ICON_SIZE as defaultLabelIconSize,
@@ -343,6 +345,108 @@ export function createPickMarkerAtPoint(host: StageHandlersHost) {
   }
 }
 
+function applyEnvironmentToneClass(element: Element | null, tone: ReturnType<typeof environmentMetricTone>) {
+  if (!element) return
+  element.classList.toggle('is-tone-good', tone === 'good')
+  element.classList.toggle('is-tone-warn', tone === 'warn')
+  element.classList.toggle('is-tone-bad', tone === 'bad')
+  element.classList.toggle('is-tone-unknown', tone === 'unknown')
+}
+
+type EnvironmentSample = { timestamp: number; value: number }
+const environmentSamplesByHost = new WeakMap<object, Map<string, EnvironmentSample[]>>()
+
+function recordEnvironmentSample(host: object, entityId: string, value: number): EnvironmentSample[] {
+  if (!entityId || !Number.isFinite(value)) return []
+  let samplesByEntity = environmentSamplesByHost.get(host)
+  if (!samplesByEntity) {
+    samplesByEntity = new Map()
+    environmentSamplesByHost.set(host, samplesByEntity)
+  }
+  let samples = samplesByEntity.get(entityId)
+  if (!samples) {
+    samples = []
+    samplesByEntity.set(entityId, samples)
+  }
+  const now = Date.now()
+  const lastSample = samples[samples.length - 1]
+  if (!lastSample) samples.push({ timestamp: now, value })
+  else if (lastSample.value === value) {
+    if (now - lastSample.timestamp >= 10 * 60 * 1000) {
+      samples.push({ timestamp: now, value })
+      if (samples.length > 48) samples.splice(0, samples.length - 48)
+    }
+  } else if (now - lastSample.timestamp < 2000 && samples.length > 1) {
+    lastSample.value = value
+    lastSample.timestamp = now
+  } else {
+    samples.push({ timestamp: now, value })
+    if (samples.length > 48) samples.splice(0, samples.length - 48)
+  }
+  return samples
+}
+
+function environmentTrendDirection(samples: EnvironmentSample[]): string {
+  if (samples.length < 2) return ''
+  const firstValue = samples[0].value,
+    lastValue = samples[samples.length - 1].value,
+    threshold = Math.max(Math.abs(firstValue) * 0.01, 0.1)
+  if (lastValue > firstValue + threshold) return '上升'
+  if (lastValue < firstValue - threshold) return '下降'
+  return '平稳'
+}
+
+function updateEnvironmentSparkline(
+  host: object,
+  entityId: string,
+  rowElement: Element | null,
+  numericValue: number,
+  available: boolean,
+): string {
+  if (!rowElement) return ''
+  if (!available || !Number.isFinite(numericValue)) {
+    rowElement.querySelector('.i3d-meter-sparkline')?.setAttribute('hidden', '')
+    return ''
+  }
+  const samples = recordEnvironmentSample(host, entityId, numericValue)
+  let sparklineElement = rowElement.querySelector('.i3d-meter-sparkline') as SVGElement | null
+  if (!sparklineElement) {
+    sparklineElement = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    sparklineElement.setAttribute('class', 'i3d-meter-sparkline')
+    sparklineElement.setAttribute('viewBox', '0 0 100 12')
+    sparklineElement.setAttribute('preserveAspectRatio', 'none')
+    sparklineElement.setAttribute('aria-hidden', 'true')
+    const pathElement = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    pathElement.setAttribute('vector-effect', 'non-scaling-stroke')
+    sparklineElement.append(pathElement)
+    rowElement.append(sparklineElement)
+  }
+  if (samples.length < 2) {
+    sparklineElement.setAttribute('hidden', '')
+    return ''
+  }
+  const values = samples.map((sample) => sample.value),
+    minValue = Math.min(...values),
+    maxValue = Math.max(...values),
+    span = Math.max(0.0001, maxValue - minValue),
+    pathElement = sparklineElement.querySelector('path')
+  if (pathElement) {
+    const pointCount = samples.length
+    pathElement.setAttribute(
+      'd',
+      samples
+        .map((sample, index) => {
+          const x = pointCount === 1 ? 50 : (index / (pointCount - 1)) * 100,
+            y = 10 - ((sample.value - minValue) / span) * 8
+          return (index === 0 ? 'M' : 'L') + x.toFixed(2) + ' ' + y.toFixed(2)
+        })
+        .join(' '),
+    )
+  }
+  sparklineElement.removeAttribute('hidden')
+  return environmentTrendDirection(samples)
+}
+
 export function createSyncMarkers(host: StageHandlersHost) {
   return function syncMarkers(markerChange: any = null) {
     if (host.isCameraMoving) return
@@ -401,7 +505,8 @@ export function createSyncMarkers(host: StageHandlersHost) {
             return
           }
           if (
-            host.findBindingById(syncMarkerItem.id)?.passiveSensor ||
+            (host.findBindingById(syncMarkerItem.id)?.passiveSensor &&
+              syncMarkerItem.deviceKind !== 'temperature-humidity') ||
             host.isCameraMoving ||
             host.isAwaitingFloorViewAdjust ||
             host.panelDisplayMode === 'edit' ||
@@ -420,13 +525,12 @@ export function createSyncMarkers(host: StageHandlersHost) {
           target && host.activateMarker(target, true)
         })
         syncMarkerElement.addEventListener('keydown', (markerKeyEvent: any) => {
-          syncMarkerElement.tagName !== 'BUTTON' &&
-            host.isEditing &&
-            ['Enter', ' '].includes(markerKeyEvent.key) &&
-            (markerKeyEvent.preventDefault(),
-            syncMarkerElement.dataset.previewReference === 'true'
-              ? host.selectPreviewReference(syncMarkerItem.id)
-              : host.activateMarker(syncMarkerItem.id, true))
+          if (!['Enter', ' '].includes(markerKeyEvent.key)) return
+          if (syncMarkerElement.tagName === 'BUTTON' && !host.isEditing) return
+          if (!host.isEditing && !['temperature-humidity', 'smallcar'].includes(syncMarkerItem.deviceKind)) return
+          markerKeyEvent.preventDefault()
+          if (syncMarkerElement.dataset.previewReference === 'true') host.selectPreviewReference(syncMarkerItem.id)
+          else host.activateMarker(syncMarkerItem.id, true)
         })
         syncMarkerElement.addEventListener('pointerdown', (markerDragEvent: any) => {
           syncMarkerElement.dataset.previewReference === 'true' ||
@@ -630,7 +734,9 @@ export function createSyncMarkers(host: StageHandlersHost) {
           selector = createStageElement('span', 'i3d-temperature-humidity-card')
           const environmentHeaderElement = createStageElement('span', 'i3d-environment-header'),
             batteryRowElement = createStageElement('span', 'i3d-environment-battery'),
-            batteryIconElement = createStageElement('i', 'i3d-meter-icon')
+            batteryIconElement = createStageElement('i', 'i3d-meter-icon'),
+            freshnessBadgeElement = createStageElement('span', 'i3d-environment-badge')
+          freshnessBadgeElement.hidden = true
           batteryIconElement.setAttribute('aria-hidden', 'true')
           const batteryIconMaskUrl = "url('/api/v1/icons/asset/battery.svg')"
           batteryIconElement.style.setProperty('mask-image', batteryIconMaskUrl)
@@ -639,12 +745,17 @@ export function createSyncMarkers(host: StageHandlersHost) {
             batteryIconElement,
             createStageElement('span', 'i3d-meter-label', '电量'),
             createStageElement('span', 'i3d-meter-number'),
+            createStageElement('span', 'i3d-meter-unit'),
           )
           environmentHeaderElement.append(
             createStageElement('strong', 'i3d-temperature-humidity-title'),
             batteryRowElement,
+            freshnessBadgeElement,
           )
-          selector.append(environmentHeaderElement, createStageElement('span', 'i3d-temperature-humidity-values'))
+          const environmentValuesElement = createStageElement('span', 'i3d-temperature-humidity-values'),
+            environmentLiveElement = createStageElement('span', 'i3d-environment-live')
+          environmentLiveElement.setAttribute('aria-live', 'polite')
+          selector.append(environmentHeaderElement, environmentValuesElement, environmentLiveElement)
           for (const { key: metricKey, label: metricLabelText, icon: metricIconName } of environmentMetricNames) {
             const metricReadingElement = createStageElement('span', 'i3d-meter-reading is-' + metricKey),
               metricReadingIconElement = createStageElement('i', 'i3d-meter-icon')
@@ -660,48 +771,141 @@ export function createSyncMarkers(host: StageHandlersHost) {
               createStageElement('span', 'i3d-meter-number'),
               createStageElement('span', 'i3d-meter-unit'),
             )
-            selector.lastElementChild.append(metricReadingElement)
+            environmentValuesElement.append(metricReadingElement)
           }
           syncMarkerElement.replaceChildren(selector)
         }
         const humidityTitleElement = selector.querySelector('.i3d-temperature-humidity-title')
         humidityTitleElement.textContent = syncMarkerItem.label ?? '环境标签'
+        humidityTitleElement.title = humidityTitleElement.textContent
         humidityTitleElement.hidden = !humidityTitleElement.textContent
         const isMetricNamesVisible = syncMarkerItem.showMetricNames !== false
         selector.classList.toggle('is-metric-names-hidden', !isMetricNamesVisible)
-        const batteryPanelElement = selector.querySelector('.i3d-environment-battery'),
-          temperatureHumidity = readTemperatureHumidity(
-            (host.deviceStates as any)[syncMarkerItem.batteryEntityId],
-            (host.numberFormats || {})[syncMarkerItem.batteryEntityId],
-          )
+        const numberFormats = host.numberFormats || {},
+          batteryRawState = syncMarkerItem.batteryEntityId
+            ? (host.deviceStates as any)[syncMarkerItem.batteryEntityId]
+            : null,
+          batteryPanelElement = selector.querySelector('.i3d-environment-battery'),
+          batteryReading = readTemperatureHumidity(batteryRawState, numberFormats[syncMarkerItem.batteryEntityId])
+        const batteryUnitText = batteryReading.available ? batteryReading.unit || '%' : ''
         batteryPanelElement.hidden = !syncMarkerItem.batteryEntityId
         batteryPanelElement.querySelector('.i3d-meter-label').hidden = !isMetricNamesVisible
-        batteryPanelElement.classList.toggle('is-unavailable', !temperatureHumidity.available)
-        const batteryValueText =
-          '' + temperatureHumidity.value + (temperatureHumidity.available ? temperatureHumidity.unit || '%' : '')
-        batteryPanelElement.querySelector('.i3d-meter-number').textContent = batteryValueText
+        batteryPanelElement.classList.toggle('is-unavailable', !batteryReading.available)
+        const batteryValueText = '' + batteryReading.value + batteryUnitText
+        batteryPanelElement.querySelector('.i3d-meter-number').textContent = batteryReading.value
+        const batteryUnitElement = batteryPanelElement.querySelector('.i3d-meter-unit')
+        batteryUnitElement.textContent = batteryUnitText
+        batteryUnitElement.hidden = !batteryUnitText
         batteryPanelElement.setAttribute('aria-label', '电量 ' + batteryValueText)
-        selector.querySelector('.i3d-environment-header').hidden =
-          humidityTitleElement.hidden && batteryPanelElement.hidden
-        const hasEnvironmentMetricEntities = environmentMetricNames.some(
-          ({ key: metricEntitySuffix }) => syncMarkerItem[metricEntitySuffix + 'EntityId'],
+        applyEnvironmentToneClass(
+          batteryPanelElement,
+          batteryReading.available
+            ? environmentMetricTone(
+                'battery',
+                Number.parseFloat(String((batteryRawState?.newState || batteryRawState)?.state)),
+                batteryUnitText,
+              )
+            : 'unknown',
         )
+        const batteryStateEntry = { available: batteryReading.available, rawState: batteryRawState as any },
+          metricConfiguredStates: Array<{ available: boolean; rawState: any }> = [],
+          ariaMetricParts = batteryPanelElement.hidden ? [] : ['电量 ' + batteryValueText],
+          hasEnvironmentMetricEntities = environmentMetricNames.some(
+            ({ key: metricEntitySuffix }) => syncMarkerItem[metricEntitySuffix + 'EntityId'],
+          )
         selector.querySelector('.i3d-temperature-humidity-values').hidden = !hasEnvironmentMetricEntities
-        for (const { key: metricLoopKey } of environmentMetricNames) {
+        for (const { key: metricLoopKey, label: metricLabelText } of environmentMetricNames) {
           const metricEntityId = syncMarkerItem[metricLoopKey + 'EntityId'],
-            temperatureHumidity = readTemperatureHumidity(
-              (host.deviceStates as any)[metricEntityId],
-              (host.numberFormats || {})[metricEntityId],
-            ),
+            metricRawState = metricEntityId ? (host.deviceStates as any)[metricEntityId] : null,
+            metricReading = readTemperatureHumidity(metricRawState, numberFormats[metricEntityId]),
             metricRowElement = selector.querySelector('.is-' + metricLoopKey)
           metricRowElement.hidden = !metricEntityId
           metricRowElement.querySelector('.i3d-meter-label').hidden = !isMetricNamesVisible
-          metricRowElement.classList.toggle('is-unavailable', !temperatureHumidity.available)
-          metricRowElement.querySelector('.i3d-meter-number').textContent = temperatureHumidity.value
+          metricRowElement.classList.toggle('is-unavailable', !metricReading.available)
+          metricRowElement.querySelector('.i3d-meter-number').textContent = metricReading.value
           const metricUnitElement = metricRowElement.querySelector('.i3d-meter-unit')
-          metricUnitElement.textContent = temperatureHumidity.unit
-          metricUnitElement.hidden = !temperatureHumidity.unit
+          metricUnitElement.textContent = metricReading.unit
+          metricUnitElement.hidden = !metricReading.unit
+          const metricNumericValue = Number.parseFloat(String((metricRawState?.newState || metricRawState)?.state)),
+            metricTrendDirection = updateEnvironmentSparkline(
+              host,
+              metricEntityId || '',
+              metricRowElement,
+              metricNumericValue,
+              metricReading.available,
+            )
+          applyEnvironmentToneClass(
+            metricRowElement,
+            metricReading.available
+              ? environmentMetricTone(metricLoopKey, metricNumericValue, metricReading.unit)
+              : 'unknown',
+          )
+          if (metricEntityId) {
+            metricConfiguredStates.push({ available: metricReading.available, rawState: metricRawState })
+            if (!metricRowElement.hidden)
+              ariaMetricParts.push(
+                metricLabelText +
+                  ' ' +
+                  metricReading.value +
+                  metricReading.unit +
+                  (metricTrendDirection ? '，近期' + metricTrendDirection : ''),
+              )
+          }
         }
+        const environmentLiveElement = selector.querySelector('.i3d-environment-live')
+        if (environmentLiveElement) {
+          const liveSummary = ariaMetricParts.join('，')
+          if (environmentLiveElement.textContent !== liveSummary) environmentLiveElement.textContent = liveSummary
+        }
+        // 电池电量不参与离线/过期统计：只有环境指标全部未配置时，才用电池状态兜底判断新鲜度。
+        const effectiveFreshnessStates =
+            metricConfiguredStates.length > 0
+              ? metricConfiguredStates
+              : syncMarkerItem.batteryEntityId
+                ? [batteryStateEntry]
+                : [],
+          staleThresholdMs = 30 * 60 * 1000,
+          nowTimestamp = Date.now()
+        let unavailableCount = 0,
+          staleCount = 0
+        for (const configuredStateEntry of effectiveFreshnessStates) {
+          if (!configuredStateEntry.available) {
+            unavailableCount += 1
+            continue
+          }
+          const stateTimestamp = environmentStateTimestampMs(configuredStateEntry.rawState)
+          if (stateTimestamp !== null && nowTimestamp - stateTimestamp > staleThresholdMs) staleCount += 1
+        }
+        const freshnessBadgeElement = selector.querySelector('.i3d-environment-badge')
+        let freshnessBadgeText = ''
+        if (effectiveFreshnessStates.length > 0) {
+          if (unavailableCount === effectiveFreshnessStates.length) freshnessBadgeText = '离线'
+          else if (unavailableCount > 0) freshnessBadgeText = '部分离线'
+          else if (staleCount > 0) freshnessBadgeText = '数据过期'
+        }
+        if (freshnessBadgeElement) {
+          freshnessBadgeElement.textContent = freshnessBadgeText
+          freshnessBadgeElement.hidden = !freshnessBadgeText
+          freshnessBadgeElement.classList.toggle(
+            'is-offline',
+            unavailableCount === effectiveFreshnessStates.length && effectiveFreshnessStates.length > 0,
+          )
+          freshnessBadgeElement.classList.toggle(
+            'is-warn',
+            unavailableCount > 0 && unavailableCount < effectiveFreshnessStates.length,
+          )
+          freshnessBadgeElement.classList.toggle('is-stale', staleCount > 0 && unavailableCount === 0)
+        }
+        selector.classList.toggle(
+          'is-env-offline',
+          effectiveFreshnessStates.length > 0 && unavailableCount === effectiveFreshnessStates.length,
+        )
+        selector.classList.toggle(
+          'is-env-stale',
+          staleCount > 0 && unavailableCount === 0 && effectiveFreshnessStates.length > 0,
+        )
+        selector.querySelector('.i3d-environment-header').hidden =
+          humidityTitleElement.hidden && batteryPanelElement.hidden && !freshnessBadgeText
 
         const min = Math.min(maxLabelSize, Math.max(minLabelSize, Number(syncMarkerItem.size) || defaultLabelSize))
         setMarkerStyle(
@@ -718,30 +922,57 @@ export function createSyncMarkers(host: StageHandlersHost) {
           String(Number.isFinite(syncMarkerItem.opacity) ? Math.min(1, Math.max(0, syncMarkerItem.opacity)) : 1),
         )
         setMarkerStyle(selector as HTMLElement, 'width', min + 'px')
-        layoutEnvironmentReadings(selector, syncMarkerItem.columns)
+        let environmentLayoutWidth = Math.max(
+          min,
+          Number(layoutEnvironmentReadings(selector, syncMarkerItem.columns)) || 0,
+        )
+        if (environmentLayoutWidth > min + 0.5) {
+          setMarkerStyle(selector as HTMLElement, 'width', environmentLayoutWidth + 'px')
+          environmentLayoutWidth = Math.max(
+            environmentLayoutWidth,
+            Number(layoutEnvironmentReadings(selector, syncMarkerItem.columns)) || 0,
+          )
+        }
         setMarkerStyle(selector as HTMLElement, 'transformOrigin', 'top left')
         setMarkerStyle(selector as HTMLElement, 'transform', 'scale(' + scaleXFactor + ', ' + scaleYFactor + ')')
-        finalMarkerWidth = min * scaleXFactor
-        const tempMeasureKey =
-            min +
-            '|' +
-            iconSize +
-            '|' +
-            scaleYFactor +
-            '|' +
-            (syncMarkerItem.showMetricNames !== false) +
-            '|' +
-            syncMarkerItem.columns +
-            '|' +
-            (selector.textContent || ''),
+        finalMarkerWidth = environmentLayoutWidth * scaleXFactor
+        const tempMeasureKey = [
+            environmentLayoutWidth,
+            min,
+            iconSize,
+            scaleXFactor,
+            scaleYFactor,
+            syncMarkerItem.showMetricNames !== false,
+            syncMarkerItem.columns,
+            selector.clientWidth,
+            selector.dataset?.meterLayout || '',
+            (selector.textContent || '').length,
+            ariaMetricParts.length,
+          ].join('|'),
           markerCache = markerDomCache(syncMarkerElement)
         if (markerCache.tempMeasureKey !== tempMeasureKey) {
           markerCache.tempMeasureKey = tempMeasureKey
           markerCache.tempMeasureHeight = Math.max(44, selector.offsetHeight || 48)
         }
         finalMarkerHeight = markerCache.tempMeasureHeight * scaleYFactor
-        setMarkerAttr(syncMarkerElement, 'role', host.isEditing ? 'button' : 'group')
-        setMarkerAttr(syncMarkerElement, 'tabindex', host.isEditing ? '0' : null)
+        const environmentAriaSummary = [
+            humidityTitleElement.hidden ? '' : humidityTitleElement.textContent,
+            ...ariaMetricParts,
+            freshnessBadgeText,
+          ]
+            .filter(Boolean)
+            .join('，'),
+          isEnvironmentInteractive = host.isEditing || (host.isControlReady && syncMarkerItem.clickAction !== 'none')
+        setMarkerStyle(syncMarkerElement, 'pointerEvents', isEnvironmentInteractive ? '' : 'none')
+        setMarkerStyle(
+          syncMarkerElement,
+          'cursor',
+          isEnvironmentInteractive ? (host.isEditing ? 'move' : 'pointer') : '',
+        )
+        setMarkerAttr(syncMarkerElement, 'role', isEnvironmentInteractive ? 'button' : 'group')
+        setMarkerAttr(syncMarkerElement, 'tabindex', isEnvironmentInteractive ? '0' : null)
+        setMarkerAttr(syncMarkerElement, 'aria-label', environmentAriaSummary)
+        setMarkerAttr(syncMarkerElement, 'title', environmentAriaSummary)
       }
       toggleMarkerClass(syncMarkerElement, 'is-car-status', syncMarkerItem.deviceKind === 'smallcar')
       /** 车辆：标签与车模共用 `clickAction`；未开启交互时保持穿透，别抢 3D 拾取。 */
@@ -760,22 +991,26 @@ export function createSyncMarkers(host: StageHandlersHost) {
           String(labelBackgroundOpacity(syncMarkerItem.backgroundOpacity)),
         )
         let vacuumStatusElement = syncMarkerElement.querySelector('.i3d-vacuum-status')
-        ;(!vacuumStatusElement ||
-          vacuumStatusElement.dataset.compact !== String(syncMarkerItem.overviewQuip === true)) &&
-          ((vacuumStatusElement = createStageElement('span', 'i3d-vacuum-status')),
-          (vacuumStatusElement.dataset.compact = String(syncMarkerItem.overviewQuip === true)),
-          syncMarkerItem.overviewQuip ||
-            (vacuumStatusElement.append(
+        const needsVacuumRebuild =
+          !vacuumStatusElement ||
+          vacuumStatusElement.dataset.compact !== String(syncMarkerItem.overviewQuip === true) ||
+          (!syncMarkerItem.overviewQuip && !vacuumStatusElement.querySelector('.i3d-vacuum-status-head'))
+        if (needsVacuumRebuild) {
+          vacuumStatusElement = createStageElement('span', 'i3d-vacuum-status')
+          vacuumStatusElement.dataset.compact = String(syncMarkerItem.overviewQuip === true)
+          if (!syncMarkerItem.overviewQuip) {
+            const headElement = createStageElement('span', 'i3d-vacuum-status-head'),
+              detailElement = createStageElement('span', 'i3d-vacuum-status-detail')
+            headElement.append(
               createStageElement('strong', 'i3d-vacuum-status-name'),
-              createStageElement('span', 'i3d-vacuum-status-detail'),
-            ),
-            vacuumStatusElement.lastElementChild.append(
-              createStageElement('span', 'i3d-vacuum-status-text'),
               createStageElement('span', 'i3d-vacuum-status-battery'),
-            )),
-          vacuumStatusElement.append(createStageElement('span', 'i3d-vacuum-quip')),
-          syncMarkerItem.overviewQuip &&
-            (Object.assign(vacuumStatusElement.style, {
+            )
+            detailElement.append(createStageElement('span', 'i3d-vacuum-status-text'))
+            vacuumStatusElement.append(headElement, detailElement)
+          }
+          vacuumStatusElement.append(createStageElement('span', 'i3d-vacuum-quip'))
+          if (syncMarkerItem.overviewQuip) {
+            Object.assign(vacuumStatusElement.style, {
               opacity: '.55',
               pointerEvents: 'none',
               background: 'none',
@@ -783,17 +1018,29 @@ export function createSyncMarkers(host: StageHandlersHost) {
               boxShadow: 'none',
               backdropFilter: 'none',
               webkitBackdropFilter: 'none',
-            }),
-            (vacuumStatusElement.lastElementChild.style.pointerEvents = 'none')),
-          syncMarkerElement.replaceChildren(vacuumStatusElement))
+            })
+            vacuumStatusElement.lastElementChild.style.pointerEvents = 'none'
+          }
+          syncMarkerElement.replaceChildren(vacuumStatusElement)
+        }
         const vacuumPresentation = vacuumStatusPresentation(syncMarkerItem, host.deviceStates),
           vacuumScaleX = scaledSizeX / 44,
           vacuumScaleY = scaledSizeY / 44
-        syncMarkerItem.overviewQuip ||
-          ((vacuumStatusElement.querySelector('.i3d-vacuum-status-name').textContent =
-            syncMarkerItem.label || '扫地机器人'),
-          (vacuumStatusElement.querySelector('.i3d-vacuum-status-text').textContent = vacuumPresentation.status),
-          (vacuumStatusElement.querySelector('.i3d-vacuum-status-battery').textContent = vacuumPresentation.battery))
+        if (!syncMarkerItem.overviewQuip) {
+          const batteryElement = vacuumStatusElement.querySelector('.i3d-vacuum-status-battery'),
+            batteryPercent = vacuumPresentation.batteryPercent
+          vacuumStatusElement.querySelector('.i3d-vacuum-status-name').textContent =
+            syncMarkerItem.label || '扫地机器人'
+          vacuumStatusElement.querySelector('.i3d-vacuum-status-text').textContent = vacuumPresentation.status
+          batteryElement.textContent = vacuumPresentation.battery
+          if (batteryPercent === null) batteryElement.dataset.level = 'unknown'
+          else batteryElement.dataset.level = batteryPercent <= 20 ? 'low' : 'ok'
+          vacuumStatusElement.classList.toggle('is-working', !!vacuumPresentation.active)
+          vacuumStatusElement.classList.toggle('is-docked', !!vacuumPresentation.docked && !vacuumPresentation.active)
+          vacuumStatusElement.classList.toggle('is-returning', !!vacuumPresentation.returning)
+          vacuumStatusElement.classList.toggle('is-paused', !!vacuumPresentation.paused)
+          vacuumStatusElement.classList.toggle('is-unavailable', !vacuumPresentation.available)
+        }
         const vacuumQuipElement = vacuumStatusElement.querySelector('.i3d-vacuum-quip')
         vacuumQuipElement.textContent = vacuumPresentation.active
           ? vacuumQuip(syncMarkerItem, host.deviceStates, performance.now())
@@ -826,7 +1073,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
           )
         }
         const vacuumCardHeight = markerCache.vacuumMeasureHeight
-        finalMarkerWidth = Math.max(scaledHitSizeX, 140 * vacuumScaleX)
+        finalMarkerWidth = Math.max(scaledHitSizeX, 160 * vacuumScaleX)
         finalMarkerHeight = Math.max(scaledHitSizeY, vacuumCardHeight * vacuumScaleY)
         setMarkerAttr(syncMarkerElement, 'data-status', vacuumPresentation.status)
         setMarkerAttr(
@@ -835,7 +1082,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
           (syncMarkerItem.label || '扫地机器人') +
             ' · ' +
             vacuumPresentation.status +
-            ' · ' +
+            ' · 电量 ' +
             vacuumPresentation.battery,
         )
         markerPresentationState.on = vacuumPresentation.active
@@ -963,6 +1210,17 @@ export function createSyncMarkers(host: StageHandlersHost) {
               securityLabelElement.append(securityMarkerIconElement)
             setMarkerStyle(securityLabelElement as HTMLElement, '--i3d-marker-icon-size', iconSize + 'px')
           }
+          // 安防标签自行维护可读摘要，末尾通用 aria/title 写入会跳过这类标记。
+          const securityAriaText = [
+            securityLabelElement.children[0]?.textContent,
+            securityLabelElement.children[1]?.hidden ? '' : securityLabelElement.children[1]?.textContent,
+          ]
+            .filter(Boolean)
+            .join('，')
+          if (securityAriaText) {
+            setMarkerAttr(syncMarkerElement, 'aria-label', securityAriaText)
+            setMarkerAttr(syncMarkerElement, 'title', securityAriaText)
+          }
           let securityBaseWidth = 180,
             securityBaseHeight = 58
           if (isPresenceChoice) {
@@ -1015,17 +1273,17 @@ export function createSyncMarkers(host: StageHandlersHost) {
       setMarkerStyle(syncMarkerElement, '--i3d-marker-size-y', scaledSizeY + 'px')
       setMarkerStyle(syncMarkerElement, '--i3d-marker-icon-size', scaledIconSizeX + 'px')
       setMarkerStyle(syncMarkerElement, '--i3d-marker-icon-size-y', scaledIconSizeY + 'px')
-      syncMarkerItem.deviceKind !== 'smallcar' &&
-        setMarkerAttr(
-          syncMarkerElement,
-          'aria-label',
-          syncMarkerItem.overviewQuip
-            ? vacuumQuip(syncMarkerItem, host.deviceStates, performance.now())
-            : syncMarkerItem.label || markerPresentationState.name || '灯光',
-        )
-      !isVacuumDevice &&
-        syncMarkerItem.deviceKind !== 'smallcar' &&
-        setMarkerAttr(syncMarkerElement, 'title', syncMarkerItem.label || markerPresentationState.name)
+      const ownsOwnMarkerAria =
+          syncMarkerItem.deviceKind === 'temperature-humidity' ||
+          syncMarkerItem.deviceKind === 'smallcar' ||
+          syncMarkerItem.securityAlarm === true ||
+          ['lock', 'camera', 'presence'].includes(syncMarkerItem.deviceKind) ||
+          syncMarkerItem.passiveSensor === true,
+        genericMarkerAriaText = syncMarkerItem.overviewQuip
+          ? vacuumQuip(syncMarkerItem, host.deviceStates, performance.now())
+          : syncMarkerItem.label || markerPresentationState.name || '灯光'
+      !ownsOwnMarkerAria && setMarkerAttr(syncMarkerElement, 'aria-label', genericMarkerAriaText)
+      !isVacuumDevice && !ownsOwnMarkerAria && setMarkerAttr(syncMarkerElement, 'title', genericMarkerAriaText)
       const playing =
         syncMarkerItem.deviceKind === 'speaker'
           ? markerPresentationState.available && markerPresentationState.playing
@@ -1044,7 +1302,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
       // 「显示本类全部标签」追加的条目：只当"可点击的预览引用"，不参与拖动。
       setMarkerAttr(syncMarkerElement, 'data-preview-reference', String(syncMarkerItem.previewReference === true))
       syncMarkerElement.tagName !== 'BUTTON' &&
-        !['temperature-humidity', 'smallcar'].includes(syncMarkerItem.deviceKind) &&
+        !ownsOwnMarkerAria &&
         (syncMarkerItem.previewSelection
           ? (setMarkerAttr(syncMarkerElement, 'role', 'button'), setMarkerAttr(syncMarkerElement, 'tabindex', '0'))
           : (setMarkerAttr(syncMarkerElement, 'role', null), setMarkerAttr(syncMarkerElement, 'tabindex', null)))

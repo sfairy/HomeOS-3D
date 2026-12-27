@@ -5,7 +5,8 @@
     ref="shellRef"
     role="dialog"
     :aria-modal="trapActive ? 'true' : undefined"
-    :aria-label="ariaLabel || undefined"
+    :aria-label="ariaLabelledby ? undefined : ariaLabel || undefined"
+    :aria-labelledby="ariaLabelledby || undefined"
     :class="innerClasses"
     :style="innerStyle"
     @click.stop
@@ -32,7 +33,8 @@
       ref="shellRef"
       role="dialog"
       :aria-modal="trapActive ? 'true' : undefined"
-      :aria-label="ariaLabel || undefined"
+      :aria-label="ariaLabelledby ? undefined : ariaLabel || undefined"
+      :aria-labelledby="ariaLabelledby || undefined"
       :class="wrapperClasses"
       v-bind="passthroughAttrs"
       :style="wrapperStyle"
@@ -110,6 +112,8 @@ const props = defineProps({
   innerStyle: { type: Object, default: () => ({}) },
   /** 可访问性：弹窗语义标签（读屏播报） */
   ariaLabel: { type: String, default: '' },
+  /** 可访问性：标题元素 id；提供时优先于 ariaLabel 作为弹窗可访问名称 */
+  ariaLabelledby: { type: String, default: '' },
   /** 可访问性：启用焦点陷阱与 Escape 关闭（默认开启） */
   trapFocus: { type: Boolean, default: true },
   /** 是否以「模态」方式呈现。不传时跟随 `centered`：居中渲染是列表/详情页里的真弹窗（背景该被隔离），锚定在设备磁贴旁的是**弹层（popover）**——它从磁贴长出来，背景仍是用户正在操作的内容，声明 `aria-modal` 会让读屏谎称「背景不可用」。 */
@@ -191,13 +195,29 @@ useEscLayer(
   () => emit('close'),
 )
 
+/** 判断元素是否真正可聚焦：过滤隐藏节点与 inert / aria-hidden 祖先。 */
+function isFocusableVisible(el) {
+  if (!(el instanceof HTMLElement)) return false
+  if (el.hidden || el.closest('[inert]') || el.closest('[aria-hidden="true"]')) return false
+  const style = window.getComputedStyle(el)
+  if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') return false
+  // position:fixed 元素的 offsetParent 为 null，需用几何框兜底。
+  if (el.offsetParent === null) {
+    const hasBox = typeof el.getClientRects === 'function' && el.getClientRects().length > 0
+    if (!hasBox) return false
+  }
+  return true
+}
+
+function getFocusables(root) {
+  return Array.from(root.querySelectorAll(FOCUSABLE_SELECTOR)).filter(isFocusableVisible)
+}
+
 function handleShellKeydown(e) {
   if (e.key !== 'Tab' || !props.trapFocus) return
   const root = shellRef.value
   if (!root) return
-  const focusables = Array.from(root.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
-    (el) => el.offsetParent !== null || el === document.activeElement,
-  )
+  const focusables = getFocusables(root)
   if (focusables.length === 0) {
     e.preventDefault()
     return
@@ -213,6 +233,8 @@ function handleShellKeydown(e) {
   }
 }
 
+let initialFocusFrame = 0
+
 onMounted(() => {
   // 返回键/侧滑关闭弹层而不是离开页面（见 usePopupHistoryGuard 的注释）。
   releasePopupHistory = installPopupHistoryGuard(() => emit('close'))
@@ -223,14 +245,15 @@ onMounted(() => {
   root.setAttribute('tabindex', '-1')
   root.addEventListener('keydown', handleShellKeydown)
   // 延迟聚焦，避免打断上层渲染动画/自动聚焦逻辑。
-  requestAnimationFrame(() => {
-    if (!root.isConnected || root.contains(document.activeElement)) return
+  initialFocusFrame = requestAnimationFrame(() => {
+    initialFocusFrame = 0
+    if (!root.isConnected || root.closest('[inert]') || root.contains(document.activeElement)) return
     const preferred = root.querySelector(PREFERRED_FOCUS_SELECTOR)
-    if (preferred instanceof HTMLElement && preferred.offsetParent !== null) {
+    if (preferred instanceof HTMLElement && isFocusableVisible(preferred)) {
       preferred.focus({ preventScroll: true })
       return
     }
-    const firstFocusable = Array.from(root.querySelectorAll(FOCUSABLE_SELECTOR)).find((el) => el.offsetParent !== null)
+    const firstFocusable = getFocusables(root)[0]
     if (firstFocusable) {
       firstFocusable.focus({ preventScroll: true })
       return
@@ -240,6 +263,10 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  if (initialFocusFrame) {
+    cancelAnimationFrame(initialFocusFrame)
+    initialFocusFrame = 0
+  }
   releasePopupHistory?.()
   releasePopupHistory = null
   const root = shellRef.value

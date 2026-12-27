@@ -6,8 +6,14 @@ import {
   createHoverLineChart,
   normalizeCssColor,
 } from './contracts'
-import { formatLineChartValue, lineChartGeometry } from '../controls/line-chart-runtime'
-import { resolvedThresholds, smoothChartPath, thresholdColor } from '../controls/weather-chart-runtime'
+import {
+  chartCurrentColor,
+  chartStateUnit,
+  formatLineChartValue,
+  lineChartGeometry,
+  parseChartNumeric,
+} from '../controls/line-chart-runtime'
+import { resolvedThresholds, smoothChartPath } from '../controls/weather-chart-runtime'
 import type { ComponentControllerHooks } from './contracts'
 
 export function register(registerComponent: (type: any, def: any) => void) {
@@ -17,7 +23,9 @@ export function register(registerComponent: (type: any, def: any) => void) {
         lineChartEntityId = lineChartComponent.bindings?.entity?.entityId || '',
         lineChartEntityState = lineChartRenderEnvironment.states.get(lineChartEntityId),
         lineChartUnit = String(lineChartEntityState?.attributes?.unit_of_measurement || ''),
-        lineChartStateValue = Number.parseFloat(lineChartEntityState?.state)
+        lineChartStateValue = parseChartNumeric(lineChartEntityState?.state),
+        lineChartHistoryFetched =
+          lineChartRenderEnvironment.history instanceof Map && lineChartRenderEnvironment.history.has(lineChartEntityId)
       let latestLineChartState = lineChartEntityState
       const historySeries = buildHistorySeries(
         lineChartRenderEnvironment,
@@ -53,18 +61,24 @@ export function register(registerComponent: (type: any, def: any) => void) {
       const stateValueElement = document.createElement('strong')
       stateValueElement.textContent = formatLineChartValue(lineChartStateValue, lineChartProperties.statePrecision)
       const stateUnitElement = document.createElement('small')
-      stateUnitElement.textContent = lineChartUnit
+      stateUnitElement.textContent = chartStateUnit(lineChartStateValue, lineChartUnit)
+      stateUnitElement.hidden = !stateUnitElement.textContent
       lineChartValueElement.append(stateValueElement, stateUnitElement)
       lineChartComponentElement.append(lineChartValueElement)
+      const applyLineChartStateValue = (stateValue: number, stateUnit: string) => {
+        stateValueElement.textContent = formatLineChartValue(stateValue, lineChartProperties.statePrecision)
+        const visibleUnit = chartStateUnit(stateValue, stateUnit)
+        stateUnitElement.textContent = visibleUnit
+        stateUnitElement.hidden = !visibleUnit
+        lineChartComponentElement.style.setProperty(
+          '--hb-chart-current-color',
+          chartCurrentColor(resolvedThresholdList, stateValue),
+        )
+      }
       lineChartComponentElement.syncLineChartState = (syncedEntityState) => {
         latestLineChartState = syncedEntityState
-        const syncedStateValue = Number.parseFloat(syncedEntityState?.state)
-        ;(stateValueElement.textContent = formatLineChartValue(syncedStateValue, lineChartProperties.statePrecision)),
-          (stateUnitElement.textContent = String(syncedEntityState?.attributes?.unit_of_measurement || '')),
-          lineChartComponentElement.style.setProperty(
-            '--hb-chart-current-color',
-            Number.isFinite(syncedStateValue) ? thresholdColor(resolvedThresholdList, syncedStateValue) : '#68cc3e',
-          )
+        const syncedStateValue = parseChartNumeric(syncedEntityState?.state)
+        applyLineChartStateValue(syncedStateValue, String(syncedEntityState?.attributes?.unit_of_measurement || ''))
       }
       const lineChartSvgElement = appendSvgElement(lineChartComponentElement, 'svg', {
         viewBox: '0 0 100 70',
@@ -85,7 +99,7 @@ export function register(registerComponent: (type: any, def: any) => void) {
             : [
                 {
                   value: minimumValue,
-                  color: '#68cc3e',
+                  color: 'var(--wk-success, #5fd69a)',
                 },
               ],
           sortedThresholds = [...thresholdEntries].sort(
@@ -166,7 +180,12 @@ export function register(registerComponent: (type: any, def: any) => void) {
             hoverUpdater = null
           }) as () => void)
         }
-      } else lineChartComponentElement.classList.add('history-loading')
+      } else {
+        lineChartComponentElement.classList.add(lineChartHistoryFetched ? 'history-empty' : 'history-loading')
+        if (lineChartHistoryFetched) {
+          lineChartComponentElement.setAttribute('aria-label', '暂无历史数据')
+        }
+      }
       const cleanupHover = () => {
         hoverCleanup?.()
         hoverCleanup = null
@@ -176,7 +195,7 @@ export function register(registerComponent: (type: any, def: any) => void) {
       // 历史数据刷新时原地更新 path / 渐变 / 悬停几何，避免整块重建 SVG 与事件监听。
       lineChartComponentElement.syncLineChartHistory = () => {
         if (!fillPathElement || !strokePathElement || !gradientElement) return false
-        const nextStateValue = Number.parseFloat(latestLineChartState?.state),
+        const nextStateValue = parseChartNumeric(latestLineChartState?.state),
           nextSeries = buildHistorySeries(
             lineChartRenderEnvironment,
             lineChartEntityId,
@@ -196,22 +215,15 @@ export function register(registerComponent: (type: any, def: any) => void) {
         strokePathElement.setAttribute('d', nextPathDefinition)
         updateGradient(nextGeometry.minimum, nextGeometry.maximum, nextGeometry.span)
         const nextUnit = String(latestLineChartState?.attributes?.unit_of_measurement || '')
-        if (nextUnit !== currentUnit) {
-          currentUnit = nextUnit
-          stateUnitElement.textContent = nextUnit
-        }
-        stateValueElement.textContent = formatLineChartValue(nextStateValue, lineChartProperties.statePrecision)
-        lineChartComponentElement.style.setProperty(
-          '--hb-chart-current-color',
-          Number.isFinite(nextStateValue) ? thresholdColor(nextThresholds, nextStateValue) : '#68cc3e',
-        )
+        currentUnit = nextUnit
+        applyLineChartStateValue(nextStateValue, nextUnit)
         hoverUpdater?.(nextGeometry, currentUnit, { start: 0, end: 1 })
         return true
       }
       return (
         lineChartComponentElement.style.setProperty(
           '--hb-chart-current-color',
-          Number.isFinite(lineChartStateValue) ? thresholdColor(resolvedThresholdList, lineChartStateValue) : '#68cc3e',
+          chartCurrentColor(resolvedThresholdList, lineChartStateValue),
         ),
         lineChartComponentElement
       )

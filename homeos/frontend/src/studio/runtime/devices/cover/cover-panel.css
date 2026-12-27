@@ -41,56 +41,73 @@
     font-size: 12px;
     line-height: 16px;
   }
+  /* 控件按内容自然排布：标题行（名称 + 数值）→ 滑杆 → 端点说明 → 动作按钮。 */
   .i3d-cover-controls-slot {
     position: relative;
     flex: none;
-    height: 120px;
-    margin-top: 12px;
+    height: auto;
+    margin-top: 10px;
   }
   .i3d-cover-panel .hb-cover-details-controls {
     display: grid;
+    width: 100%;
     min-height: 0;
-    grid-template-rows: minmax(0, 1fr) auto;
-    gap: 16px;
-    padding: 4px 0 0;
+    grid-template-rows: auto;
+    grid-auto-rows: auto;
+    gap: 14px;
+    padding: 0;
   }
   .i3d-cover-panel .hb-cover-details-position {
     position: relative;
     display: grid;
-    grid-template-columns: 60px minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    gap: 7px 18px;
-    padding: 7px 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    gap: 14px;
+    padding: 0;
   }
   .i3d-cover-panel .hb-cover-details-position-heading {
-    display: grid;
+    display: flex;
     grid-column: 1;
-    grid-row: 1 / span 2;
-    align-content: center;
-    justify-items: start;
-    gap: 6px;
+    grid-row: 1;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
     white-space: nowrap;
     text-align: left;
   }
+  .i3d-cover-panel .hb-cover-details-position-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--i3d-value-muted, var(--wk-muted, #8794a1));
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    line-height: 1.4;
+  }
   .i3d-cover-panel .hb-cover-details-position output {
-    width: 100%;
+    flex: none;
+    width: auto;
     color: var(--wk-accent-text, #ffc071);
     font-size: 24px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    text-align: center;
+    line-height: 1;
+    text-align: right;
   }
   .i3d-cover-panel .hb-cover-details-position input {
-    grid-column: 2;
-    grid-row: 1;
+    grid-column: 1;
+    grid-row: 2;
     /* 端点内缩由 `range-control.css` 的 `margin-inline` 提供，所以宽度要扣掉左右内缩：写 `width: 100%` 会连同 margin 一起把轨道撑出面板右缘（同色相滑轨的处理）。 */
     width: calc(100% - var(--hb-rail-inset) * 2);
-    align-self: end;
+    align-self: center;
   }
   .i3d-cover-panel .hb-cover-details-position-legend {
     display: flex;
-    grid-column: 2;
-    grid-row: 2;
+    grid-column: 1;
+    grid-row: 3;
     /* 与轨道同一内缩：端点文字正好落在拇指圆心所在的轨道端点上（同款）。 */
     margin-inline: var(--hb-rail-inset);
     justify-content: space-between;
@@ -98,11 +115,12 @@
   .i3d-cover-panel .hb-cover-details-position-legend small {
     color: var(--i3d-value-muted, var(--wk-muted, #8794a1));
     font-size: 12px;
+    line-height: 1.4;
   }
   .i3d-cover-panel .hb-cover-details-actions {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
+    gap: 10px;
   }
   .i3d-cover-panel.is-door-opener .hb-cover-details-actions {
     grid-template-columns: none;
@@ -111,15 +129,17 @@
   }
   .i3d-cover-panel .hb-cover-details-actions button {
     display: flex;
-    min-height: 66px;
+    min-height: 48px;
     align-items: center;
     justify-content: center;
-    gap: 13px;
+    gap: 8px;
+    padding: 0 8px;
     border: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
-    border-radius: 16px;
+    border-radius: 14px;
     color: var(--wk-ink-body, #d9e0e5);
     background: linear-gradient(145deg, #36424ac2, #192026b8);
     box-shadow: inset 0 1px var(--wk-line-soft, rgba(255, 255, 255, 0.07));
+    cursor: pointer;
     transition:
       border-color 0.18s ease,
       background 0.18s ease,
@@ -133,16 +153,18 @@
     background: linear-gradient(145deg, #64899973, #202e36c7);
   }
   .i3d-cover-panel .hb-cover-details-actions button:active {
-    transform: scale(0.96);
+    transform: scale(0.97);
   }
-  .i3d-cover-panel .hb-cover-details-actions button.is-pending {
+  .i3d-cover-panel .hb-cover-details-actions button.is-pending,
+  .i3d-cover-panel .hb-cover-details-actions button[aria-busy="true"] {
     border-color: var(--wk-accent-line, rgba(255, 157, 46, 0.32));
+    color: var(--wk-ink, #f5f7f9);
     box-shadow: inset 0 0 0 1px var(--wk-bg-glow, rgba(66, 93, 118, 0.16));
   }
   .i3d-cover-panel .hb-cover-details-actions i {
     color: var(--wk-info-text, #8ce8eb);
     font:
-      500 29px / 1 Helvetica Neue,
+      500 22px / 1 Helvetica Neue,
       PingFang SC,
       sans-serif;
     font-style: normal;
@@ -150,17 +172,7 @@
   .i3d-cover-panel .hb-cover-details-actions strong {
     font-size: 15px;
     font-weight: 620;
-  }
-  .i3d-cover-panel .hb-cover-details-controls {
-    position: absolute;
-    top: 0;
-    left: 50%;
-    width: 374px;
-    transform: translate(-50%) scale(0.85);
-    transform-origin: 50% 0;
-  }
-  .i3d-cover-panel .hb-cover-details-actions button {
-    cursor: pointer;
+    letter-spacing: 0.02em;
   }
   .i3d-cover-panel .hb-cover-details-actions button:disabled {
     opacity: 0.45;
@@ -202,46 +214,70 @@
       transition: none !important;
     }
   }
-  .i3d-cover-blade-hint {
-    flex: none;
-    margin: 4px 0 0;
-    color: var(--wk-ink-body, #d9e0e5);
-    font-size: 12px;
-  }
-  .i3d-cover-panel.is-dream .i3d-cover-controls-slot {
-    margin-top: 4px;
-  }
+  /* 叶片角度分区（梦幻帘 / 原生 tilt）：排在整体动作按钮之后，与上方开合控制分组。 */
   .i3d-cover-native-tilt {
     flex: none;
     display: grid;
-    gap: 10px;
-    margin-top: 12px;
+    gap: 12px;
+    margin-top: 2px;
+    padding-top: 14px;
+    border-top: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
   }
   .i3d-cover-native-tilt[hidden],
   .i3d-cover-native-tilt [hidden] {
-    display: none;
+    display: none !important;
   }
-  .i3d-cover-native-tilt h4 {
-    margin: 0;
-    color: inherit;
-    font-size: 12px;
-    font-weight: 500;
+  .i3d-cover-panel .i3d-cover-native-tilt .hb-cover-details-position {
+    gap: 12px;
+  }
+  .i3d-cover-panel .i3d-cover-native-tilt .hb-cover-details-position output {
+    font-size: 20px;
+  }
+  .i3d-cover-native-tilt.is-unsupported .hb-cover-details-position {
+    opacity: 0.9;
   }
   .i3d-cover-native-tilt .hb-cover-details-actions {
-    grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
-    gap: 8px;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 10px;
   }
-  .i3d-cover-native-tilt .hb-cover-details-actions button {
-    height: 42px;
-    min-height: 42px;
-    min-width: 0;
-    padding: 0 4px;
-    border-radius: 10px;
+  .i3d-cover-native-tilt .hb-cover-details-actions strong {
+    font-size: 14px;
+  }
+  /* 叶片角度三刻度：一侧闭合 / 90° 打开 / 反向闭合，中刻度严格居中于 50% 处。 */
+  .i3d-cover-panel .i3d-cover-native-tilt .hb-cover-details-position-legend {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
+  }
+  .i3d-cover-native-tilt .hb-cover-details-position-legend small {
+    font-size: 11px;
+  }
+  .i3d-cover-native-tilt .hb-cover-details-position-legend small:first-child {
+    text-align: left;
+  }
+  .i3d-cover-native-tilt .hb-cover-details-position-legend small.is-center {
+    color: var(--wk-muted, #8794a1);
+    text-align: center;
+    white-space: nowrap;
+  }
+  .i3d-cover-native-tilt .hb-cover-details-position-legend small:last-child {
+    text-align: right;
+  }
+  .i3d-cover-tilt-note {
+    margin: -2px 0 0;
+    color: var(--wk-muted, #8794a1);
+    font-size: 11px;
+    line-height: 15px;
+  }
+  .i3d-cover-tilt-note[hidden] {
+    display: none !important;
   }
   .interaction3d-stage
     .i3d-light-panel.is-cover-panel:not(.is-cover-group-panel):has(.i3d-cover-native-tilt:not([hidden])) {
     min-height: 0;
-    max-height: var(--i3d-control-max-height, calc((100% - 24px) / var(--i3d-control-scale, 2)));
   }
   .interaction3d-stage .i3d-light-panel.is-cover-panel:has(.i3d-cover-native-tilt:not([hidden])) > .i3d-cover-panel {
     height: auto;
@@ -253,8 +289,8 @@
   }
   .interaction3d-stage .i3d-light-panel.is-cover-group-panel {
     height: auto;
-    min-height: 232px;
-    overflow: hidden;
+    min-height: 0;
+    overflow: visible;
   }
   .i3d-cover-group-panel {
     display: grid;
@@ -276,13 +312,6 @@
     bottom: 0;
     border-left: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
   }
-  .i3d-cover-group-panel .hb-cover-details-controls {
-    width: calc(100% / 0.85);
-  }
-  .i3d-cover-group-panel .hb-cover-details-position {
-    grid-template-columns: 40px minmax(0, 1fr);
-    column-gap: 8px;
-  }
   .i3d-cover-group-panel .hb-cover-details-actions {
     gap: 6px;
   }
@@ -303,9 +332,17 @@
   .i3d-cover-group-panel.is-dream-pair .hb-cover-details-position-legend small {
     font-size: 12px;
   }
+  .i3d-cover-group-panel:not(.is-vertical) .i3d-cover-native-tilt .hb-cover-details-position-legend {
+    gap: 2px;
+    margin-inline: 0;
+  }
+  .i3d-cover-group-panel:not(.is-vertical) .i3d-cover-native-tilt .hb-cover-details-position-legend small {
+    font-size: 10px;
+  }
   /* 并排时每列只有约 150px，整尺寸角标（112px）会把标题挤成「左..」：缩小角标并让出标题宽度。 */
   .interaction3d-stage .i3d-cover-group-panel:not(.is-vertical) .i3d-cover-heading {
-    padding-right: 70px;
+    --i3d-popup-visual-clearance: 70px;
+    overflow: visible;
   }
   .interaction3d-stage .i3d-cover-group-panel:not(.is-vertical) .i3d-cover-heading h3 {
     font-size: 18px;
@@ -317,12 +354,46 @@
   .interaction3d-stage .i3d-cover-group-panel:not(.is-vertical) .i3d-device-drawing--cover {
     transform: translate(-50%, -50%) scale(0.5);
   }
-  .interaction3d-stage .i3d-cover-group-panel:not(.is-vertical) .i3d-cover-heading {
-    overflow: visible;
+  /* 并排紧凑控件：每列约 150px，收紧标题行字号与间距，动作按钮改为纵向图标 + 文字并保留 44px 触控高度。 */
+  .i3d-cover-group-panel:not(.is-vertical) .hb-cover-details-controls {
+    gap: 10px;
+  }
+  .i3d-cover-group-panel:not(.is-vertical) .hb-cover-details-position {
+    row-gap: 14px;
+  }
+  .i3d-cover-group-panel:not(.is-vertical) .hb-cover-details-position-heading {
+    gap: 6px;
+  }
+  .i3d-cover-group-panel:not(.is-vertical) .hb-cover-details-position-name {
+    font-size: 11px;
+  }
+  .i3d-cover-group-panel:not(.is-vertical) .hb-cover-details-position output {
+    font-size: 20px;
+    line-height: 1;
+  }
+  .i3d-cover-group-panel:not(.is-vertical) .hb-cover-details-actions {
+    gap: 6px;
+  }
+  .i3d-cover-group-panel:not(.is-vertical) .hb-cover-details-actions button {
+    flex-direction: column;
+    gap: 2px;
+    min-height: 52px;
+    padding: 6px 2px;
+    border-radius: 10px;
+    line-height: 1.1;
+  }
+  .i3d-cover-group-panel:not(.is-vertical) .hb-cover-details-actions i {
+    font-size: 20px;
+    line-height: 1;
+  }
+  .i3d-cover-group-panel:not(.is-vertical) .hb-cover-details-actions strong {
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
   }
   .interaction3d-stage .i3d-light-panel.is-cover-group-vertical {
     height: auto;
-    min-height: 232px;
+    min-height: 0;
   }
   .i3d-cover-group-panel.is-vertical {
     grid-template-columns: minmax(0, 1fr);
@@ -336,23 +407,9 @@
   .i3d-cover-group-panel.is-vertical > .i3d-cover-panel + .i3d-cover-panel:before {
     display: none;
   }
-  .i3d-cover-group-panel.is-vertical .hb-cover-details-controls {
-    width: 374px;
-  }
-  .i3d-cover-group-panel.is-vertical .hb-cover-details-position {
-    grid-template-columns: 60px minmax(0, 1fr);
-    column-gap: 18px;
-  }
-  .i3d-cover-group-panel.is-vertical .hb-cover-details-actions {
-    gap: 14px;
-  }
-  .i3d-cover-group-panel.is-vertical .hb-cover-details-actions button {
-    border-radius: 16px;
-  }
   .interaction3d-stage .i3d-light-panel.is-cover-panel.is-airer-panel {
     min-height: 0;
-    max-height: var(--i3d-control-max-height, calc((100% - 24px) / var(--i3d-control-scale, 2)));
-    overflow-y: auto;
+    overflow: visible;
   }
   .is-airer-panel .i3d-cover-panel {
     height: auto;
@@ -361,14 +418,11 @@
   .is-airer-panel .i3d-airer-extras .i3d-extra-grid {
     width: 100%;
     margin-right: 0;
-    max-height: min(
-      176px,
-      max(64px, calc((100vh - var(--i3d-control-top, 24px) - 12px) / var(--i3d-control-scale, 2) - 224px))
-    );
+    max-height: none;
+    overflow: visible;
   }
   .interaction3d-stage .i3d-light-panel.is-cover-panel.is-window-opener-panel {
     min-height: 0;
-    max-height: var(--i3d-control-max-height, calc((100% - 24px) / var(--i3d-control-scale, 2)));
   }
   .is-window-opener-panel > .i3d-cover-panel {
     height: auto;
@@ -378,7 +432,7 @@
   .i3d-cover-panel output.is-remembered {
     white-space: pre-line;
     font-size: 14px;
-    line-height: 1.2;
+    line-height: 1.25;
   }
 
   /* 3D 窗帘位置滑条的组件级几何：拇指 37px、轨道 12px，比 2D 详情的 43px 拇指略小。配色走令牌（`--hos-color-cover-*`）。 */

@@ -27,7 +27,7 @@ export const buildWaterDispenser: MdBuilder = (g) => `
   ${mdRect(30, 23, 34, 10, 4, g.screen)}
   ${mdText(47, 28.2, '45°', 6.4)}
   ${mdCircle(78, 27, 1.8, '#8fe6f7', 'class="md-blink"')}
-  ${mdCircle(84, 27, 1.8, '#8fe6f7', 'class="md-blink" style="animation-delay:-0.5s"')}
+  ${mdCircle(84, 27, 1.8, '#8fe6f7', 'class="md-blink md-delay-05"')}
   ${mdRect(34, 42, 52, 36, 7, g.screen, 'stroke="' + g.metal + '" stroke-width="1.2"')}
   ${mdRect(40, 46, 40, 14, 4, g.glass, 'opacity="0.35"')}
   ${mdRect(52, 46, 16, 5, 2.4, g.metal)}
@@ -62,7 +62,7 @@ export const buildRiceCooker: MdBuilder = (g) => `
   ${mdCircle(70, 79, 2.2, g.metal)}
   ${mdPath('M34 88 Q60 96 86 88 L86 92 Q60 104 34 92 Z', '#000000', 'opacity="0.12"')}
   ${mdStroke('M53 12 C50 8 56 6 53 2', '#ffffff', 2.2, 'class="md-steam"')}
-  ${mdStroke('M66 12 C63 8 69 6 66 2', '#ffffff', 2, 'class="md-steam" style="animation-delay:-1.1s"')}
+  ${mdStroke('M66 12 C63 8 69 6 66 2', '#ffffff', 2, 'class="md-steam md-delay-11"')}
 `
 
 /** 电压力锅：不锈钢煲体 + 锁盖滑槽双耳 + 顶部限压阀喷汽。 */
@@ -85,7 +85,7 @@ export const buildPressureCooker: MdBuilder = (g) => `
   ${mdCircle(78, 81, 2.2, '#8fe6f7', 'class="md-blink"')}
   ${mdCircle(70, 81, 2.2, g.metal)}
   ${mdStroke('M60 4 C56 0 62 -2 58 -6', '#ffffff', 2.4, 'class="md-steam"')}
-  ${mdStroke('M66 4 C63 1 68 -1 65 -4', '#ffffff', 1.8, 'class="md-steam" style="animation-delay:-1.2s"')}
+  ${mdStroke('M66 4 C63 1 68 -1 65 -4', '#ffffff', 1.8, 'class="md-steam md-delay-12"')}
 `
 
 /** 蒸烤箱：嵌入式黑玻机身 + 顶部数显/旋钮 + 内腔烤架与蒸汽。 */
@@ -108,8 +108,8 @@ export const buildSteamOven: MdBuilder = (g) => `
   ${mdCircle(78, 70, 4.6, '#e9dcc2', 'opacity="0.85"')}
   ${mdPath('M30 88 H90 V90 H30 Z', g.copper, 'opacity="0.7"')}
   ${mdStroke('M44 86 C41 80 47 78 44 72', '#ffffff', 2, 'class="md-steam"')}
-  ${mdStroke('M60 86 C57 80 63 78 60 72', '#ffffff', 2, 'class="md-steam" style="animation-delay:-0.7s"')}
-  ${mdStroke('M76 86 C73 80 79 78 76 72', '#ffffff', 2, 'class="md-steam" style="animation-delay:-1.4s"')}
+  ${mdStroke('M60 86 C57 80 63 78 60 72', '#ffffff', 2, 'class="md-steam md-delay-07"')}
+  ${mdStroke('M76 86 C73 80 79 78 76 72', '#ffffff', 2, 'class="md-steam md-delay-14"')}
   ${mdRect(28, 40, 64, 4, 2, g.metal)}
   ${mdRect(34, 38, 52, 2, 1, '#ffffff', 'opacity="0.45"')}
 `
@@ -124,7 +124,7 @@ export const buildMicrowave: MdBuilder = (g) => `
   ${mdEllipse(47, 68, 17, 6, g.metal, 'opacity="0.55"')}
   ${mdEllipse(47, 68, 12, 4, g.glass, 'opacity="0.8"')}
   ${mdStroke('M29 60 Q36 54 43 60', g.water, 2, 'class="md-pulse"')}
-  ${mdStroke('M45 56 Q52 50 59 56', g.water, 2, 'class="md-pulse" style="animation-delay:-0.8s"')}
+  ${mdStroke('M45 56 Q52 50 59 56', g.water, 2, 'class="md-pulse md-delay-08"')}
   ${mdPath('M20 46 L74 46 L58 64 L20 64 Z', '#ffffff', 'opacity="0.12"')}
   ${mdRect(80, 42, 5, 44, 2.2, g.metal)}
   ${mdRect(82, 46, 1.4, 36, 0.7, '#ffffff', 'opacity="0.5"')}
@@ -217,10 +217,10 @@ export const buildDryer: MdBuilder = (g) => `
     ${mdEllipse(59, 69, 5.4, 3.4, '#f1dcc2', 'opacity="0.7"')}
   </g>
   ${mdStroke('M44 58 Q51 51 58 58', '#ffb066', 2.2, 'class="md-pulse"')}
-  ${mdStroke('M56 68 Q63 61 70 68', '#ffb066', 2.2, 'class="md-pulse" style="animation-delay:-0.8s"')}
+  ${mdStroke('M56 68 Q63 61 70 68', '#ffb066', 2.2, 'class="md-pulse md-delay-08"')}
   ${mdPath('M40 48 A23 23 0 0 1 76 46 A30 30 0 0 0 40 48 Z', '#ffe6c2', 'opacity="0.28"')}
   ${mdStroke('M50 98 C47 94 53 92 50 88', '#ffffff', 2, 'class="md-steam"')}
-  ${mdStroke('M68 98 C65 94 71 92 68 88', '#ffffff', 2, 'class="md-steam" style="animation-delay:-1s"')}
+  ${mdStroke('M68 98 C65 94 71 92 68 88', '#ffffff', 2, 'class="md-steam md-delay-10"')}
 `
 
 /** 空气炸锅：黑色哑光立式机身 + 上部触控屏 + 前部抽拉炸篮。 */
@@ -295,7 +295,7 @@ export const buildWaterPurifier: MdBuilder = (g) => `
   ${mdSlats(48, 83, 24, 6, 6, g.metal, 1.4)}
   ${mdRect(42, 92, 36, 3, 1.5, g.dark)}
   ${mdStroke('M34 70 Q30 76 34 82', '#8fe6f7', 1.8, 'class="md-pulse"')}
-  ${mdStroke('M86 70 Q90 76 86 82', '#8fe6f7', 1.8, 'class="md-pulse" style="animation-delay:-0.7s"')}
+  ${mdStroke('M86 70 Q90 76 86 82', '#8fe6f7', 1.8, 'class="md-pulse md-delay-07"')}
 `
 
 /** 咖啡机：顶部豆仓 + 正面冲煮头/手柄 + 滴落咖啡的玻璃杯 + 蒸汽棒。 */
@@ -318,7 +318,7 @@ export const buildCoffeeMachine: MdBuilder = (g) => `
   ${mdCircle(44, 60, 2.2, g.metal)}
   ${mdCircle(51, 60, 2.2, g.metal)}
   ${mdStroke('M57 60 V72', '#b9793f', 2.6, 'class="md-stream" stroke-dasharray="4 5"')}
-  ${mdStroke('M71 60 V72', '#b9793f', 2.6, 'class="md-stream" stroke-dasharray="4 5" style="animation-delay:-0.4s"')}
+  ${mdStroke('M71 60 V72', '#b9793f', 2.6, 'class="md-stream md-delay-04" stroke-dasharray="4 5"')}
   ${mdPath('M50 78 H68 V91 Q59 96 50 91 Z', g.glass, 'stroke="' + g.metal + '" stroke-width="1.3"')}
   ${mdPath('M52 82 H66 V90 Q59 94 52 90 Z', '#8a5a30', 'opacity="0.9"')}
   ${mdPath('M68 81 Q76 81 75 86 Q74 90 68 89', 'none', 'stroke="' + g.metal + '" stroke-width="2.4"')}
@@ -351,7 +351,7 @@ export const buildElectricKettle: MdBuilder = (g) => `
   ${mdPath('M82 40 Q100 44 94 62 Q90 74 82 78', 'none', 'stroke="' + g.metal + '" stroke-width="2" opacity="0.6"')}
   ${mdCircle(56, 92, 1.8, '#8fe6f7', 'class="md-blink"')}
   ${mdStroke('M22 34 C18 28 24 26 20 20', '#ffffff', 2.4, 'class="md-steam"')}
-  ${mdStroke('M28 30 C25 25 30 23 27 18', '#ffffff', 2, 'class="md-steam" style="animation-delay:-1.2s"')}
+  ${mdStroke('M28 30 C25 25 30 23 27 18', '#ffffff', 2, 'class="md-steam md-delay-12"')}
 `
 
 /** 养生壶：透明玻璃壶身 + 琥珀色茶汤与食材 + 右侧把手 + 带触控环的加热底座。 */
@@ -379,7 +379,7 @@ export const buildHealthKettle: MdBuilder = (g) => `
   ${mdPath('M84 38 Q102 42 98 62 Q94 76 82 76', 'none', 'stroke="' + g.dark + '" stroke-width="5"')}
   ${mdPath('M84 38 Q102 42 98 62 Q94 76 82 76', 'none', 'stroke="' + g.metal + '" stroke-width="2" opacity="0.6"')}
   ${mdStroke('M54 14 C51 9 57 7 54 2', '#ffffff', 2.2, 'class="md-steam"')}
-  ${mdStroke('M66 14 C63 9 69 7 66 2', '#ffffff', 2, 'class="md-steam" style="animation-delay:-1.1s"')}
+  ${mdStroke('M66 14 C63 9 69 7 66 2', '#ffffff', 2, 'class="md-steam md-delay-11"')}
 `
 
 /** 榨汁机：白色机身底座 + 透明榨汁杯（橙汁/果肉）+ 顶部进料管与提手。 */
@@ -456,8 +456,8 @@ export const buildBreadMaker: MdBuilder = (g) => `
   ${mdRect(20, 98, 8, 4, 2, g.dark)}
   ${mdRect(92, 98, 8, 4, 2, g.dark)}
   ${mdStroke('M44 24 C41 19 47 17 44 12', '#ffffff', 2, 'class="md-steam"')}
-  ${mdStroke('M60 24 C57 19 63 17 60 12', '#ffffff', 2, 'class="md-steam" style="animation-delay:-0.8s"')}
-  ${mdStroke('M74 24 C71 19 77 17 74 12', '#ffffff', 2, 'class="md-steam" style="animation-delay:-1.5s"')}
+  ${mdStroke('M60 24 C57 19 63 17 60 12', '#ffffff', 2, 'class="md-steam md-delay-08"')}
+  ${mdStroke('M74 24 C71 19 77 17 74 12', '#ffffff', 2, 'class="md-steam md-delay-15"')}
 `
 
 /** 加湿器：圆润白色机身 + 半透明水仓气泡 + 顶部雾化口与上升水雾。 */
@@ -468,8 +468,8 @@ export const buildHumidifier: MdBuilder = (g) => `
   ${mdRect(37, 45, 9, 52, 4.5, '#ffffff', 'opacity="0.32"')}
   ${mdRect(40, 66, 40, 29, 10, g.water, 'opacity="0.55"')}
   ${mdCircle(50, 84, 2.2, '#ffffff', 'class="md-bubble" opacity="0.8"')}
-  ${mdCircle(62, 80, 1.8, '#ffffff', 'class="md-bubble" style="animation-delay:-1s" opacity="0.7"')}
-  ${mdCircle(70, 87, 2.4, '#ffffff', 'class="md-bubble" style="animation-delay:-1.8s" opacity="0.7"')}
+  ${mdCircle(62, 80, 1.8, '#ffffff', 'class="md-bubble md-delay-10" opacity="0.7"')}
+  ${mdCircle(70, 87, 2.4, '#ffffff', 'class="md-bubble md-delay-18" opacity="0.7"')}
   ${mdRect(40, 36, 40, 15, 8, g.panel)}
   ${mdCircle(60, 34, 5.4, g.dark)}
   ${mdCircle(60, 34, 3, 'none', 'stroke="#8fe6f7" stroke-width="1.8" class="md-pulse"')}
@@ -478,8 +478,8 @@ export const buildHumidifier: MdBuilder = (g) => `
   ${mdRect(42, 102, 8, 3, 1.5, g.dark)}
   ${mdRect(70, 102, 8, 3, 1.5, g.dark)}
   ${mdStroke('M55 30 C51 23 58 20 54 12', '#cfeff7', 3, 'class="md-mist"')}
-  ${mdStroke('M65 30 C61 23 68 20 64 12', '#cfeff7', 3, 'class="md-mist" style="animation-delay:-0.9s"')}
-  ${mdStroke('M60 28 C57 22 63 19 60 10', '#e6f8fc', 2.4, 'class="md-mist" style="animation-delay:-1.6s"')}
+  ${mdStroke('M65 30 C61 23 68 20 64 12', '#cfeff7', 3, 'class="md-mist md-delay-09"')}
+  ${mdStroke('M60 28 C57 22 63 19 60 10', '#e6f8fc', 2.4, 'class="md-mist md-delay-16"')}
 `
 
 /** 油烟机：T 型不锈钢机身 + 顶部烟管 + 倾斜黑玻面板 + 双油网 + 底部 LED 灯带与拢烟气流。 */
@@ -509,8 +509,8 @@ export const buildRangeHood: MdBuilder = (g) => `
   ${mdRect(46, 81, 28, 2, 1, '#ffd9a0', 'class="md-pulse"')}
   ${mdPath('M40 84 H80 L94 104 H26 Z', '#ffe4b8', 'opacity="0.1" class="md-hood-cone"')}
   ${mdStroke('M32 88 Q44 94 30 102', '#8fe6f7', 2.2, 'class="md-suction" stroke-dasharray="5 6"')}
-  ${mdStroke('M60 88 Q72 95 58 103', '#8fe6f7', 2.2, 'class="md-suction" stroke-dasharray="5 6" style="animation-delay:-0.5s"')}
-  ${mdStroke('M88 88 Q100 94 86 102', '#8fe6f7', 2.2, 'class="md-suction" stroke-dasharray="5 6" style="animation-delay:-1s"')}
+  ${mdStroke('M60 88 Q72 95 58 103', '#8fe6f7', 2.2, 'class="md-suction md-delay-05" stroke-dasharray="5 6"')}
+  ${mdStroke('M88 88 Q100 94 86 102', '#8fe6f7', 2.2, 'class="md-suction md-delay-10" stroke-dasharray="5 6"')}
 `
 
 /** 除湿机：立式机身 + 顶部出风口/把手 + 正面数显 + 下部透明水箱。 */
@@ -533,7 +533,7 @@ export const buildDehumidifier: MdBuilder = (g) => `
   ${mdLine(60, 78, 60, 97, g.metal, 1.2, 'opacity="0.6"')}
   ${mdRect(36, 68, 6, 34, 3, '#ffffff', 'opacity="0.28"')}
   ${mdStroke('M24 40 Q18 46 22 54', '#8fe6f7', 1.8, 'class="md-pulse"')}
-  ${mdStroke('M96 40 Q102 46 98 54', '#8fe6f7', 1.8, 'class="md-pulse" style="animation-delay:-0.7s"')}
+  ${mdStroke('M96 40 Q102 46 98 54', '#8fe6f7', 1.8, 'class="md-pulse md-delay-07"')}
 `
 
 /** 取暖器：立式塔炉 + 正面格栅内的暖色发热管 + 上升热浪。 */
@@ -552,8 +552,8 @@ export const buildHeater: MdBuilder = (g) => `
   ${mdRect(34, 92, 52, 3, 1.5, g.copper, 'opacity="0.65"')}
   ${mdCircle(50, 14, 2.2, '#ffffff', 'class="md-steam" opacity="0.5"')}
   ${mdStroke('M46 16 C42 10 49 7 45 1', '#ffcaa0', 2.4, 'class="md-heat"')}
-  ${mdStroke('M60 16 C56 10 63 7 59 1', '#ffcaa0', 2.4, 'class="md-heat" style="animation-delay:-0.9s"')}
-  ${mdStroke('M74 16 C70 10 77 7 73 1', '#ffcaa0', 2.4, 'class="md-heat" style="animation-delay:-1.6s"')}
+  ${mdStroke('M60 16 C56 10 63 7 59 1', '#ffcaa0', 2.4, 'class="md-heat md-delay-09"')}
+  ${mdStroke('M74 16 C70 10 77 7 73 1', '#ffcaa0', 2.4, 'class="md-heat md-delay-16"')}
 `
 
 /** 电动阀门：黄铜阀体 + 两端法兰 + 顶部执行器 + 正面阀位指示。 */
@@ -598,8 +598,8 @@ export const buildAromaDiffuser: MdBuilder = (g) => `
   ${mdCircle(60, 74, 1.8, '#8fe6f7', 'class="md-blink"')}
   ${mdRect(50, 88, 20, 3, 1.5, g.copper, 'opacity="0.6"')}
   ${mdStroke('M55 44 C51 37 58 34 54 26', '#e7f6fa', 2.8, 'class="md-mist"')}
-  ${mdStroke('M64 44 C60 37 67 34 63 26', '#e7f6fa', 2.6, 'class="md-mist" style="animation-delay:-0.9s"')}
-  ${mdStroke('M60 42 C57 36 63 33 60 24', '#ffffff', 2.2, 'class="md-mist" style="animation-delay:-1.6s"')}
+  ${mdStroke('M64 44 C60 37 67 34 63 26', '#e7f6fa', 2.6, 'class="md-mist md-delay-09"')}
+  ${mdStroke('M60 42 C57 36 63 33 60 24', '#ffffff', 2.2, 'class="md-mist md-delay-16"')}
 `
 
 /** 消毒柜：宽幅不锈钢箱体 + 双玻璃门透出碗架 + UV 蓝光循环。 */
@@ -669,14 +669,14 @@ export const buildFloorWasher: MdBuilder = (g) => `
   ${mdRect(53, 58, 14, 30, 5, g.dark)}
   ${mdRect(55, 60, 10, 24, 3.4, g.water, 'opacity="0.6"')}
   ${mdCircle(60, 68, 1.8, '#ffffff', 'class="md-bubble" opacity="0.8"')}
-  ${mdCircle(58, 76, 1.6, '#ffffff', 'class="md-bubble" style="animation-delay:-1s" opacity="0.7"')}
+  ${mdCircle(58, 76, 1.6, '#ffffff', 'class="md-bubble md-delay-10" opacity="0.7"')}
   ${mdRect(56, 86, 8, 10, 3, g.metal)}
   ${mdPath('M24 92 H96 Q100 92 100 96 V100 Q100 104 96 104 H24 Q20 104 20 100 V96 Q20 92 24 92 Z', g.dark)}
   ${mdRect(28, 96, 64, 3, 1.5, '#8fe6f7', 'class="md-pulse"')}
   ${mdCircle(34, 101, 3, g.metal)}
   ${mdCircle(86, 101, 3, g.metal)}
   ${mdCircle(26, 84, 1.8, '#bfe9ff', 'class="md-bubble" opacity="0.8"')}
-  ${mdCircle(95, 82, 2.2, '#bfe9ff', 'class="md-bubble" style="animation-delay:-1.3s" opacity="0.7"')}
+  ${mdCircle(95, 82, 2.2, '#bfe9ff', 'class="md-bubble md-delay-13" opacity="0.7"')}
   ${mdPath('M44 28 L50 28 L50 34 L44 34 Z', '#ffffff', 'opacity="0.18"')}
 `
 

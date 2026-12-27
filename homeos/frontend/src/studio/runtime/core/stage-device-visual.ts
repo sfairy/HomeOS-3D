@@ -142,6 +142,40 @@ type CreateStageDeviceVisualOptions = {
   onActivate?: () => void
 }
 
+/** 只有环境类图形（空调 / 热水器 / 浴霸 / 净化器 / 风扇）使用 climate-mode 档位变量。 */
+const CLIMATE_VISUAL_KINDS = new Set<StageDeviceVisualKind>([
+  'climate',
+  'water-heater',
+  'bath-heater',
+  'air-purifier',
+  'fan',
+  'ceiling-fan',
+  'exhaust-fan',
+])
+/** 带 64px 小显示屏的图形：文案必须压缩成短码，避免长状态文案溢出。 */
+const DISPLAY_VISUAL_KINDS = new Set<StageDeviceVisualKind>(['climate', 'water-heater', 'bath-heater', 'air-purifier'])
+const CLIMATE_MODE_SHORT_LABEL: Record<string, string> = {
+  cool: '制冷',
+  heat: '制热',
+  dry: '除湿',
+  fan: '送风',
+  auto: '自动',
+  heat_cool: '自动',
+}
+const DISPLAY_TEXT_MAX_CHARS = 4
+function compactDisplayText(raw: unknown, mode: unknown, active: boolean) {
+  const cleaned = String(raw ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (cleaned) {
+    const chars = Array.from(cleaned)
+    return chars.length > DISPLAY_TEXT_MAX_CHARS ? chars.slice(0, DISPLAY_TEXT_MAX_CHARS).join('') : cleaned
+  }
+  const shortLabel = CLIMATE_MODE_SHORT_LABEL[String(mode ?? '').toLowerCase()]
+  if (shortLabel) return shortLabel
+  return active ? '运行' : 'ON'
+}
+
 /** 门锁图形能表达的语义档位；其余状态（unknown/unavailable/未绑定）都归到 unknown。 */
 const LOCK_VISUAL_STATES = new Set(['locked', 'unlocked', 'locking', 'unlocking', 'jammed'])
 const LOCK_STATE_ARIA = {
@@ -389,6 +423,7 @@ function buildSpeakerDrawing(doc: Document) {
     el(doc, 'i', 'i3d-device-speaker-tweeter'),
     disc,
     el(doc, 'i', 'i3d-device-speaker-light'),
+    el(doc, 'i', 'i3d-device-speaker-progress'),
     glassSheen(doc),
   )
   drawing.append(aura, waves, body)
@@ -529,6 +564,7 @@ export function createStageDeviceVisual({
   const root = el(ownerDocument, 'button', 'i3d-device-visual') as HTMLButtonElement
   root.type = 'button'
   root.setAttribute('aria-hidden', 'false')
+  const hasOnActivate = typeof onActivate === 'function'
 
   let kind: StageDeviceVisualKind = initialKind
   let displayEl: HTMLElement | null = null
@@ -568,42 +604,53 @@ export function createStageDeviceVisual({
     const running = !!state.running && available
     const moving = !!state.moving && available
     const playing = !!state.playing && available
-    const interactive = state.interactive !== false && available && !state.disabled
+    const busy = !!state.busy && available
+    // 没有 onActivate 的角标纯属装饰：禁用并移出焦点顺序，避免屏幕阅读器把它读成可点击按钮。
+    // 指令在途（busy）只播呼吸动画并标 aria-busy，不改可交互/焦点状态，避免角标被移出无障碍树。
+    const interactive = hasOnActivate && state.interactive !== false && available && !state.disabled
     const active = isOn || ambient || running || moving || playing
-    const nextVisualMode = String(state.visualMode || state.mode || (isOn ? 'on' : 'off'))
+    const nextVisualMode = !available ? 'off' : String(state.visualMode || state.mode || (isOn ? 'on' : 'off'))
 
     // 门锁图形只认这几档语义；缺失或无法识别时一律当「未知」，绝不默认成「已解锁」。否则「没绑定锁实体 / 状态 unknown / 设备不可用」的卡片会摆出开锁图，和实际不符。
     const lockVisualState =
-      kind === 'lock'
+      kind === 'lock' && available
         ? LOCK_VISUAL_STATES.has(String(state.lockState))
           ? String(state.lockState)
           : state.locked
             ? 'locked'
             : 'unknown'
-        : ''
+        : kind === 'lock'
+          ? 'unknown'
+          : ''
 
     root.classList.toggle('is-on', isOn || ambient)
     root.classList.toggle('is-ambient', ambient)
     root.classList.toggle('is-running', running)
     root.classList.toggle('is-unavailable', !available)
-    root.classList.toggle('is-busy', !!state.busy)
+    root.classList.toggle('is-busy', busy)
+    root.setAttribute('aria-busy', String(busy))
     root.classList.toggle('is-playing', playing)
     root.classList.toggle('is-moving', moving)
     root.classList.toggle('is-locked', lockVisualState === 'locked')
     root.classList.toggle('is-jammed', lockVisualState === 'jammed' || !!state.jammed)
-    root.classList.toggle('is-light-on', !!state.lightOn)
+    root.classList.toggle('is-light-on', !!state.lightOn && available)
     root.classList.toggle('is-decorative', !interactive)
-    root.disabled = !!state.disabled || !interactive
+    root.disabled = !interactive
+    root.tabIndex = interactive ? 0 : -1
+    // 锁具 / 冰箱 / 不可用设备保留可读标签（状态由弹窗正文播报）；其余装饰角标在无法交互时整体隐藏。
+    if (!interactive && available && kind !== 'lock' && kind !== 'fridge') root.setAttribute('aria-hidden', 'true')
+    else root.setAttribute('aria-hidden', 'false')
     if (state.accent && state.accent.trim()) root.style.setProperty('--i3d-device-accent', state.accent.trim())
     else root.style.removeProperty('--i3d-device-accent')
     root.dataset.visualMode = nextVisualMode
-    root.dataset.climateMode = nextVisualMode
+    if (CLIMATE_VISUAL_KINDS.has(kind)) root.dataset.climateMode = nextVisualMode
+    else delete root.dataset.climateMode
     if (state.status) root.dataset.status = state.status
     else delete root.dataset.status
     if (kind === 'lock') root.dataset.lockState = lockVisualState
     else delete root.dataset.lockState
 
-    const rawPosition = finiteNumber(state.position)
+    const rawPosition = available ? finiteNumber(state.position) : null
     const isDream = !!state.dream && kind === 'cover'
     let coverOpen = 0
     let coverTilt = 0
@@ -617,40 +664,37 @@ export function createStageDeviceVisual({
     }
 
     const levelFallback = kind === 'cover' || kind === 'airer' ? coverOpen : isOn || running || playing ? 0.65 : 0
-    const intensityFallback = active || (kind === 'nas' && state.status === 'normal') ? 1 : 0
-    const level = clamp01(state.level ?? state.volume ?? state.load, levelFallback)
-    const intensity = clamp01(state.intensity, intensityFallback)
+    const intensityFallback = active || (kind === 'nas' && available && state.status === 'normal') ? 1 : 0
+    // 不可用 / 离线设备绝不保留任何来自旧状态的亮度、强度或进度，统一归零，避免视觉层继续“发光/走进度”。
+    const level = available ? clamp01(state.level ?? state.volume ?? state.load, levelFallback) : 0
+    const intensity = available ? clamp01(state.intensity, intensityFallback) : 0
     const progressFallback = kind === 'cover' || kind === 'airer' ? coverOpen : 0
-    const progress = clamp01(state.progress, progressFallback)
-    const temperature = finiteNumber(state.temperature) ?? finiteNumber(state.targetTemperature)
-    const tiltAngle = coverTilt * 180
+    const progress = available ? clamp01(state.progress, progressFallback) : 0
+    const temperature = available ? (finiteNumber(state.temperature) ?? finiteNumber(state.targetTemperature)) : null
 
     root.style.setProperty('--i3d-device-intensity', String(intensity))
     root.style.setProperty('--i3d-device-level', String(level))
     root.style.setProperty('--i3d-device-progress', String(progress))
-    root.style.setProperty('--i3d-device-angle', tiltAngle + 'deg')
-    root.style.setProperty('--i3d-device-value', String(temperature ?? level * 100))
     if (state.lightTemperature != null) {
       root.style.setProperty('--i3d-device-light-temperature', String(clamp01(state.lightTemperature)))
     } else {
       root.style.removeProperty('--i3d-device-light-temperature')
     }
 
-    if (
-      (kind === 'climate' || kind === 'water-heater' || kind === 'bath-heater' || kind === 'air-purifier') &&
-      displayEl
-    ) {
+    if (DISPLAY_VISUAL_KINDS.has(kind) && displayEl) {
       const finite = temperature !== null
-      displayEl.textContent = isOn ? (finite ? temperature + '°' : state.displayText || state.mode || 'ON') : 'OFF'
+      displayEl.textContent = isOn
+        ? finite
+          ? temperature + '°'
+          : compactDisplayText(state.displayText, state.mode, running || moving)
+        : 'OFF'
+      displayEl.title = isOn && finite ? temperature + '°C' : ''
     }
 
     if (kind === 'cover' || kind === 'airer') {
       const position = Math.max(0, Math.min(100, rawPosition ?? (isOn ? 100 : 0)))
       const tilt = Math.max(0, Math.min(100, finiteNumber(state.tiltPosition) ?? (isDream ? 50 : position)))
-      root.style.setProperty('--i3d-cover-open-position', position + '%')
       root.style.setProperty('--i3d-cover-open', String(coverOpen))
-      root.style.setProperty('--i3d-cover-tilt', String(coverTilt))
-      root.style.setProperty('--i3d-cover-tilt-position', tilt + '%')
       root.style.setProperty('--i3d-cover-blade-open', String(coverBladeOpen))
       // 梦幻帘：叶片翻转角度按 1.8°/格线性换算，50% 正好 90°。
       root.style.setProperty('--i3d-cover-slat-angle', tilt * 1.8 + 'deg')
@@ -707,7 +751,7 @@ export function createStageDeviceVisual({
     }
 
     if ((kind === 'speaker' || kind === 'television') && artworkEl) {
-      const nextUrl = state.artworkUrl || ''
+      const nextUrl = available ? state.artworkUrl || '' : ''
       if (nextUrl !== artworkUrl) {
         artworkUrl = nextUrl
         artworkEl.classList.remove('is-visible')
@@ -737,18 +781,21 @@ export function createStageDeviceVisual({
     }
 
     const label = state.label || kind
-    root.setAttribute('aria-pressed', String(isOn))
+    // 只有可切换的主操作按钮才声明 aria-pressed；锁 / 冰箱 / 不可用态只保留描述性标签。
+    if (interactive && kind !== 'lock' && kind !== 'fridge') root.setAttribute('aria-pressed', String(isOn))
+    else root.removeAttribute('aria-pressed')
+    const busyText = busy ? '，指令同步中' : ''
     root.setAttribute(
       'aria-label',
       !available
         ? label + '不可用'
         : kind === 'lock'
-          ? label + (LOCK_STATE_ARIA[lockVisualState] || '，锁状态未知')
+          ? label + (LOCK_STATE_ARIA[lockVisualState] || '，锁状态未知') + busyText
           : kind === 'fridge'
             ? label + fridgeOpeningsAria(state.fridgeOpenings, available)
             : interactive
-              ? label + (isOn ? '，点击关闭' : '，点击开启')
-              : label + (isOn ? '，已开启' : '，已关闭'),
+              ? label + (isOn ? '，点击关闭' : '，点击开启') + busyText
+              : label + (isOn ? '，已开启' : '，已关闭') + (playing ? '，正在播放' : busyText),
     )
   }
 

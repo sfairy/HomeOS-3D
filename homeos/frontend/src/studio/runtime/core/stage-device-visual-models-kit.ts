@@ -201,6 +201,8 @@ export function renderModelDrawing(ownerDocument: Document, kind: string, builde
   const { defs, g } = mdDefs()
   const drawing = ownerDocument.createElement('span')
   drawing.className = `i3d-device-drawing i3d-device-drawing--model i3d-device-drawing--${kind}`
+  // 外壳页 CSP 是 `style-src 'self'`，内嵌 SVG 里不能带 `style="..."`（会被浏览器拦下），
+  // 动画相位偏移一律用 `md-delay-*` 类（见 styles/stage-device-visual-models.css）。
   drawing.innerHTML = `<svg class="md-svg" viewBox="0 0 120 120" width="112" height="112" aria-hidden="true" focusable="false">${defs}${builder(g)}</svg>`
   return { drawing }
 }

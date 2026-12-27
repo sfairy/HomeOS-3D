@@ -1,10 +1,11 @@
 /** 窗帘控制弹窗组合式函数：壳层状态 + 调用 `domain/entity/control/cover`。 */
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import {
   useEntityPopupBase,
   useEntityPopupHeader,
   type EntityPopupBaseProps,
 } from '@/modules/entities/composables/use-entity-popup'
+import { notifyError } from '@/core/ui/toast'
 import { useSliderCommit } from '@/modules/entities/composables/use-slider-commit'
 import {
   coverHasPositionControl,
@@ -15,6 +16,22 @@ import {
 
 export function useCoverControlPopup(props: EntityPopupBaseProps) {
   const { liveEntity, entityRef, entityName, callService } = useEntityPopupBase(props)
+  const isBusy = ref(false)
+  let commandToken = 0
+  async function runCommand(label: string, action: () => Promise<void>): Promise<boolean> {
+    if (isBusy.value) return false
+    const token = ++commandToken
+    isBusy.value = true
+    try {
+      await action()
+      return true
+    } catch (error) {
+      notifyError(error, label)
+      return false
+    } finally {
+      if (token === commandToken) isBusy.value = false
+    }
+  }
   const { stateLabel } = useEntityPopupHeader(entityRef, {
     stateLabelDomain: 'cover',
   })
@@ -33,19 +50,20 @@ export function useCoverControlPopup(props: EntityPopupBaseProps) {
     onInput: onPositionInput,
     onChange: onPositionChange,
     commit: commitPosition,
+    cancelDrag: cancelPositionDrag,
   } = useSliderCommit(positionSource, {
     parse: (v: unknown) => parseInt(String(v), 10),
     onCommit: (pos: number) => {
-      if (knownPosition.value == null) return
-      void setPosition(pos)
+      if (knownPosition.value == null) return false
+      return setPosition(pos)
     },
     track: () => ({
       min: 0,
       max: 100,
       step: 1,
-      color: '#ffab3d',
-      colorEnd: '#ffd88c',
-      trackColor: 'rgba(255, 255, 255, 0.10)',
+      color: 'var(--wk-accent, #ff9d2e)',
+      colorEnd: 'var(--wk-accent-bright, #ffb358)',
+      trackColor: 'var(--wk-line-soft, rgba(255, 255, 255, 0.07))',
     }),
   })
 
@@ -53,15 +71,18 @@ export function useCoverControlPopup(props: EntityPopupBaseProps) {
 
   async function setPosition(pos: number) {
     const entityId = liveEntity.value?.entity_id
-    if (!entityId) return
-    if (knownPosition.value == null) return
-    await callService('cover', 'set_cover_position', entityId, { position: pos }, '设置窗帘位置失败')
+    if (!entityId || knownPosition.value == null) return false
+    return runCommand('设置窗帘位置失败', () =>
+      callService('cover', 'set_cover_position', entityId, { position: pos }, '设置窗帘位置失败'),
+    )
   }
 
   async function handleAction(action: string) {
     const entityId = liveEntity.value?.entity_id
-    if (!entityId) return
-    await callService('cover', action, entityId, undefined, coverActionErrorMessage(action))
+    if (!entityId) return false
+    return runCommand(coverActionErrorMessage(action), () =>
+      callService('cover', action, entityId, undefined, coverActionErrorMessage(action)),
+    )
   }
 
   const positionKnown = computed(() => knownPosition.value != null)
@@ -72,12 +93,14 @@ export function useCoverControlPopup(props: EntityPopupBaseProps) {
     entityName,
     stateLabel,
     isMoving,
+    isBusy,
     positionLocal,
     positionRange,
     positionTrackStyle,
     onPositionInput,
     onPositionChange,
     commitPosition,
+    cancelPositionDrag,
     hasPositionControl,
     handleAction,
     positionKnown,

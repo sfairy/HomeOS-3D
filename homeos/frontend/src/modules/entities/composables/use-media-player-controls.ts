@@ -234,13 +234,15 @@ export function useMediaPlayerControls(
    * @param service media_player.* service 名（如 media_play/media_pause）
    * @param data service payload
    */
-  async function callMedia(service: string, data?: Record<string, unknown>) {
+  async function callMedia(service: string, data?: Record<string, unknown>): Promise<boolean> {
     const id = entityId.value
-    if (!id) return
+    if (!id) return false
     try {
       await entitiesStore.callService('media_player', service, id, data, false)
+      return true
     } catch (e) {
       notifyError(e, '媒体控制')
+      return false
     }
   }
   // 音量源：volume_level(0-1) → 0-100（与属性展示、乐观写入共用同一份口径）
@@ -254,6 +256,7 @@ export function useMediaPlayerControls(
     onInput: onVolumeInput,
     onChange: onVolumeChange,
     commit: commitVolume,
+    cancelDrag: cancelVolumeDrag,
   } = useSliderCommit(volumeSource, {
     onCommit: (val: number) => callMedia('volume_set', { volume_level: volumeLevelFromPercent(val) }),
     track: () => ({
@@ -261,7 +264,7 @@ export function useMediaPlayerControls(
       max: 100,
       step: 1,
       variant: 'media',
-      trackColor: 'rgba(255,255,255,0.1)',
+      trackColor: 'var(--wk-line, rgba(255, 255, 255, 0.09))',
     }),
   })
   /**
@@ -391,6 +394,7 @@ export function useMediaPlayerControls(
     onVolumeInput,
     onVolumeChange,
     commitVolume,
+    cancelVolumeDrag,
     toggleShuffle,
     toggleRepeat,
     setSource,

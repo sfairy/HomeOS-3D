@@ -1,4 +1,5 @@
 import { bindRuntimeDialogEscape, showRuntimeDialog } from './popups'
+import { registerRuntimeDialogCleanup } from './runtime-dialog-focus'
 import type { PanelRenderer } from './renderer-types'
 import {
   COVER_CLOSED_POSITION_EPSILON,
@@ -65,14 +66,20 @@ import {
   presenceHistoryBuckets,
   presenceMotionEventConfig as presenceMotionEventConfigImpl,
   presenceSensorPresentation,
+  presenceSensorStateClassNames,
   presenceStateTimestamp,
   renderRegisteredComponent,
 } from './registry/index'
 import { createUiIcon } from '../shared/ui'
 import {
+  createPresenceFloorElement,
+  createPresencePersonElement,
+  createPresenceSpaceElement,
+} from './registry/contracts'
+import {
   AIR_QUALITY_ACCENTS,
-  AIR_QUALITY_GAUGE_PROGRESS,
   resolveAirQualityDisplay,
+  resolveAirQualityGaugeProgress,
 } from '../shared/air-purifier-quality'
 import { popupPlacement as popupPlacementImpl } from '../bridge/presets'
 import { attachPopupLayoutDrag, type PopupLayoutDragMetrics } from './popup-drag'
@@ -107,11 +114,11 @@ export function showAirPurifierDetails(
   const airPurifierDialogHeading = domElement(document, 'div', 'hb-entity-details-heading')
   const airPurifierDialogTitleBox = document.createElement('div'),
     airPurifierDialogTitle = document.createElement('strong')
+  airPurifierDialogTitle.id = 'hb-air-purifier-details-title'
   airPurifierDialogTitle.textContent =
     airPurifierTitle ||
     componentDialogTitle(airPurifierComponent, airPurifierStateSnapshot.attributes?.friendly_name || '空气净化器')
-  airPurifierDialog.setAttribute('aria-label', airPurifierDialogTitle.textContent)
-  airPurifierDialog.setAttribute('aria-label', airPurifierDialogTitle.textContent)
+  airPurifierDialog.setAttribute('aria-labelledby', airPurifierDialogTitle.id)
   const airPurifierDialogStatus = document.createElement('span')
   airPurifierDialogTitleBox.append(airPurifierDialogTitle, airPurifierDialogStatus)
   const airPurifierPowerButton = document.createElement('button')
@@ -326,7 +333,7 @@ export function showAirPurifierDetails(
       airPurifierQualityUnitElement.textContent = ''
       airPurifierGaugeBox.style.setProperty(
         '--hb-air-purifier-progress',
-        AIR_QUALITY_GAUGE_PROGRESS[qualityLevel] + '%',
+        resolveAirQualityGaugeProgress(qualityLevel, particulateValue) + '%',
       )
       airPurifierGaugeBox.classList.toggle('is-warning', qualityLevel === 'warning')
       airPurifierGaugeBox.classList.toggle('is-poor', qualityLevel === 'poor')
@@ -783,6 +790,7 @@ export function showEntityDetails(
     isEntityDetailsPreviewToggleHandler: any = null,
     isTogglePending = false,
     toggleResetTimerId: any = null,
+    toggleResetResolve: any = null,
     climateLoadingObserver: MutationObserver | null = null,
     climateLoadingTimeoutId: any = null,
     toggleStatusText = 'idle',
@@ -1322,7 +1330,14 @@ export function showEntityDetails(
           await this.callEntityService('button', 'press', detailEntityIdText),
             (toggleStatusText = 'success'),
             stateController(false),
-            await new Promise((resolvePromise) => window.setTimeout(resolvePromise, 900))
+            await new Promise<void>((resolvePromise) => {
+              toggleResetResolve = resolvePromise
+              toggleResetTimerId = window.setTimeout(() => {
+                toggleResetTimerId = null
+                toggleResetResolve = null
+                resolvePromise()
+              }, 900)
+            })
         else {
           if (isClimateEntity) {
             if (!isToggleComplete && climateDeviceType === 'bath-heater') {
@@ -1867,6 +1882,8 @@ export function showEntityDetails(
       window.clearTimeout(historyRefreshTimerId),
         window.clearInterval(toggleResetTimerId),
         (toggleResetTimerId = null),
+        toggleResetResolve && toggleResetResolve(),
+        (toggleResetResolve = null),
         climateLoadingObserver?.disconnect(),
         (climateLoadingObserver = null),
         window.clearTimeout(climateLoadingTimeoutId),
@@ -1932,29 +1949,56 @@ export function showPresenceDetails(
         smoke: {
           title: '烟雾检测',
           occupied: '检测到烟雾',
-          clear: '正常',
+          alert: '烟雾告警',
+          clear: '监测正常',
+          warming: '预热中',
+          testing: '自检中',
+          fault: '设备故障',
+          expired: '传感器寿命到期',
+          dirty: '烟室积灰',
           unavailable: '传感器离线',
           unknown: '—',
           hintOccupied: '传感器检测到烟雾',
+          hintAlert: '传感器检测到烟雾，请立即排查并通风',
           hintClear: '当前未检测到烟雾',
+          hintWarming: '传感器正在预热，请稍候',
+          hintTesting: '传感器正在自检，请稍候',
+          hintFault: '传感器报告故障，请检查设备',
+          hintExpired: '传感器寿命到期，请及时更换设备',
+          hintDirty: '烟室积灰，请清洁传感器',
         },
         'natural-gas': {
           title: '天然气检测',
           occupied: '检测到天然气',
-          clear: '正常',
+          alert: '天然气泄漏报警',
+          clear: '监测正常',
+          warming: '预热中',
+          testing: '自检中',
+          fault: '设备故障',
+          expired: '传感器寿命到期',
+          dirty: '烟室积灰',
           unavailable: '传感器离线',
           unknown: '—',
           hintOccupied: '传感器检测到天然气',
-          hintClear: '当前未检测到天然气',
+          hintAlert: '检测到天然气泄漏，请立即关闭气源并开窗通风',
+          hintClear: '当前未检测到天然气泄漏',
+          hintWarming: '传感器正在预热，请稍候',
+          hintTesting: '传感器正在自检，请稍候',
+          hintFault: '传感器报告故障，请检查设备',
+          hintExpired: '传感器寿命到期，请及时更换设备',
+          hintDirty: '传感器积灰，请清洁传感器',
         },
       } as any
     )[sensorKind]
   let presenceState = entityStateOrUnknown(this.states, presenceEntityId),
     historyPoints = this.historySeries.get(presenceEntityId)?.points || []
   const historyHours = Math.max(1, Math.min(168, Number(presenceComponent.properties?.historyHours || 24))),
-    occupiedColor =
-      presenceComponent.properties?.iconOnColor || presenceComponent.properties?.occupiedColor || '#ffffff',
-    clearColor = presenceComponent.properties?.iconColor || presenceComponent.properties?.clearColor || '#758189',
+    occupiedColor = String(
+      presenceComponent.properties?.iconOnColor || presenceComponent.properties?.occupiedColor || '',
+    ).toLowerCase(),
+    clearColor = String(
+      presenceComponent.properties?.iconColor || presenceComponent.properties?.clearColor || '',
+    ).toLowerCase(),
     resolvePresencePresentation = (presenceStateInput: any, nowTimestamp = Date.now()) =>
       presenceSensorPresentation(presenceStateInput, 'auto', {
         ...presenceMotionEventConfigImpl(
@@ -1964,23 +2008,55 @@ export function showPresenceDetails(
           this.states,
           presenceComponent.properties,
         ),
+        sensorKind,
         now: nowTimestamp,
       }),
+    resolvePresenceStateLabel = (presencePresentation: any) =>
+      sensorKind === 'smoke' || sensorKind === 'natural-gas'
+        ? String(presencePresentation?.label || presencePresentationConfig.unknown || '未知')
+        : presencePresentationConfig[presencePresentation.key] || presencePresentationConfig.unknown,
+    resolvePresenceStateHint = (presencePresentation: any) => {
+      const presenceKey = String(presencePresentation?.key || 'unknown')
+      if (presenceKey === 'unavailable') return '设备当前不可用'
+      if (presenceKey === 'unknown') return ''
+      if (presenceKey === 'occupied')
+        return sensorKind === 'presence'
+          ? presencePresentationConfig.hintOccupied
+          : presencePresentationConfig.hintOccupied ||
+              (sensorKind === 'natural-gas' || sensorKind === 'smoke' ? '传感器检测到异常' : '')
+      if (presenceKey === 'clear')
+        return (
+          presencePresentationConfig.hintClear ||
+          (sensorKind === 'presence'
+            ? '当前空间无人'
+            : sensorKind === 'door-window'
+              ? '门窗当前已关闭'
+              : sensorKind === 'water-leak'
+                ? '当前未检测到水浸'
+                : sensorKind === 'smoke'
+                  ? '当前未检测到烟雾'
+                  : '当前未检测到天然气泄漏')
+        )
+      const hintKey = 'hint' + presenceKey.charAt(0).toUpperCase() + presenceKey.slice(1)
+      return presencePresentationConfig[hintKey] || ''
+    },
     presenceDialog = document.createElement('dialog')
   presenceDialog.className = 'hb-entity-details-dialog presence-details'
   presenceDialog.dataset.sensorKind = sensorKind
-  presenceDialog.style.setProperty('--hb-presence-occupied', occupiedColor)
-  presenceDialog.style.setProperty('--hb-presence-clear', clearColor)
+  if (occupiedColor && !['#ffffff', '#fff'].includes(occupiedColor))
+    presenceDialog.style.setProperty('--hb-presence-occupied', occupiedColor)
+  if (clearColor && !['#758189'].includes(clearColor))
+    presenceDialog.style.setProperty('--hb-presence-clear', clearColor)
   const presenceCard = domElement(document, 'div', 'hb-entity-details-card')
   const presenceHeading = domElement(document, 'div', 'hb-entity-details-heading')
   const presenceTitleRow = document.createElement('div'),
     presenceTitle = document.createElement('strong')
+  presenceTitle.id = 'hb-presence-details-title'
   presenceTitle.textContent = componentDialogTitle(
     presenceComponent,
     presenceState.attributes?.friendly_name || presencePresentationConfig.title,
   )
-  presenceDialog.setAttribute('aria-label', presenceTitle.textContent)
-  presenceDialog.setAttribute('aria-label', presenceTitle.textContent)
+  presenceDialog.setAttribute('aria-labelledby', presenceTitle.id)
   const presenceStateLabel = document.createElement('span')
   presenceTitleRow.append(presenceTitle, presenceStateLabel)
   const presenceCloseButton = document.createElement('button')
@@ -1992,27 +2068,9 @@ export function showPresenceDetails(
   const presenceVisualElement = domElement(document, 'section', 'hb-presence-details-visual')
   let presenceSensorElement: any = null
   if (sensorKind === 'presence') {
-    const presenceSpaceElement = domElement(document, 'span', 'hb-presence-sensor-space')
-    for (let spaceLayerIndex = 0; spaceLayerIndex < 3; spaceLayerIndex += 1)
-      presenceSpaceElement.append(document.createElement('i'))
-    const presenceFloorElement = domElement(document, 'span', 'hb-presence-sensor-floor')
-    const presencePersonElement = domElement(document, 'span', 'hb-presence-sensor-person')
-    const personHeadElement = document.createElement('i'),
-      personTorsoElement = document.createElement('b'),
-      personArmLeftElement = document.createElement('span')
-    personArmLeftElement.className = 'arm left'
-    const personArmRightElement = domElement(document, 'span', 'arm right')
-    const personLegLeftElement = domElement(document, 'span', 'leg left')
-    const personLegRightElement = document.createElement('span')
-    personLegRightElement.className = 'leg right'
-    presencePersonElement.append(
-      personHeadElement,
-      personTorsoElement,
-      personArmLeftElement,
-      personArmRightElement,
-      personLegLeftElement,
-      personLegRightElement,
-    )
+    const presenceSpaceElement = createPresenceSpaceElement(document)
+    const presenceFloorElement = createPresenceFloorElement(document)
+    const presencePersonElement = createPresencePersonElement(document)
     presenceVisualElement.append(presenceSpaceElement, presenceFloorElement, presencePersonElement)
   } else {
     presenceSensorElement = renderRegisteredComponent(
@@ -2051,15 +2109,38 @@ export function showPresenceDetails(
       )
     },
     presenceDurationMetricElement = createPresenceMetric('当前状态持续'),
-    presenceLastDetectedMetricElement = createPresenceMetric('最近检测到人'),
-    presenceOccupiedDurationMetricElement = createPresenceMetric(historyHours + ' 小时有人时长'),
+    presenceLastDetectedMetricElement = createPresenceMetric(
+      sensorKind === 'presence'
+        ? '最近检测到人'
+        : sensorKind === 'natural-gas'
+          ? '最近燃气告警'
+          : sensorKind === 'smoke'
+            ? '最近烟雾告警'
+            : '最近触发',
+    ),
+    presenceAlertDurationVerb =
+      sensorKind === 'presence'
+        ? '有人'
+        : sensorKind === 'natural-gas'
+          ? '燃气告警'
+          : sensorKind === 'smoke'
+            ? '烟雾告警'
+            : sensorKind === 'water-leak'
+              ? '水浸'
+              : sensorKind === 'door-window'
+                ? '开启'
+                : '异常',
+    presenceOccupiedDurationMetricElement = createPresenceMetric(
+      historyHours + ' 小时' + presenceAlertDurationVerb + '时长',
+    ),
     presenceTimelineSection = document.createElement('section')
   presenceTimelineSection.className = 'hb-presence-details-timeline'
   const presenceTimelineHeading = document.createElement('div'),
     presenceTimelineTitle = document.createElement('strong')
-  presenceTimelineTitle.textContent = historyHours + ' 小时在家时间轴'
+  presenceTimelineTitle.textContent =
+    sensorKind === 'presence' ? historyHours + ' 小时在家时间轴' : historyHours + ' 小时状态时间轴'
   const presenceTimelineHint = document.createElement('span')
-  presenceTimelineHint.textContent = '亮色为有人'
+  presenceTimelineHint.textContent = sensorKind === 'presence' ? '亮色为有人' : '高亮为触发状态'
   presenceTimelineHeading.append(presenceTimelineTitle, presenceTimelineHint)
   const presenceTimelineTrack = document.createElement('div'),
     presenceTimelineLabelsRow = document.createElement('div')
@@ -2080,20 +2161,28 @@ export function showPresenceDetails(
       return sameDay ? '今天 ' + formattedTime : formattedTime.replace(/\//g, '-')
     },
     refreshPresence = () => {
-      const historyBuckets = presenceHistoryBuckets(
-        historyPoints,
-        presenceState,
-        Date.now(),
-        historyHours,
-        48,
-        presenceMotionEventConfigImpl(
+      const historyBuckets = presenceHistoryBuckets(historyPoints, presenceState, Date.now(), historyHours, 48, {
+        ...presenceMotionEventConfigImpl(
           presenceEntityId,
           presenceState,
           this.entityMetadata,
           this.states,
           presenceComponent.properties,
         ),
-      )
+        sensorKind,
+      })
+      const presenceBucketLabels: Record<string, string> = {
+        occupied: sensorKind === 'presence' ? '有人' : '触发',
+        alert: sensorKind === 'natural-gas' ? '燃气泄漏' : sensorKind === 'smoke' ? '烟雾告警' : '告警',
+        clear: sensorKind === 'presence' ? '无人' : '正常',
+        warming: '预热中',
+        testing: '自检中',
+        fault: '设备故障',
+        expired: '寿命到期',
+        dirty: '烟室积灰',
+        unavailable: '离线',
+        unknown: '未知',
+      }
       presenceTimelineTrack.replaceChildren(
         ...historyBuckets.map((bucketState, bucketIndex) => {
           const timelineBucketElement = domElement(document, 'i', 'is-' + bucketState)
@@ -2104,19 +2193,14 @@ export function showPresenceDetails(
             (timelineBucketElement.title =
               (minutesSince ? minutesSince + ' 分钟前' : '现在') +
               '：' +
-              (
-                {
-                  occupied: '有人',
-                  clear: '无人',
-                  unavailable: '离线',
-                  unknown: '未知',
-                } as any
-              )[bucketState]),
+              (presenceBucketLabels[bucketState] || bucketState)),
             timelineBucketElement
           )
         }),
       )
-      const occupiedBucketCount = historyBuckets.filter((bucketValue) => bucketValue === 'occupied').length,
+      const occupiedBucketCount = historyBuckets.filter(
+          (bucketValue) => bucketValue === 'occupied' || bucketValue === 'alert',
+        ).length,
         averageMinutes = Math.round((historyHours * 60 * occupiedBucketCount) / Math.max(1, historyBuckets.length))
       presenceOccupiedDurationMetricElement.textContent =
         averageMinutes >= 60
@@ -2132,32 +2216,47 @@ export function showPresenceDetails(
           presenceComponent.properties,
         ),
         presencePoints = historyPoints
-          .map((rawHistoryPoint: any) => ({
-            timestamp: Date.parse(rawHistoryPoint?.timestamp),
-            state: {
-              state: rawHistoryPoint?.value,
-            },
-          }))
+          .map((rawHistoryPoint: any) => {
+            const historyEventType =
+              rawHistoryPoint?.event_type ?? rawHistoryPoint?.eventType ?? rawHistoryPoint?.attributes?.event_type
+            return {
+              timestamp: Date.parse(rawHistoryPoint?.timestamp),
+              state: {
+                state: rawHistoryPoint?.value,
+                attributes: {
+                  ...(rawHistoryPoint?.attributes && typeof rawHistoryPoint.attributes === 'object'
+                    ? rawHistoryPoint.attributes
+                    : {}),
+                  ...(historyEventType != null && String(historyEventType).trim()
+                    ? { event_type: String(historyEventType) }
+                    : {}),
+                },
+              },
+            }
+          })
           .filter(
             (historyPoint: any) =>
               Number.isFinite(historyPoint.timestamp) &&
-              presenceSensorPresentation(
-                {
-                  state: historyPoint?.state?.state,
-                  lastChanged: new Date(historyPoint.timestamp).toISOString(),
-                },
-                'auto',
-                {
-                  ...presenceMotionEventConfig,
-                  now: historyPoint.timestamp,
-                  noMotionSeconds: null as any,
-                  noMotionStateTimestamp: null as any,
-                },
-              ).key === 'occupied',
+              ['occupied', 'alert'].includes(
+                presenceSensorPresentation(
+                  {
+                    state: historyPoint?.state?.state,
+                    lastChanged: new Date(historyPoint.timestamp).toISOString(),
+                  },
+                  'auto',
+                  {
+                    ...presenceMotionEventConfig,
+                    sensorKind,
+                    now: historyPoint.timestamp,
+                    noMotionSeconds: null as any,
+                    noMotionStateTimestamp: null as any,
+                  },
+                ).key,
+              ),
           ),
         lastDetectedTimestamp = presenceStateTimestamp(presenceState)
       return (
-        resolvePresencePresentation(presenceState).key === 'occupied' &&
+        ['occupied', 'alert'].includes(resolvePresencePresentation(presenceState).key) &&
           Number.isFinite(lastDetectedTimestamp) &&
           presencePoints.push({
             timestamp: lastDetectedTimestamp,
@@ -2168,48 +2267,62 @@ export function showPresenceDetails(
     applyPresenceState = (presenceStateValue: any) => {
       presenceState = presenceStateValue || presenceState
       const presencePresentation = resolvePresencePresentation(presenceState),
-        stateTimestamp = presenceStateTimestamp(presenceState)
+        stateTimestamp = presenceStateTimestamp(presenceState),
+        stateLabel = resolvePresenceStateLabel(presencePresentation),
+        stateHint = resolvePresenceStateHint(presencePresentation),
+        presenceTone = String(presencePresentation.tone || 'muted')
       presenceDialog.dataset.presenceState = presencePresentation.key
-      presenceVisualElement.className = 'hb-presence-details-visual is-' + presencePresentation.key
-      const unknown = presencePresentationConfig[presencePresentation.key] || presencePresentationConfig.unknown
-      if (
-        ((presenceStateLabel.textContent = unknown),
-        presenceStateLabel.classList.toggle('is-on', presencePresentation.key === 'occupied'),
-        (presenceStateLabelElement.textContent = unknown),
-        (presenceStateHint.textContent =
-          presencePresentation.key === 'occupied'
-            ? presencePresentationConfig.hintOccupied
-            : presencePresentation.key === 'clear'
-              ? presencePresentationConfig.hintClear
-              : presencePresentation.key === 'unavailable'
-                ? '设备当前不可用'
-                : ''),
-        presenceSensorElement)
-      ) {
-        const sensorClassName = (
+      presenceDialog.dataset.sensorState = presencePresentation.key
+      presenceDialog.dataset.tone = presenceTone
+      presenceVisualElement.className = [
+        'hb-presence-details-visual',
+        ...presenceSensorStateClassNames(sensorKind, presencePresentation),
+      ].join(' ')
+      presenceVisualElement.dataset.tone = presenceTone
+      presenceVisualElement.classList.toggle('is-halo-hidden', presenceComponent.properties?.haloVisible === false)
+      presenceStateLabel.textContent = stateLabel
+      presenceStateLabel.dataset.tone = presenceTone
+      presenceStateLabel.classList.toggle('is-on', presencePresentation.key === 'occupied')
+      presenceStateLabelElement.textContent = stateLabel
+      presenceStateLabelElement.dataset.tone = presenceTone
+      presenceStateHint.textContent = stateHint
+      presenceSensorElement?.setAttribute(
+        'aria-label',
+        (
           {
-            'door-window':
-              'hb-door-window-sensor is-' +
-              (presencePresentation.key === 'occupied' ? 'open' : presencePresentation.key),
-            'water-leak':
-              'hb-water-leak-sensor is-' + (presencePresentation.key === 'occupied' ? 'wet' : presencePresentation.key),
-            smoke:
-              'hb-smoke-sensor is-' + (presencePresentation.key === 'occupied' ? 'alert' : presencePresentation.key),
-            'natural-gas':
-              'hb-natural-gas-sensor is-' +
-              (presencePresentation.key === 'occupied' ? 'alert' : presencePresentation.key),
+            'door-window': '门窗传感器',
+            'water-leak': '水浸传感器',
+            smoke: '烟雾传感器',
+            'natural-gas': '天然气传感器',
+          } as any
+        )[sensorKind] +
+          '：' +
+          stateLabel,
+      )
+      if (presenceSensorElement) {
+        const presenceSensorBaseClass = (
+          {
+            'door-window': 'hb-door-window-sensor',
+            'water-leak': 'hb-water-leak-sensor',
+            smoke: 'hb-smoke-sensor',
+            'natural-gas': 'hb-natural-gas-sensor',
           } as any
         )[sensorKind]
-        presenceSensorElement.className = sensorClassName + ' hb-presence-details-sensor'
+        presenceSensorElement.className = [
+          presenceSensorBaseClass,
+          ...presenceSensorStateClassNames(sensorKind, presencePresentation),
+          'hb-presence-details-sensor',
+        ].join(' ')
         presenceSensorElement.dataset.sensorState = presencePresentation.key
-        presenceSensorElement.setAttribute('aria-label', presencePresentationConfig.title + '：' + unknown)
+        presenceSensorElement.dataset.sensorTone = presenceTone
       }
       presenceDurationMetricElement.textContent = ['unknown', 'unavailable'].includes(presencePresentation.key)
         ? '--'
         : formatPresenceDuration(stateTimestamp)
       presenceLastDetectedMetricElement.textContent = formatPresenceTime(resolveLastDetected())
       refreshPresence()
-    }
+    },
+    refreshPresenceFromStore = () => applyPresenceState(entityStateOrUnknown(this.states, presenceEntityId))
   applyPresenceState(presenceState)
   const motionEventConfig = presenceMotionEventConfigImpl(
       presenceEntityId,
@@ -2220,10 +2333,8 @@ export function showPresenceDetails(
     ),
     presenceHandlersByEntityId = new Map([[presenceEntityId, [applyPresenceState]]])
   for (const companionEntityId of motionEventConfig.companionEntityIds)
-    presenceHandlersByEntityId.set(companionEntityId, [() => applyPresenceState(presenceState)])
-  const motionPollTimer = motionEventConfig.motionEvent
-      ? window.setInterval(() => applyPresenceState(presenceState), 1000)
-      : null,
+    presenceHandlersByEntityId.set(companionEntityId, [refreshPresenceFromStore])
+  const motionPollTimer = motionEventConfig.motionEvent ? window.setInterval(refreshPresenceFromStore, 1000) : null,
     presenceOverlay = document.createElement('div')
   presenceOverlay.className =
     'hb-renderer-runtime-dialog-layer' + (this.options.editable ? '' : ' hb-runtime-no-select')
@@ -2238,7 +2349,7 @@ export function showPresenceDetails(
     // 历史数据异步刷新后重算时间轴与占用时长，避免弹窗停留在打开时的快照。
     refreshHistory: () => {
       historyPoints = this.historySeries.get(presenceEntityId)?.points || []
-      applyPresenceState(presenceState)
+      refreshPresenceFromStore()
     },
     handlers: presenceHandlersByEntityId,
   }
@@ -2288,9 +2399,9 @@ export function showVacuumDetails(
     vacuumTitle = document.createElement('strong'),
     vacuumTitleText =
       String(vacuumStateOptions.attributes?.friendly_name || '扫地机器人').replace(/^\d+/, '') || '扫地机器人'
+  vacuumTitle.id = 'hb-vacuum-details-title'
   vacuumTitle.textContent = componentDialogTitle(vacuumComponent, vacuumTitleText)
-  vacuumDialog.setAttribute('aria-label', vacuumTitle.textContent)
-  vacuumDialog.setAttribute('aria-label', vacuumTitle.textContent)
+  vacuumDialog.setAttribute('aria-labelledby', vacuumTitle.id)
   const vacuumSubtitleLabel = domElement(document, 'span', 'hb-vacuum-details-subtitle')
   const vacuumCloseButton = document.createElement('button')
   vacuumCloseButton.type = 'button'
@@ -2515,7 +2626,7 @@ export function showVacuumDetails(
       ((cleaningModeStateValue = cleaningModeStateArg.newState || cleaningModeStateArg), syncCleaningModeOptions())
   }
   let isVacuumBusy = false,
-    isVacuumActioning = false
+    vacuumActionGeneration = 0
   const setVacuumPending = (interaction3dInstanceIsPending: any) => {
       isVacuumBusy = interaction3dInstanceIsPending
       vacuumControlsSection.classList.toggle('is-pending', interaction3dInstanceIsPending)
@@ -2537,22 +2648,28 @@ export function showVacuumDetails(
       stateApplier = applyVacuumState,
       appliedState = vacuumStateOptions,
     ) => {
-      if (isVacuumActioning || isVacuumPreview || isVacuumBusy || !vacuumStatusImpl(vacuumStateOptions).available)
+      // 关闭弹窗时递增代际令牌：在途指令回来后不再回滚/报错到已卸载的 DOM，pending 也由关闭流程统一归位。
+      const actionGeneration = vacuumActionGeneration
+      if (
+        actionGeneration !== vacuumActionGeneration ||
+        isVacuumPreview ||
+        isVacuumBusy ||
+        !vacuumStatusImpl(vacuumStateOptions).available
+      )
         return false
       pendingError && stateApplier(pendingError)
       setVacuumPending(true)
       try {
-        return (
-          await this.callEntityService(targetDomain, targetService, targetEntityId, callVacuumServiceServicePayload),
-          true
-        )
+        await this.callEntityService(targetDomain, targetService, targetEntityId, callVacuumServiceServicePayload)
+        return true
       } catch (vacuumServiceError: any) {
-        return (
-          isVacuumActioning || (pendingError && stateApplier(appliedState), this.options.onError?.(vacuumServiceError)),
-          false
-        )
+        if (actionGeneration === vacuumActionGeneration) {
+          pendingError && stateApplier(appliedState)
+          this.options.onError?.(vacuumServiceError)
+        }
+        return false
       } finally {
-        isVacuumActioning || setVacuumPending(false)
+        actionGeneration === vacuumActionGeneration && setVacuumPending(false)
       }
     },
     hasCleaningModeEntity = !!cleaningModeEntityId
@@ -2673,16 +2790,16 @@ export function showVacuumDetails(
         ? vacuumBatteryPercent(vacuumStateOptions, batteryStateValue)
         : null
       vacuumBatteryPercentLabel.textContent = batteryPercent === null ? '--' : Math.round(batteryPercent) + '%'
-      markVacuumValue(
-        vacuumBatteryPercentLabel,
+      const batteryTone =
         batteryPercent === null
           ? 'muted'
           : batteryPercent <= 20
             ? 'danger'
             : batteryPercent <= 40
               ? 'warning'
-              : 'positive',
-      )
+              : 'positive'
+      vacuumBatteryElement.dataset.tone = batteryTone
+      markVacuumValue(vacuumBatteryPercentLabel, batteryTone)
     },
     syncBatteryState = (batteryStateArg: any) => {
       batteryStateValue = batteryStateArg || batteryStateValue
@@ -3032,21 +3149,23 @@ export function showVacuumDetails(
   interaction3dInstance || vacuumCloseButton.addEventListener('click', () => vacuumDialog.close())
   this.bindRuntimeDialogOutsideDismiss(vacuumOverlay, vacuumDialog, vacuumCard)
   bindRuntimeDialogEscape(vacuumDialog, () => vacuumDialog.close())
-  vacuumDialog.addEventListener(
-    'close',
-    () => {
-      ;(isVacuumActioning = true),
-        detachVacuumDrag?.(),
-        vacuumResizeObserver?.disconnect(),
-        this.clearRuntimeDialogScale(vacuumDialog),
-        this.detailsDialog === vacuumDialog && (this.detailsDialog = null),
-        this.detailsStateSync?.dialog === vacuumDialog && (this.detailsStateSync = null),
-        vacuumOverlay.remove()
-    },
-    {
-      once: true,
-    },
-  )
+  let isVacuumDialogDisposed = false
+  const disposeVacuumDialog = () => {
+    if (isVacuumDialogDisposed) return
+    isVacuumDialogDisposed = true
+    // 关闭即让在途指令失效并归位 pending，避免下一次打开沿用挂起态。
+    vacuumActionGeneration += 1
+    setVacuumPending(false)
+    detachVacuumDrag?.()
+    vacuumResizeObserver?.disconnect()
+    vacuumResizeObserver = null
+    this.clearRuntimeDialogScale(vacuumDialog)
+    if (this.detailsDialog === vacuumDialog) this.detailsDialog = null
+    if (this.detailsStateSync?.dialog === vacuumDialog) this.detailsStateSync = null
+    vacuumOverlay.remove()
+  }
+  registerRuntimeDialogCleanup(vacuumDialog, disposeVacuumDialog)
+  vacuumDialog.addEventListener('close', disposeVacuumDialog, { once: true })
   showRuntimeDialog(vacuumDialog)
   vacuumDialog.resizeInteraction3d?.()
 }

@@ -59,6 +59,7 @@ export function attachPopupLayoutDrag(options: PopupLayoutDragOptions) {
     metrics: PopupLayoutDragMetrics
     lastChange: { x: number; y: number } | null
     moved: boolean
+    captureTarget: Element | null
   } | null = null
   let pendingChange: { x: number; y: number } | null = null
   let animationFrameId = 0
@@ -82,6 +83,15 @@ export function attachPopupLayoutDrag(options: PopupLayoutDragOptions) {
     if (!drag) return
     activeDrag = null
     stopListening()
+    if (drag.captureTarget && drag.pointerId !== undefined) {
+      try {
+        ;(drag.captureTarget as Element & { releasePointerCapture?: (id: number) => void }).releasePointerCapture?.(
+          drag.pointerId,
+        )
+      } catch {
+        // 指针已释放或元素已卸载，忽略。
+      }
+    }
     const lastChange = pendingChange || drag.lastChange
     pendingChange = null
     animationFrameId && ownerWindow.cancelAnimationFrame?.(animationFrameId)
@@ -135,6 +145,14 @@ export function attachPopupLayoutDrag(options: PopupLayoutDragOptions) {
     if (!(metrics.width > 0 && metrics.height > 0)) return
     event.preventDefault()
     event.stopPropagation()
+    const captureTarget = event.target instanceof Element ? event.target : surfaces[0]
+    if (captureTarget && typeof (captureTarget as any).setPointerCapture === 'function') {
+      try {
+        ;(captureTarget as any).setPointerCapture(event.pointerId)
+      } catch {
+        // 某些合成事件或已卸载元素不支持指针捕获，退回 document 监听即可。
+      }
+    }
     activeDrag = {
       pointerId: event.pointerId,
       startClientX: event.clientX,
@@ -144,6 +162,7 @@ export function attachPopupLayoutDrag(options: PopupLayoutDragOptions) {
       metrics,
       lastChange: null,
       moved: false,
+      captureTarget,
     }
     options.onDraggingChange?.(true, false)
     ownerDocument.addEventListener('pointermove', handlePointerMove, true)

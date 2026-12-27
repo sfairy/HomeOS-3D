@@ -221,6 +221,14 @@ export function createCoverFeedback({
       restorePresentation(syncedEntityId, stateEntry)
       // 首次见到即武装停滞计时，否则沉默设备永远不启动计时
       trackProgress(stateEntry, nextState)
+      // 设备可能停在久远的 opening/closing 上（例如 12 小时前就没再更新）：
+      // 用状态自带的 updatedAt 回推停滞起点，否则刚打开页面还会先显示 2 分钟「正在关闭」并锁住控件。
+      const firstUpdatedAt = readLastUpdated(nextState)
+      if (nextState.moving && stateEntry.progressAt !== null && Number.isFinite(firstUpdatedAt)) {
+        const stateAgeMs = Math.max(0, wallNow() - firstUpdatedAt)
+        stateEntry.progressAt = Math.min(stateEntry.progressAt, now() - stateAgeMs)
+      }
+      refreshStall(stateEntry, now())
       feedbackByEntityId.set(syncedEntityId, stateEntry)
       return
     }

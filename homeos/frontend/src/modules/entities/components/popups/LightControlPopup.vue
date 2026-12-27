@@ -25,6 +25,8 @@
           isOn ? 'lcp-power-on text-black font-bold' : 'lcp-power-off font-medium',
         ]"
         :aria-pressed="isOn"
+        :disabled="isBusy"
+        :aria-busy="isBusy"
         @click.stop="togglePower"
       >
         <Power class="w-3.5 h-3.5" />
@@ -52,10 +54,13 @@
           aria-label="调节亮度"
           :value="brightnessRange"
           :style="brightnessTrackStyle"
+          :aria-busy="isBusy"
           @input="onBrightnessInput"
           @change="onBrightnessChange"
           @mouseup="commitBrightness"
           @touchend="commitBrightness"
+          @pointercancel="cancelBrightness"
+          @blur="cancelBrightness"
         />
       </div>
     </div>
@@ -101,10 +106,13 @@
           data-no-swipe-close
           aria-label="调节色温"
           :style="colorTempTrackStyle"
+          :aria-busy="isBusy"
           @input="onColorTempInput"
           @change="onColorTempChange"
           @mouseup="commitColorTemp"
           @touchend="commitColorTemp"
+          @pointercancel="cancelColorTemp"
+          @blur="cancelColorTemp"
         />
         <div class="lcp-ct-scale">
           <span>{{ '暖' }}</span>
@@ -170,6 +178,7 @@
         class="lcp-effect-select"
         aria-label="选择灯效"
         :value="effectValue"
+        :disabled="isBusy"
         @change="onEffectChange"
       >
         <option value="">无</option>
@@ -219,6 +228,7 @@ const {
   liveEntity,
   entityName,
   isOn,
+  isBusy,
   popupHeight,
   supportsBrightness,
   hasRgb,
@@ -240,12 +250,14 @@ const {
   onColorTempInput,
   onColorTempChange,
   commitColorTemp,
+  cancelColorTemp,
   brightnessLocal,
   brightnessRange,
   brightnessTrackStyle,
   onBrightnessInput,
   onBrightnessChange,
   commitBrightness,
+  cancelBrightness,
   transitionTime,
   transitionTrackStyle,
   paletteRef,

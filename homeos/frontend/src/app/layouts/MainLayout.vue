@@ -1,6 +1,6 @@
 <!-- 横屏大屏主布局外壳。 -->
 <script setup>
-import { computed, defineAsyncComponent, watch, onMounted, onUnmounted, ref, provide, nextTick } from 'vue'
+import { computed, defineAsyncComponent, watch, ref, provide } from 'vue'
 import { Bell, Ellipsis, ChevronDown, MessageCircle } from '@lucide/vue'
 import { useAuthStore } from '../../modules/auth/model/store'
 import { getWidgetComponent, getWidgetProps } from '@/app/widget-registry'
@@ -26,6 +26,7 @@ const ColdEntityPerfBanner = defineAsyncComponent(() => loadShellOverlays().then
 const SettingsLockModal = defineAsyncComponent(() => loadShellOverlays().then((m) => m.SettingsLockModal))
 const NotificationDrawer = defineAsyncComponent(() => loadShellOverlays().then((m) => m.NotificationDrawer))
 import { useMainLayoutChrome } from '@/app/shell/use-main-layout-chrome'
+import { useNavMoreDropdown } from '@/app/shell/use-nav-more-dropdown'
 import { useDailyAdvisorGreeting } from '@/modules/voice/index'
 import { useEntityWsSubscriptionSync } from '@/modules/entities/composables/entity'
 import { useEarthquakeBootstrap } from '@/modules/earthquake/model/bootstrap'
@@ -34,16 +35,8 @@ import { setDerivedRoutePath } from '@/modules/entities/model/derived'
 import { resolvePerfShellClass } from '@/core/perf/adaptive-perf'
 import { applyGlassEffectDocument } from '@/core/ui/glass-effect'
 import { isNavTabRouteActive } from '@/modules/layout'
-import {
-  buildDropdownFixedStyle,
-  rectToDropdownPosition,
-  viewportPointToPopupAnchor,
-  measureDropdownFitWidth,
-} from '@/core/ui/popup/position-dropdown'
-import { useShellTeleportTarget } from '@/core/ui/shell/use-shell-teleport-target'
 import { useEscLayer } from '@/core/ui/use-esc-stack'
 import { isLicenseFeatureGranted } from '@/modules/license/model/license'
-import { getTeleportContainerSize } from '@/core/ui/popup/bounds'
 const Screensaver = defineAsyncComponent(() => import('@/modules/dashboard/components/screensaver/Screensaver.vue'))
 // 仪表盘外壳：浮动组件 / 右侧栏 / 页脚。
 const FloatingHub = defineAsyncComponent(() => import('@/app/shell/FloatingHub.vue'))
@@ -61,16 +54,20 @@ const {
   siteTitle,
   brandLogoUrl,
   handleTripleClick,
+  rawBarItems,
   menuItems,
   dropdownMenuItems,
   navMoreOpen,
   navMoreActive,
+  navWrapRef,
+  navMeasureRef,
   showWholeHomeOff,
   haControlBlocked,
   onWholeHomeOff,
-  showSettingsTab,
   isSettingsLocked,
+  isSettingsRouteActive,
   onSettingsClick,
+  onSettingsLockClose,
   toggleFullscreen,
   statusRail,
   doorbellCameraId,
@@ -82,8 +79,10 @@ const {
   agentDocked,
   Settings,
   Maximize2,
+  Minimize2,
   Loader2,
   PowerOff,
+  isFullscreen,
 } = useMainLayoutChrome()
 
 const authStore = useAuthStore()
@@ -156,159 +155,14 @@ function onEscLayer() {
 
 useEscLayer(mainLayoutEscLayerOpen, onEscLayer)
 
-const navMoreAnchorRef = ref(null)
-const navMoreMenuRef = ref(null)
-// “更多”菜单的定位样式：未打开时隐藏（visibility:hidden），避免空白占用导致布局抖动
-const navMoreMenuStyle = ref({ visibility: 'hidden' })
-const { teleportTarget: navMoreTeleportTo, shellTeleportPending, refreshShellTeleport } = useShellTeleportTarget()
-// “更多”下拉菜单的宽度上下限：项目估算高度 44px/行 + 16px padding
-const NAV_MORE_MIN_WIDTH = 120
-const NAV_MORE_MAX_WIDTH = 280
-
-/**
- * 重新计算“更多”下拉菜单的固定定位。流程：读取锚点 rect → 估算高度 → 测量容器宽度 → 测量菜单内容适配宽度 → 转换为 fixed 坐标（兼容 transform/scale 缩放）→ 边界对齐到视口内。
- * @remarks 由于 app-shell 在 ScaledViewport 中可能被 transform 缩放，必须用
- * viewportPointToPopupAnchor 把视口坐标转换为 Teleport 容器坐标，否则会出现偏移。
- */
-function updateNavMorePosition() {
-  const anchor = navMoreAnchorRef.value
-  if (!navMoreOpen.value || !anchor) {
-    navMoreMenuStyle.value = { visibility: 'hidden' }
-    return
-  }
-  const rect = anchor.getBoundingClientRect()
-  const estimatedHeight = dropdownMenuItems.value.length * 44 + 16
-  const { cw } = getTeleportContainerSize()
-  const maxW = Math.min(NAV_MORE_MAX_WIDTH, Math.max(NAV_MORE_MIN_WIDTH, cw - 16))
-  const menuWidth = measureDropdownFitWidth(navMoreMenuRef.value, {
-    minWidth: NAV_MORE_MIN_WIDTH,
-    maxWidth: maxW,
-  })
-  const pos = rectToDropdownPosition(rect, 8, menuWidth, {
-    estimatedHeight,
-    margin: 8,
-  })
-  const { anchorX: anchorRight } = viewportPointToPopupAnchor(rect.right, rect.top)
-  let left = Math.max(8, anchorRight - menuWidth)
-  if (left + menuWidth > cw - 8) left = Math.max(8, cw - 8 - menuWidth)
-  const baseStyle = buildDropdownFixedStyle({ ...pos, left, width: menuWidth })
-  navMoreMenuStyle.value = {
-    ...baseStyle,
-    left: `${left}px`,
-    width: `${menuWidth}px`,
-  }
-}
-
-/**
- * 排队重算“更多”菜单位置：Teleport 容器刷新 + 同步/下一帧/RAF 三次重算。
- * @remarks 多次重算是因为 Teleport 目标挂载、菜单 DOM 渲染、字体测量都存在延迟；
- * 下一帧 + RAF 双保险确保菜单最终位置准确，避免首次打开时闪位。
- */
-function scheduleNavMorePosition() {
-  refreshShellTeleport()
-  updateNavMorePosition()
-  nextTick(() => {
-    updateNavMorePosition()
-    if (typeof requestAnimationFrame !== 'undefined') {
-      requestAnimationFrame(updateNavMorePosition)
-    }
-  })
-}
-
-/** 视口变化（resize/scroll/visualViewport）回调：仅在菜单打开时重算位置 */
-function onNavMoreViewportChange() {
-  if (navMoreOpen.value) scheduleNavMorePosition()
-}
-
-watch(navMoreOpen, (open) => {
-  if (open) {
-    scheduleNavMorePosition()
-    // 打开后把焦点送进菜单（键盘用户不必再 Tab 逐个跳）；关闭时还给触发按钮
-    nextTick(() => focusMenuItem(0))
-  } else if (navMoreAnchorRef.value) {
-    const active = document.activeElement
-    const inMenu = !!active && !!navMoreMenuRef.value?.contains(active)
-    if (inMenu) navMoreAnchorRef.value.querySelector('button')?.focus()
-  }
-})
-
-/** 「更多」菜单的键盘导航（WAI-ARIA menu 模式）。为什么必须有：顶栏 Tab 在窄视口/平板档会被收纳进「更多」（见 capBarItemsForViewport），一旦收纳，鼠标/触控以外的用户只能靠 Tab 逐项跳，且没有视觉焦点顺序保障。 */
-function menuItemEls() {
-  const menuRoot = navMoreMenuRef.value
-  if (!menuRoot) return []
-  return Array.from(menuRoot.querySelectorAll('[role="menuitem"]'))
-}
-
-/**
- * 把焦点移到第 index 项，并把其余项设为 tabindex=-1（roving tabindex）。
- * @param index 目标项序号（越界会取模循环）
- */
-function focusMenuItem(index) {
-  const items = menuItemEls()
-  if (!items.length) return
-  const next = ((index % items.length) + items.length) % items.length
-  items.forEach((el, i) => {
-    el.tabIndex = i === next ? 0 : -1
-  })
-  items[next].focus()
-}
-
-/**
- * 菜单内按键处理。
- * @param event 键盘事件
- */
-function onNavMoreKeydown(event) {
-  const items = menuItemEls()
-  if (!items.length) return
-  const current = items.indexOf(document.activeElement)
-  switch (event.key) {
-    case 'ArrowDown':
-      event.preventDefault()
-      focusMenuItem(current + 1)
-      break
-    case 'ArrowUp':
-      event.preventDefault()
-      focusMenuItem(current - 1)
-      break
-    case 'Home':
-      event.preventDefault()
-      focusMenuItem(0)
-      break
-    case 'End':
-      event.preventDefault()
-      focusMenuItem(items.length - 1)
-      break
-    case 'Escape':
-      event.preventDefault()
-      navMoreOpen.value = false
-      break
-    case 'Tab':
-      // 让 Tab 正常离开菜单并关闭，避免焦点停在被遮罩的菜单项上
-      navMoreOpen.value = false
-      break
-    default:
-      break
-  }
-}
-
-watch(dropdownMenuItems, () => {
-  if (navMoreOpen.value) scheduleNavMorePosition()
-})
-
-// 注册视口/滚动变化监听（用于重算“更多”菜单位置）注：resize/scroll 使用 passive:true，因为这里不需要 preventDefault Esc 不在这里注册：已改走全局 Esc 层级栈（useEscLayer），避免与其它浮层抢同一次按键
-onMounted(() => {
-  window.addEventListener('resize', onNavMoreViewportChange, { passive: true })
-  window.addEventListener('scroll', onNavMoreViewportChange, { passive: true, capture: true })
-  window.visualViewport?.addEventListener('resize', onNavMoreViewportChange)
-  window.visualViewport?.addEventListener('scroll', onNavMoreViewportChange)
-})
-// 卸载时同步移除监听，参数需与 add 完全一致（含 capture）
-onUnmounted(() => {
-  window.removeEventListener('resize', onNavMoreViewportChange)
-  window.removeEventListener('scroll', onNavMoreViewportChange, { capture: true })
-  window.visualViewport?.removeEventListener('resize', onNavMoreViewportChange)
-  window.visualViewport?.removeEventListener('scroll', onNavMoreViewportChange)
-})
+const {
+  navMoreAnchorRef,
+  navMoreMenuRef,
+  navMoreMenuStyle,
+  navMoreTeleportTo,
+  shellTeleportPending,
+  onNavMoreKeydown,
+} = useNavMoreDropdown({ navMoreOpen, dropdownMenuItems })
 
 // 路由切换时清理所有全屏浮层与残留遮罩
 watch(
@@ -376,18 +230,26 @@ watch(
         :style="lightBackdropStyle"
         aria-hidden="true"
       />
-      <!-- 整个顶栏是隐藏功能的触发面（三连击），所以点击监听挂在 header 而不是某个按钮上 -->
-      <header class="tab-bar" role="banner" :style="navFrameStyle" @click="handleTripleClick">
+      <!-- 三连击刷新是隐藏调试入口：只挂在品牌 logo 上，避免点 Tab/操作按钮时误触 -->
+      <header class="tab-bar" role="banner" :style="navFrameStyle">
         <div class="tab-bar__brand">
-          <div class="logo-wrapper">
+          <div class="logo-wrapper" @click="handleTripleClick">
             <img :src="brandLogoUrl" class="logo-img" :alt="'标志'" />
           </div>
           <div class="tab-bar__brand-text">
             <span class="tab-bar__title">{{ siteTitle }}</span>
           </div>
         </div>
-        <HomeModeSwitcher v-if="showHomeModeChrome" class="tab-bar__mode-switcher" />
-        <div class="tab-bar__nav-wrap" :class="{ 'tab-bar__nav-wrap--menu-open': navMoreOpen }">
+        <HomeModeSwitcher
+          v-if="showHomeModeChrome"
+          class="tab-bar__mode-switcher"
+          :control-blocked="haControlBlocked"
+        />
+        <div
+          ref="navWrapRef"
+          class="tab-bar__nav-wrap"
+          :class="{ 'tab-bar__nav-wrap--menu-open': navMoreOpen }"
+        >
           <nav class="tab-bar__tabs" role="navigation" :aria-label="'主导航'">
             <router-link
               v-for="item in menuItems"
@@ -410,13 +272,7 @@ watch(
                 @click="navigate"
               >
                 <span class="tab-bar__tab-icon">
-                  <img
-                    v-if="item.type === 'svg'"
-                    :src="item.icon"
-                    class="tab-bar__tab-svg"
-                    alt=""
-                  />
-                  <component v-else :is="item.icon" class="tab-bar__tab-svg" />
+                  <component :is="item.icon" class="tab-bar__tab-svg" />
                 </span>
                 <span class="tab-bar__tab-label">{{ item.label }}</span>
               </a>
@@ -435,6 +291,7 @@ watch(
                 :aria-label="'更多导航'"
                 :aria-expanded="navMoreOpen"
                 aria-haspopup="menu"
+                aria-controls="nav-more-menu"
                 @click.stop="navMoreOpen = !navMoreOpen"
               >
                 <span class="tab-bar__tab-icon">
@@ -445,6 +302,31 @@ watch(
               </button>
             </div>
           </nav>
+          <!-- 隐藏测量行：与真实 Tab 同容器/同字号，按实际宽度决定多少项留在顶栏 -->
+          <div
+            ref="navMeasureRef"
+            class="tab-bar__tabs tab-bar__measure"
+            aria-hidden="true"
+          >
+            <span
+              v-for="item in rawBarItems"
+              :key="`measure-${item.id}`"
+              data-nav-measure-item
+              class="tab-bar__tab tab-bar__tab--measure"
+            >
+              <span class="tab-bar__tab-icon">
+                <component :is="item.icon" class="tab-bar__tab-svg" />
+              </span>
+              <span class="tab-bar__tab-label">{{ item.label }}</span>
+            </span>
+            <span data-nav-measure-more class="tab-bar__tab tab-bar__tab--more tab-bar__tab--measure">
+              <span class="tab-bar__tab-icon">
+                <Ellipsis class="tab-bar__tab-svg" />
+              </span>
+              <span class="tab-bar__tab-label">{{ '更多' }}</span>
+              <ChevronDown class="tab-bar__more-chevron" aria-hidden="true" />
+            </span>
+          </div>
         </div>
         <Teleport
           v-if="navMoreOpen"
@@ -454,6 +336,7 @@ watch(
           <div class="tab-bar__more-portal">
             <div class="tab-bar__more-backdrop" aria-hidden="true" @click="navMoreOpen = false" />
             <div
+              id="nav-more-menu"
               ref="navMoreMenuRef"
               class="tab-bar__more-menu"
               role="menu"
@@ -486,13 +369,7 @@ watch(
                   "
                 >
                   <span class="tab-bar__more-item-icon">
-                    <img
-                      v-if="item.type === 'svg'"
-                      :src="item.icon"
-                      class="tab-bar__tab-svg"
-                      alt=""
-                    />
-                    <component v-else :is="item.icon" class="tab-bar__tab-svg" />
+                    <component :is="item.icon" class="tab-bar__tab-svg" />
                   </span>
                   <span>{{ item.label }}</span>
                 </a>
@@ -545,36 +422,43 @@ watch(
           >
             <PowerOff class="w-4 h-4" />
           </button>
-          <template v-if="showSettingsTab">
-            <button
-              v-if="isSettingsLocked"
-              type="button"
+          <button
+            v-if="isSettingsLocked"
+            type="button"
+            class="icon-btn icon-btn--keep"
+            :title="'设置（已锁定）'"
+            :aria-label="'设置（已锁定）'"
+            @click="onSettingsClick"
+          >
+            <Settings class="w-4 h-4" />
+          </button>
+          <router-link
+            v-else
+            to="/settings"
+            custom
+            v-slot="{ navigate, href }"
+          >
+            <a
+              :href="href"
               class="icon-btn icon-btn--keep"
+              :aria-current="isSettingsRouteActive ? 'page' : undefined"
               :title="'设置'"
               :aria-label="'设置'"
-              @click="onSettingsClick"
+              @click="navigate"
             >
               <Settings class="w-4 h-4" />
-            </button>
-            <router-link
-              v-else
-              to="/settings"
-              custom
-              v-slot="{ navigate, href }"
-            >
-              <a
-                :href="href"
-                class="icon-btn icon-btn--keep"
-                :title="'设置'"
-                :aria-label="'设置'"
-                @click="navigate"
-              >
-                <Settings class="w-4 h-4" />
-              </a>
-            </router-link>
-          </template>
-          <button type="button" @click="toggleFullscreen" class="icon-btn" :title="'全屏'" :aria-label="'全屏'">
-            <Maximize2 class="w-4 h-4" />
+            </a>
+          </router-link>
+          <button
+            type="button"
+            @click="toggleFullscreen"
+            class="icon-btn"
+            :title="isFullscreen ? '退出全屏' : '全屏'"
+            :aria-label="isFullscreen ? '退出全屏' : '全屏'"
+            :aria-pressed="isFullscreen"
+          >
+            <Minimize2 v-if="isFullscreen" class="w-4 h-4" />
+            <Maximize2 v-else class="w-4 h-4" />
           </button>
         </div>
       </header>
@@ -661,7 +545,7 @@ watch(
         <EarthquakeSetupWizard v-model="showSetupWizard" />
         <SettingsLockModal
           :is-open="isSettingsLockOpen"
-          @close="isSettingsLockOpen = false"
+          @close="onSettingsLockClose"
           @success="onUnlockSuccess"
         />
         <!-- 实体快捷控制浮层宿主（灯/开关/空调等设备弹窗） -->

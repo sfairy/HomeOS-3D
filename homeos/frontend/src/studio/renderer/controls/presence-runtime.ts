@@ -1,4 +1,5 @@
 import type { HaEntityEntry } from '@/studio/shared/util/ha-entity'
+import { GAS_ENUM_STATES, SMOKE_ENUM_STATES } from '@/studio/platform/security-alarm-profile'
 
 interface PresenceStateEntry {
   state?: unknown
@@ -23,6 +24,8 @@ interface PresenceEventOptions {
 
 /** 人在传感器展示状态计算所需的选项。 */
 interface PresencePresentationOptions {
+  /** 传感器种类：presence / door-window / water-leak / smoke / natural-gas。 */
+  sensorKind?: unknown
   /** 触发动画的运动事件实体 id（只做真值判断，形状不定）。 */
   motionEvent?: unknown
   entityId?: unknown
@@ -33,6 +36,8 @@ interface PresencePresentationOptions {
   noMotionStateTimestamp?: number | null
 }
 
+export type PresenceSemanticTone = 'positive' | 'info' | 'warning' | 'danger' | 'muted' | 'neutral'
+
 /** 人形动画各段时长（秒）。 */
 interface PresenceAnimationDurations {
   orbit?: number
@@ -41,12 +46,21 @@ interface PresenceAnimationDurations {
   step?: number
 }
 
-/** 人在传感器展示结果（渲染器据此上色）。 */
-interface PresencePresentationResult {
+/** 传感器基础展示结果（渲染器据此上色）。 */
+interface PresenceBasePresentation {
   key: string
   label: string
   active: boolean
   available: boolean
+}
+
+/** 传感器完整展示结果：含语义 tone 与告警/运行/故障标记，供 2D 卡片与详情弹窗着色和 ARIA 共用。 */
+export interface PresencePresentationResult extends PresenceBasePresentation {
+  tone: PresenceSemanticTone
+  alert: boolean
+  warning: boolean
+  working: boolean
+  fault: boolean
 }
 
 /** 运动事件判定结果：`motionEvent` 是判别字段 —— 命中时超时参数已解析成数值。 */
@@ -83,6 +97,9 @@ interface PresenceAnimationDelays {
 interface PresenceHistoryEntry {
   timestamp?: unknown
   value?: unknown
+  event_type?: unknown
+  eventType?: unknown
+  attributes?: Record<string, unknown>
 }
 
 /** 实体注册表条目（即时消息墙 / 人在传感器只用到这几个字段）。 */
@@ -247,11 +264,11 @@ export function presenceMotionEventConfig(
     ),
   }
 }
-export function presenceSensorPresentation(
+function basePresenceSensorPresentation(
   stateSource: unknown,
   overrideMode = 'auto',
   presentationOptions: PresencePresentationOptions = {},
-): PresencePresentationResult {
+): PresenceBasePresentation {
   if (overrideMode === 'on')
     return {
       key: 'occupied',
@@ -371,6 +388,218 @@ export function presenceSensorPresentation(
         available: false,
       }
 }
+function makePresencePresentationResult(
+  key: string,
+  label: string,
+  tone: PresenceSemanticTone,
+  flags: Partial<
+    Pick<PresencePresentationResult, 'active' | 'available' | 'alert' | 'warning' | 'working' | 'fault'>
+  > = {},
+): PresencePresentationResult {
+  return {
+    key,
+    label,
+    active: flags.active ?? (key === 'occupied' || key === 'alert'),
+    available: flags.available ?? !['unavailable', 'unknown'].includes(key),
+    tone,
+    alert: flags.alert ?? key === 'alert',
+    warning: flags.warning ?? false,
+    working: flags.working ?? false,
+    fault: flags.fault ?? false,
+  }
+}
+
+const SENSOR_STATUS_ALIASES: Record<string, string> = {
+  preheat: 'warming',
+  preheating: 'warming',
+  warming: 'warming',
+  self_check: 'testing',
+  selfcheck: 'testing',
+  testing: 'testing',
+  monitoring: 'normal',
+  monitor: 'normal',
+  normal: 'normal',
+  sensor_expired: 'expired',
+  lifetime_expired: 'expired',
+  expired: 'expired',
+  fault: 'fault',
+  failure: 'fault',
+  error: 'fault',
+  dirty: 'dirty',
+  dust: 'dirty',
+  gas_leak: 'alarm',
+  leak: 'alarm',
+  alarm: 'alarm',
+  alert: 'alarm',
+  smoke_alarm: 'alarm',
+  fire: 'alarm',
+  high_temperature: 'alarm',
+}
+
+const BINARY_ACTIVE_STATES = new Set(['on', 'true', 'detected', 'occupied', 'present', 'home'])
+const BINARY_CLEAR_STATES = new Set(['off', 'false', 'clear', 'normal', 'ok', 'idle', 'safe', 'no_alarm'])
+
+function specializedCombustibleSensorPresentation(
+  sensorKind: 'natural-gas' | 'smoke',
+  stateSource: unknown,
+  overrideMode: string,
+): PresencePresentationResult | null {
+  if (overrideMode !== 'auto') return null
+  const rawState = resolveStateEntry(stateSource)
+  if (!rawState) return null
+  const rawText = String(rawState.state ?? '').trim(),
+    normalizedState = rawText.toLowerCase()
+  if (!rawText || ['unavailable', 'unknown', 'none', 'null'].includes(normalizedState)) return null
+  const enumStatus =
+      (sensorKind === 'natural-gas' ? GAS_ENUM_STATES : SMOKE_ENUM_STATES)[rawText] ||
+      SENSOR_STATUS_ALIASES[normalizedState],
+    status =
+      enumStatus ||
+      (BINARY_ACTIVE_STATES.has(normalizedState) ? 'alarm' : BINARY_CLEAR_STATES.has(normalizedState) ? 'normal' : '')
+  if (!status) return null
+  if (sensorKind === 'natural-gas') {
+    if (status === 'normal') return makePresencePresentationResult('clear', '监测正常', 'positive')
+    if (status === 'warming')
+      return makePresencePresentationResult('warming', '预热中', 'warning', { warning: true, working: true })
+    if (status === 'testing')
+      return makePresencePresentationResult('testing', '自检中', 'warning', { warning: true, working: true })
+    if (status === 'expired')
+      return makePresencePresentationResult('expired', '传感器寿命到期', 'danger', { fault: true })
+    if (status === 'fault') return makePresencePresentationResult('fault', '设备故障', 'danger', { fault: true })
+    return makePresencePresentationResult('alert', '天然气泄漏报警', 'warning', { alert: true, warning: true })
+  }
+  if (status === 'normal') return makePresencePresentationResult('clear', '监测正常', 'positive')
+  if (status === 'alarm') return makePresencePresentationResult('alert', '烟雾告警', 'danger', { alert: true })
+  if (status === 'dirty') return makePresencePresentationResult('dirty', '烟室积灰', 'warning', { warning: true })
+  if (status === 'expired')
+    return makePresencePresentationResult('expired', '传感器寿命到期', 'danger', { fault: true })
+  if (status === 'fault' || status === 'testing' || status === 'warming')
+    return makePresencePresentationResult(
+      status === 'fault' ? 'fault' : status,
+      status === 'fault' ? '设备故障' : status === 'testing' ? '自检中' : '预热中',
+      status === 'fault' ? 'danger' : 'warning',
+      status === 'fault' ? { fault: true } : { warning: true, working: true },
+    )
+  return null
+}
+
+function decoratePresencePresentationResult(
+  base: PresenceBasePresentation,
+  sensorKind: string,
+): PresencePresentationResult {
+  const key = base.key
+  if (sensorKind === 'natural-gas') {
+    if (key === 'occupied' || key === 'alert')
+      return {
+        ...base,
+        key: 'alert',
+        label: '天然气泄漏报警',
+        active: true,
+        available: true,
+        tone: 'warning',
+        alert: true,
+        warning: true,
+        working: false,
+        fault: false,
+      }
+    if (key === 'clear')
+      return {
+        ...base,
+        label: '监测正常',
+        tone: 'positive',
+        alert: false,
+        warning: false,
+        working: false,
+        fault: false,
+      }
+    return makePresencePresentationResult(key, base.label, 'muted', { available: base.available, active: false })
+  }
+  if (sensorKind === 'smoke') {
+    if (key === 'occupied' || key === 'alert')
+      return {
+        ...base,
+        key: 'alert',
+        label: '烟雾告警',
+        active: true,
+        available: true,
+        tone: 'danger',
+        alert: true,
+        warning: false,
+        working: false,
+        fault: false,
+      }
+    if (key === 'clear')
+      return {
+        ...base,
+        label: '监测正常',
+        tone: 'positive',
+        alert: false,
+        warning: false,
+        working: false,
+        fault: false,
+      }
+    return makePresencePresentationResult(key, base.label, 'muted', { available: base.available, active: false })
+  }
+  if (sensorKind === 'water-leak' && key === 'occupied')
+    return { ...base, tone: 'danger', alert: true, warning: false, working: false, fault: false }
+  if (sensorKind === 'door-window' && key === 'occupied')
+    return { ...base, tone: 'info', alert: false, warning: false, working: false, fault: false }
+  const tone: PresenceSemanticTone =
+    key === 'occupied'
+      ? sensorKind === 'water-leak'
+        ? 'danger'
+        : sensorKind === 'presence'
+          ? 'positive'
+          : 'info'
+      : key === 'clear'
+        ? sensorKind === 'water-leak'
+          ? 'positive'
+          : 'muted'
+        : 'muted'
+  return { ...base, tone, alert: false, warning: false, working: false, fault: false }
+}
+
+export function presenceSensorPresentation(
+  stateSource: unknown,
+  overrideMode = 'auto',
+  presentationOptions: PresencePresentationOptions = {},
+): PresencePresentationResult {
+  const sensorKind = String(presentationOptions.sensorKind || ''),
+    specialized =
+      sensorKind === 'natural-gas' || sensorKind === 'smoke'
+        ? specializedCombustibleSensorPresentation(sensorKind, stateSource, overrideMode)
+        : null
+  if (specialized) return specialized
+  return decoratePresencePresentationResult(
+    basePresenceSensorPresentation(stateSource, overrideMode, presentationOptions),
+    sensorKind,
+  )
+}
+
+/** 把传感器展示结果映射为 DOM class 列表（`is-alert` / `is-warning` / `is-working` / `is-fault` 及基础态修饰符）。 */
+export function presenceSensorStateClassNames(
+  sensorKind: string,
+  presentation: Partial<PresencePresentationResult> | null | undefined,
+): string[] {
+  const source = presentation || {},
+    key = String(source.key || 'unknown')
+  let baseModifier = key
+  if (key === 'alert' || (key === 'occupied' && (sensorKind === 'smoke' || sensorKind === 'natural-gas')))
+    baseModifier = 'alert'
+  else if (key === 'occupied' && sensorKind === 'door-window') baseModifier = 'open'
+  else if (key === 'occupied' && sensorKind === 'water-leak') baseModifier = 'wet'
+  const alert = source.alert ?? baseModifier === 'alert',
+    warning = source.warning ?? (sensorKind === 'natural-gas' && alert),
+    working = source.working ?? ['warming', 'testing'].includes(key),
+    fault = source.fault ?? ['fault', 'expired'].includes(key),
+    classes = ['is-' + baseModifier]
+  if (alert) classes.push('is-alert')
+  if (warning) classes.push('is-warning')
+  if (working) classes.push('is-working')
+  if (fault) classes.push('is-fault')
+  return [...new Set(classes)]
+}
+
 export function presenceStateTimestamp(stateRecord: unknown): number | null {
   const resolvedState = resolveStateEntryOrEmpty(stateRecord),
     rawTimestamp =
@@ -431,13 +660,21 @@ export function presenceHistoryBuckets(
     windowMs = Math.max(1, Number(windowHours) || 24) * 60 * 60 * 1000,
     windowStartMs = nowValue - windowMs,
     entries = (Array.isArray(historyEntries) ? historyEntries : [])
-      .map((historyEntry) => ({
-        timestamp: Date.parse(String(historyEntry?.timestamp ?? '')),
-        state: {
-          state: historyEntry?.value,
-          lastChanged: historyEntry?.timestamp,
-        } as PresenceStateEntry,
-      }))
+      .map((historyEntry) => {
+        const eventType = historyEntry?.event_type ?? historyEntry?.eventType ?? historyEntry?.attributes?.event_type
+        const attributes = {
+          ...(historyEntry?.attributes && typeof historyEntry.attributes === 'object' ? historyEntry.attributes : {}),
+          ...(eventType != null && String(eventType).trim() ? { event_type: String(eventType) } : {}),
+        }
+        return {
+          timestamp: Date.parse(String(historyEntry?.timestamp ?? '')),
+          state: {
+            state: historyEntry?.value,
+            attributes,
+            lastChanged: historyEntry?.timestamp,
+          } as PresenceStateEntry,
+        }
+      })
       .filter((validEntry) => Number.isFinite(validEntry.timestamp))
       .sort((firstEntry, secondEntry) => firstEntry.timestamp - secondEntry.timestamp),
     currentTimestamp = presenceStateTimestamp(currentState)
@@ -458,7 +695,8 @@ export function presenceHistoryBuckets(
       previousEntry = entries[entryIndex]
       entryIndex += 1
     }
-    const entryAtBucket = previousEntry || entries[entryIndex] || null
+    // 窗口起点之前还没有任何历史点时，不用「未来的第一条」回填，保持未知而不是伪装成过去状态。
+    const entryAtBucket = previousEntry || null
     bucketStates.push(
       presenceSensorPresentation(entryAtBucket?.state, 'auto', {
         ...bucketOptions,

@@ -68,6 +68,17 @@
   overflow-wrap: anywhere;
 }
 
+.water-safety__notice {
+  margin: 0;
+  padding: 6px 10px;
+  border: var(--hos-hairline) solid color-mix(in srgb, var(--hos-color-warning) 38%, transparent);
+  border-radius: var(--hos-radius-control);
+  background: color-mix(in srgb, var(--hos-color-warning) 12%, transparent);
+  color: var(--hos-color-warning);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
 /* 状态胶囊 */
 .water-safety__pill {
   margin-left: auto;

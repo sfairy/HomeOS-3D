@@ -261,14 +261,27 @@
   }
 
   .hcc-card__summary-name {
-    /* 名字不参与收缩：宁可让读数列靠右，也不能把「室内」截成「室…」 */
-    flex: 0 0 auto;
-    max-width: 5.5em;
+    /* 名称占据剩余宽度，只有真的放不下时才省略并保留完整 title 提示，不再被 5.5em 硬截断。 */
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    color: rgba(226, 232, 240, 0.82);
+    color: var(--wk-ink, rgba(226, 232, 240, 0.82));
     font-weight: 500;
+  }
+
+  .hcc-card__summary-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 
   /* 名字与读数之间的弹性空隙：读数成组推到胶囊右侧，名字短（室外）和名字长（老人房）都以同样的右边界结束，读数列因此对齐。注意：app-shell 整体缩放约 0.53，这里的 px 会被折半显示，因此间距按「视觉值的两倍」给 —— 5px 在屏幕上只有 2.6px，等于没有。 */
@@ -332,43 +345,43 @@
 
   /* ── 舒适度分级配色 ── 色相承载语义：偏冷 → 蓝青，舒适 → 绿，偏热 → 珊瑚，偏干 → 琥珀，潮湿 → 靛蓝。整体比常见状态色降一档饱和度（暗底上过饱和的颜色互相抢），舒适是常态所以给最柔的绿，偏冷 / 偏热 / 干燥这些异常等级再稍微提饱和，让问题房间自己跳出来。 */
   .hcc-card__summary-cell.is-temp-cold {
-    --hcc-level-color: #8bb8f2;
+    --hcc-level-color: var(--wk-vis-comfort-cold, #73c8ff);
   }
 
   .hcc-card__summary-cell.is-temp-cool {
-    --hcc-level-color: #7ec8d2;
+    --hcc-level-color: var(--wk-vis-comfort-cool, #7ec8d2);
   }
 
   .hcc-card__summary-cell.is-temp-comfortable {
-    --hcc-level-color: #7fcca7;
+    --hcc-level-color: var(--wk-vis-comfort-ideal, #5fd69a);
   }
 
   .hcc-card__summary-cell.is-temp-warm {
-    --hcc-level-color: #e8c07a;
+    --hcc-level-color: var(--wk-vis-comfort-warm, #ffb020);
   }
 
   .hcc-card__summary-cell.is-temp-hot {
-    --hcc-level-color: #f08e8e;
+    --hcc-level-color: var(--wk-vis-comfort-hot, #ff6b72);
   }
 
   .hcc-card__summary-cell.is-hum-dry {
-    --hcc-level-color: #e8a978;
+    --hcc-level-color: var(--wk-vis-comfort-dry, #e8a978);
   }
 
   .hcc-card__summary-cell.is-hum-slightly-dry {
-    --hcc-level-color: #dcc68a;
+    --hcc-level-color: var(--wk-vis-comfort-slightly-dry, #dcc68a);
   }
 
   .hcc-card__summary-cell.is-hum-comfortable {
-    --hcc-level-color: #7fcca7;
+    --hcc-level-color: var(--wk-vis-comfort-ideal, #5fd69a);
   }
 
   .hcc-card__summary-cell.is-hum-slightly-humid {
-    --hcc-level-color: #8bb8ea;
+    --hcc-level-color: var(--wk-vis-comfort-slightly-humid, #8bb8ea);
   }
 
   .hcc-card__summary-cell.is-hum-humid {
-    --hcc-level-color: #9aa4e2;
+    --hcc-level-color: var(--wk-vis-comfort-humid, #9aa4e2);
   }
 
   /* 无读数 / 无法分级时退回中性灰，不假装「舒适」 */

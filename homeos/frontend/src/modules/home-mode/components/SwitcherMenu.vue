@@ -35,6 +35,8 @@ const props = defineProps({
   modeContext: { type: Object, required: true },
   /** 切换请求进行中：禁用点击，避免「点了没反应」的静默丢弃 */
   acting: { type: Boolean, default: false },
+  /** HA 未就绪：禁用模式切换项，但保留「退出模式」以便强制退出恢复 */
+  controlBlocked: { type: Boolean, default: false },
   /** 激活态读取失败原因（非空时菜单顶部提示，避免把读失败当成「没有激活模式」） */
   stateError: { type: String, default: '' },
   /** 待恢复快照模式：[{ id, name, entities }] */
@@ -59,6 +61,38 @@ const sections = computed(() => {
 function logReason(reason) {
   return homeModeLogReasonLabel(reason || '')
 }
+
+/** 菜单内可用控件（供方向键 / Home / End 循环聚焦） */
+function menuControls(root) {
+  if (!root) return []
+  return Array.from(root.querySelectorAll('button:not(:disabled), a[href]'))
+}
+
+/** 菜单内键盘导航：方向键 / Home / End 移到相邻控件；Esc 由全局 Esc 层级栈处理 */
+function onMenuKeydown(event) {
+  const controls = menuControls(event.currentTarget)
+  if (!controls.length) return
+  const current = controls.indexOf(document.activeElement)
+  let next = -1
+  switch (event.key) {
+    case 'ArrowDown':
+      next = (current + 1 + controls.length) % controls.length
+      break
+    case 'ArrowUp':
+      next = (current - 1 + controls.length) % controls.length
+      break
+    case 'Home':
+      next = 0
+      break
+    case 'End':
+      next = controls.length - 1
+      break
+    default:
+      return
+  }
+  event.preventDefault()
+  controls[next]?.focus()
+}
 </script>
 
 <template>
@@ -66,12 +100,16 @@ function logReason(reason) {
     <Transition name="dropdown">
       <div
         v-if="open"
+        id="home-mode-switcher-menu"
         :ref="registerMenuRef"
+        role="dialog"
+        aria-label="家庭模式切换"
         :class="[
           'home-mode-switcher__menu',
           menuPlacement === 'top' && 'home-mode-switcher__menu--top',
         ]"
         :style="menuStyle"
+        @keydown="onMenuKeydown"
       >
         <div v-if="loading" class="home-mode-switcher__empty">{{ '加载中…' }}</div>
         <template v-else>
@@ -100,9 +138,9 @@ function logReason(reason) {
                   section.overlay && 'home-mode-switcher__item--overlay',
                   activeModeIds.includes(String(m.id)) && 'home-mode-switcher__item--active',
                 ]"
-                :disabled="acting"
+                :disabled="acting || controlBlocked"
                 :aria-pressed="activeModeIds.includes(String(m.id))"
-                :title="m.name"
+                :title="controlBlocked ? 'HA 未就绪，暂不可切换模式' : m.name"
                 @click="emit('select-mode', m)"
               >
                 <component
@@ -117,6 +155,9 @@ function logReason(reason) {
                 />
               </button>
             </div>
+          </div>
+          <div v-if="controlBlocked" class="home-mode-switcher__hint home-mode-switcher__hint--error">
+            {{ 'HA 未就绪，暂不可切换模式；可先退出当前模式或稍后重试。' }}
           </div>
           <div v-if="singleActiveMode && baseModes.length > 1" class="home-mode-switcher__hint">
             {{ '同一时间只生效一个家庭状态；叠加活动可同时进行' }}

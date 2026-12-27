@@ -27,7 +27,7 @@ export const buildRouter: MdBuilder = (g) => `
   ${mdCircle(86, 29, 3, g.copper)}
   ${mdCircle(102, 27, 3, g.copper)}
   ${mdPath('M46 30 Q60 18 74 30', 'none', 'class="md-wifi" stroke="#8fe6f7" stroke-width="2"')}
-  ${mdPath('M40 24 Q60 6 80 24', 'none', 'class="md-wifi" stroke="#8fe6f7" stroke-width="2" style="animation-delay:-0.6s"')}
+  ${mdPath('M40 24 Q60 6 80 24', 'none', 'class="md-wifi md-delay-06" stroke="#8fe6f7" stroke-width="2"')}
   ${mdCircle(60, 38, 2.4, '#8fe6f7', 'class="md-blink"')}
   ${mdRect(14, 62, 92, 32, 10, g.pearl)}
   ${mdRect(14, 76, 92, 18, 9, g.panel)}
@@ -35,7 +35,7 @@ export const buildRouter: MdBuilder = (g) => `
   ${mdSlats(28, 66, 40, 9, 9, g.dark, 1.4)}
   ${mdText(82, 71, 'WiFi 6', 4.2)}
   ${mdCircle(30, 86, 2, '#8fe6f7', 'class="md-blink"')}
-  ${mdCircle(38, 86, 2, '#8fe6f7', 'class="md-blink" style="animation-delay:-0.4s"')}
+  ${mdCircle(38, 86, 2, '#8fe6f7', 'class="md-blink md-delay-04"')}
   ${mdCircle(46, 86, 2, g.metal)}
   ${mdCircle(54, 86, 2, g.metal)}
   ${mdRect(70, 83, 28, 5, 2.4, g.dark)}
@@ -120,10 +120,10 @@ export const buildNetworkCabinet: MdBuilder = (g) => `
   ${mdSlats(41, 68, 22, 4, 6, g.dark, 1)}
   ${mdSlats(41, 80, 22, 4, 6, g.dark, 1)}
   ${mdCircle(74, 34, 1.4, '#8fe6f7', 'class="md-blink"')}
-  ${mdCircle(78, 46, 1.4, '#8fe6f7', 'class="md-blink" style="animation-delay:-0.4s"')}
-  ${mdCircle(74, 58, 1.4, g.copper, 'class="md-blink" style="animation-delay:-0.8s"')}
-  ${mdCircle(78, 70, 1.4, '#8fe6f7', 'class="md-blink" style="animation-delay:-0.2s"')}
-  ${mdCircle(74, 82, 1.4, '#8fe6f7', 'class="md-blink" style="animation-delay:-1s"')}
+  ${mdCircle(78, 46, 1.4, '#8fe6f7', 'class="md-blink md-delay-04"')}
+  ${mdCircle(74, 58, 1.4, g.copper, 'class="md-blink md-delay-08"')}
+  ${mdCircle(78, 70, 1.4, '#8fe6f7', 'class="md-blink md-delay-02"')}
+  ${mdCircle(74, 82, 1.4, '#8fe6f7', 'class="md-blink md-delay-10"')}
   ${mdPath('M36 14 L56 14 L46 28 L36 28 Z', '#ffffff', 'opacity="0.14"')}
   ${mdRect(28, 30, 4, 18, 2, g.metal)}
   ${mdRect(88, 30, 4, 18, 2, g.copper)}
@@ -250,7 +250,7 @@ export const buildPlayStation: MdBuilder = (g) => `
   ${mdPath('M32 24 Q28 46 28 90 L32 92 Q32 46 38 22 Z', '#ffffff', 'opacity="0.6"')}
   ${mdRect(47, 16, 26, 84, 9, g.dark)}
   ${mdPath('M52 20 Q50 50 52 96', 'none', 'class="md-pulse" stroke="#8fe6f7" stroke-width="2.4"')}
-  ${mdPath('M68 20 Q70 50 68 96', 'none', 'class="md-pulse" stroke="#8fe6f7" stroke-width="2.4" style="animation-delay:-0.8s"')}
+  ${mdPath('M68 20 Q70 50 68 96', 'none', 'class="md-pulse md-delay-08" stroke="#8fe6f7" stroke-width="2.4"')}
   ${mdLine(54, 32, 66, 32, g.metal, 1.6, 'opacity="0.7"')}
   ${mdRect(58, 62, 4, 4, 1, g.copper)}
   ${mdRect(57, 80, 6, 2.4, 1.2, g.metal)}
@@ -310,12 +310,12 @@ export const buildPetFountain: MdBuilder = (g) => `
   ${mdEllipse(60, 62, 38, 12, g.white)}
   ${mdEllipse(60, 62, 32, 9, g.water, 'opacity="0.8"')}
   ${mdEllipse(60, 62, 22, 5.6, 'none', 'class="md-ripple" stroke="#ffffff" stroke-width="1.6" opacity="0.8"')}
-  ${mdEllipse(60, 62, 12, 3.2, 'none', 'class="md-ripple" stroke="#ffffff" stroke-width="1.4" opacity="0.7" style="animation-delay:-1s"')}
+  ${mdEllipse(60, 62, 12, 3.2, 'none', 'class="md-ripple md-delay-10" stroke="#ffffff" stroke-width="1.4" opacity="0.7"')}
   ${mdRect(53, 38, 14, 24, 6, g.pearl)}
   ${mdEllipse(60, 38, 9, 4, g.white, 'stroke="' + g.metal + '" stroke-width="1.2"')}
   ${mdCircle(60, 36, 2.4, g.copper)}
   ${mdPath('M50 38 Q44 42 44 50', 'none', 'class="md-stream" stroke="#bfe9ff" stroke-width="2.4" stroke-dasharray="4 4"')}
-  ${mdPath('M70 38 Q76 42 76 50', 'none', 'class="md-stream" stroke="#bfe9ff" stroke-width="2.4" stroke-dasharray="4 4" style="animation-delay:-0.5s"')}
+  ${mdPath('M70 38 Q76 42 76 50', 'none', 'class="md-stream md-delay-05" stroke="#bfe9ff" stroke-width="2.4" stroke-dasharray="4 4"')}
   ${mdRect(30, 82, 10, 3, 1.5, g.copper, 'opacity="0.7"')}
   ${mdCircle(78, 88, 1.8, '#8fe6f7', 'class="md-blink"')}
   ${mdRect(36, 98, 8, 3, 1.5, g.dark)}
@@ -362,7 +362,7 @@ export const buildAquarium: MdBuilder = (g) => `
     ${mdPath('M32 70 Q28 58 34 46 Q36 58 34 70 Z', g.plant)}
     ${mdPath('M38 70 Q38 54 42 44 Q44 58 42 70 Z', g.plant, 'opacity="0.85"')}
   </g>
-  <g class="md-sway" style="animation-delay:-1.2s">
+  <g class="md-sway md-delay-12">
     ${mdPath('M84 70 Q80 58 86 48 Q88 60 86 70 Z', g.plant)}
     ${mdPath('M78 70 Q76 60 80 52 Q82 62 80 70 Z', g.plant, 'opacity="0.8"')}
   </g>
@@ -370,12 +370,12 @@ export const buildAquarium: MdBuilder = (g) => `
     ${mdPath('M48 48 Q56 42 64 48 Q56 54 48 48 Z M48 48 L42 44 L43 52 Z', '#f0a04a')}
     ${mdCircle(61, 46.6, 1, g.dark)}
   </g>
-  <g class="md-swim" style="animation-delay:-1.5s">
+  <g class="md-swim md-delay-15">
     ${mdPath('M70 58 Q76 54 82 58 Q76 62 70 58 Z M70 58 L66 55 L67 61 Z', '#6fd0e8')}
     ${mdCircle(80, 57.2, 0.9, g.dark)}
   </g>
   ${mdCircle(40, 60, 1.6, '#ffffff', 'class="md-bubble" opacity="0.8"')}
-  ${mdCircle(43, 52, 1.3, '#ffffff', 'class="md-bubble" style="animation-delay:-1s" opacity="0.7"')}
+  ${mdCircle(43, 52, 1.3, '#ffffff', 'class="md-bubble md-delay-10" opacity="0.7"')}
   ${mdRect(22, 30, 8, 34, 3, '#ffffff', 'opacity="0.16"')}
   ${mdRect(16, 84, 88, 22, 7, g.wood)}
   ${mdLine(60, 86, 60, 104, g.dark, 1.2, 'opacity="0.5"')}

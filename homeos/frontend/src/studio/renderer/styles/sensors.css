@@ -6,17 +6,25 @@
   overflow: visible;
   border: 0;
   background: transparent;
-  color: var(--hb-door-window-accent, #77d6be);
-  opacity: 1;
-  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--hb-door-window-accent, #77d6be) 25%, transparent));
+  color: var(--wk-sensor-offline, var(--wk-muted, #8794a1));
+  opacity: 0.64;
+  filter: none;
   transition:
+    color 0.3s ease,
     opacity 0.3s ease,
     filter 0.3s ease;
   container-type: size;
 }
-.hb-door-window-sensor:not(.is-open) {
-  opacity: 0;
-  filter: none;
+.hb-door-window-sensor.is-open {
+  color: var(--hb-door-window-accent, var(--wk-sensor-info, var(--wk-info, #43d2e6)));
+  opacity: 1;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, currentColor 25%, transparent));
+}
+.hb-door-window-sensor.is-unknown,
+.hb-door-window-sensor.is-unavailable {
+  color: var(--wk-sensor-offline, var(--wk-muted, #8794a1));
+  opacity: 0.44;
+  filter: grayscale(1);
 }
 .hb-door-window-visual {
   position: relative;
@@ -67,11 +75,15 @@
 .hb-door-window-panel.left {
   left: 5%;
   transform-origin: 0 50%;
-  animation: hb-door-window-left-open 0.72s cubic-bezier(0.2, 0.78, 0.22, 1) both;
 }
 .hb-door-window-panel.right {
   right: 5%;
   transform-origin: 100% 50%;
+}
+.hb-door-window-sensor.is-open .hb-door-window-panel.left {
+  animation: hb-door-window-left-open 0.72s cubic-bezier(0.2, 0.78, 0.22, 1) both;
+}
+.hb-door-window-sensor.is-open .hb-door-window-panel.right {
   animation: hb-door-window-right-open 0.72s cubic-bezier(0.2, 0.78, 0.22, 1) both;
 }
 .hb-door-window-panel i {
@@ -111,13 +123,16 @@
   border-radius: 50%;
   opacity: 0;
   transform: translate(-50%, -50%) scale(0.45);
+}
+.hb-door-window-sensor.is-open .hb-door-window-airflow i {
   animation: hb-door-window-airflow 2.4s ease-out infinite;
 }
-.hb-door-window-airflow i:nth-child(2) {
+.hb-door-window-sensor.is-open .hb-door-window-airflow i:nth-child(2) {
   animation-delay: -0.8s;
 }
-.hb-door-window-airflow i:nth-child(3) {
-  animation-delay: -1.6s;
+.hb-door-window-sensor.is-open .hb-door-window-airflow i:nth-child(3) {
+  animation: none;
+  opacity: 0.12;
 }
 @keyframes hb-door-window-left-open {
   0% {
@@ -161,18 +176,26 @@
   height: 100%;
   overflow: visible;
   border: 0;
-  color: var(--hb-water-leak-accent, #42c8ff);
+  color: var(--wk-sensor-offline, var(--wk-muted, #8794a1));
   background: transparent;
-  opacity: 1;
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--hb-water-leak-accent, #42c8ff) 14%, transparent));
+  opacity: 0.6;
+  filter: none;
   transition:
+    color 0.3s ease,
     opacity 0.3s ease,
     filter 0.3s ease;
   container-type: size;
 }
-.hb-water-leak-sensor:not(.is-wet) {
-  opacity: 0;
-  filter: none;
+.hb-water-leak-sensor.is-wet {
+  color: var(--hb-water-leak-accent, var(--wk-sensor-alert, var(--wk-danger, #ff6b72)));
+  opacity: 1;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, currentColor 24%, transparent));
+}
+.hb-water-leak-sensor.is-unknown,
+.hb-water-leak-sensor.is-unavailable {
+  color: var(--wk-sensor-offline, var(--wk-muted, #8794a1));
+  opacity: 0.42;
+  filter: grayscale(1);
 }
 .hb-water-leak-visual {
   position: relative;
@@ -196,8 +219,11 @@
     color-mix(in srgb, currentColor 24%, transparent) 53%,
     transparent 75%
   );
-  opacity: 0.5;
+  opacity: 0.36;
   transform: translate(-50%);
+}
+.hb-water-leak-sensor.is-wet .hb-water-leak-puddle {
+  opacity: 0.5;
   animation: hb-water-leak-puddle 2.2s ease-in-out infinite;
 }
 .hb-water-leak-puddle:before {
@@ -231,13 +257,16 @@
   border-radius: 50%;
   opacity: 0;
   transform: translate(-50%, -50%) scale(0.45);
+}
+.hb-water-leak-sensor.is-wet .hb-water-leak-ripples i {
   animation: hb-water-leak-ripple 2.2s ease-out infinite;
 }
-.hb-water-leak-ripples i:nth-child(2) {
+.hb-water-leak-sensor.is-wet .hb-water-leak-ripples i:nth-child(2) {
   animation-delay: -0.73s;
 }
-.hb-water-leak-ripples i:nth-child(3) {
-  animation-delay: -1.46s;
+.hb-water-leak-sensor.is-wet .hb-water-leak-ripples i:nth-child(3) {
+  animation: none;
+  opacity: 0.16;
 }
 .hb-water-leak-droplet {
   position: absolute;
@@ -250,7 +279,11 @@
   overflow: visible;
   color: currentColor;
   filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 22%, transparent));
+  opacity: 0.55;
   transform: translate(-50%) scale(0.82);
+}
+.hb-water-leak-sensor.is-wet .hb-water-leak-droplet {
+  opacity: 1;
   animation: hb-water-leak-drop 2.2s cubic-bezier(0.36, 0.04, 0.5, 0.96) infinite;
 }
 .hb-water-leak-droplet .body {
@@ -322,19 +355,47 @@
   height: 100%;
   overflow: visible;
   border: 0;
-  color: var(--hb-smoke-accent, #fff);
+  color: var(--wk-sensor-offline, var(--wk-muted, #8794a1));
   background: transparent;
-  opacity: 1;
-  filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 13%, transparent));
+  opacity: 0.55;
+  filter: none;
   transition:
+    color 0.3s ease,
     opacity 0.3s ease,
     filter 0.3s ease;
-  pointer-events: none;
   container-type: size;
 }
-.hb-smoke-sensor:not(.is-alert) {
-  opacity: 0;
-  filter: none;
+.hb-smoke-sensor.is-alert {
+  color: var(--hb-smoke-accent, var(--wk-sensor-alert, var(--wk-danger, #ff6b72)));
+  opacity: 1;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, currentColor 22%, transparent));
+}
+.hb-smoke-sensor.is-clear {
+  color: var(--wk-sensor-active, var(--wk-success, #5fd69a));
+  opacity: 0.9;
+}
+.hb-smoke-sensor.is-warning,
+.hb-smoke-sensor.is-dirty {
+  color: var(--wk-sensor-warning, var(--wk-warning, #ffb020));
+  opacity: 0.92;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, currentColor 20%, transparent));
+}
+.hb-smoke-sensor.is-fault,
+.hb-smoke-sensor.is-expired {
+  color: var(--wk-sensor-alert, var(--wk-danger, #ff6b72));
+  opacity: 0.96;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, currentColor 18%, transparent));
+  animation: hb-sensor-fault-pulse 2.4s ease-in-out infinite;
+}
+.hb-smoke-sensor.is-working .hb-smoke-ground {
+  animation: hb-smoke-ground-breathe 3.4s ease-in-out infinite;
+}
+.hb-smoke-sensor.is-unknown,
+.hb-smoke-sensor.is-unavailable {
+  color: var(--wk-sensor-offline, var(--wk-muted, #8794a1));
+  opacity: 0.4;
+  filter: grayscale(1);
+  animation: none;
 }
 .hb-smoke-visual {
   position: absolute;
@@ -357,8 +418,11 @@
     color-mix(in srgb, currentColor 11%, transparent) 42%,
     transparent 74%
   );
-  opacity: 0.72;
+  opacity: 0.36;
   transform: translate(-50%);
+}
+.hb-smoke-sensor.is-alert .hb-smoke-ground {
+  opacity: 0.72;
   animation: hb-smoke-ground-breathe 5.8s ease-in-out infinite;
 }
 .hb-smoke-wisps {
@@ -378,25 +442,36 @@
   stroke-width: 4.2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0;
+  opacity: 0.36;
   filter: drop-shadow(0 0 1px color-mix(in srgb, currentColor 15%, transparent));
   transform-box: fill-box;
   transform-origin: center;
+}
+.hb-smoke-sensor.is-alert .hb-smoke-wisps path {
+  opacity: 0;
   animation: hb-smoke-wisp 5.6s cubic-bezier(0.22, 0.55, 0.36, 1) infinite;
 }
 .hb-smoke-wisps path:nth-child(1) {
   stroke-width: 3.7;
+}
+.hb-smoke-sensor.is-alert .hb-smoke-wisps path:nth-child(1) {
   animation-delay: -4.35s;
   animation-duration: 6s;
 }
 .hb-smoke-wisps path:nth-child(2) {
+  opacity: 0.42;
+}
+.hb-smoke-sensor.is-alert .hb-smoke-wisps path:nth-child(2) {
   animation-delay: -2.55s;
   animation-duration: 5.6s;
 }
 .hb-smoke-wisps path:nth-child(3) {
   stroke-width: 3.4;
-  animation-delay: -0.8s;
-  animation-duration: 6.2s;
+  opacity: 0.3;
+}
+.hb-smoke-sensor.is-alert .hb-smoke-wisps path:nth-child(3) {
+  animation: none;
+  opacity: 0.24;
 }
 @keyframes hb-smoke-wisp {
   0% {
@@ -432,19 +507,56 @@
   height: 100%;
   overflow: visible;
   border: 0;
-  color: var(--hb-natural-gas-accent, #ffb347);
+  color: var(--wk-sensor-offline, var(--wk-muted, #8794a1));
   background: transparent;
-  opacity: 1;
-  filter: drop-shadow(0 0 4px color-mix(in srgb, currentColor 16%, transparent));
+  opacity: 0.55;
+  filter: none;
   transition:
+    color 0.3s ease,
     opacity 0.3s ease,
     filter 0.3s ease;
-  pointer-events: none;
   container-type: size;
 }
-.hb-natural-gas-sensor:not(.is-alert) {
-  opacity: 0;
-  filter: none;
+.hb-natural-gas-sensor.is-alert {
+  color: var(--hb-natural-gas-accent, var(--wk-sensor-warning, var(--wk-warning, #ffb020)));
+  opacity: 1;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, currentColor 20%, transparent));
+}
+.hb-natural-gas-sensor.is-clear {
+  color: var(--wk-sensor-active, var(--wk-success, #5fd69a));
+  opacity: 0.9;
+}
+.hb-natural-gas-sensor.is-warning,
+.hb-natural-gas-sensor.is-working {
+  color: var(--wk-sensor-warning, var(--wk-warning, #ffb020));
+  opacity: 0.94;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, currentColor 18%, transparent));
+}
+.hb-natural-gas-sensor.is-working .hb-natural-gas-visual {
+  animation: hb-natural-gas-breathe 3.2s ease-in-out infinite;
+}
+.hb-natural-gas-sensor.is-fault,
+.hb-natural-gas-sensor.is-expired {
+  color: var(--wk-sensor-alert, var(--wk-danger, #ff6b72));
+  opacity: 0.96;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, currentColor 18%, transparent));
+  animation: hb-sensor-fault-pulse 2.4s ease-in-out infinite;
+}
+.hb-natural-gas-sensor.is-unknown,
+.hb-natural-gas-sensor.is-unavailable {
+  color: var(--wk-sensor-offline, var(--wk-muted, #8794a1));
+  opacity: 0.4;
+  filter: grayscale(1);
+  animation: none;
+}
+@keyframes hb-sensor-fault-pulse {
+  0%,
+  to {
+    opacity: 0.62;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 .hb-natural-gas-visual {
   position: absolute;
@@ -452,6 +564,8 @@
   display: block;
   overflow: visible;
   pointer-events: none;
+}
+.hb-natural-gas-sensor.is-alert .hb-natural-gas-visual {
   animation: hb-natural-gas-breathe 5.8s ease-in-out infinite;
 }
 .hb-natural-gas-haze {
@@ -489,23 +603,31 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 28 10;
+  opacity: 0.42;
+}
+.hb-natural-gas-sensor.is-alert .hb-natural-gas-currents path {
   opacity: 0.62;
   animation: hb-natural-gas-flow 7.6s linear infinite;
 }
 .hb-natural-gas-currents path:nth-child(1) {
   stroke-width: 2.8;
+  opacity: 0.3;
+}
+.hb-natural-gas-sensor.is-alert .hb-natural-gas-currents path:nth-child(1) {
   opacity: 0.46;
   animation-delay: -5.2s;
 }
-.hb-natural-gas-currents path:nth-child(2) {
+.hb-natural-gas-sensor.is-alert .hb-natural-gas-currents path:nth-child(2) {
   animation-delay: -2.8s;
   animation-duration: 7s;
 }
 .hb-natural-gas-currents path:nth-child(3) {
   stroke-width: 2.7;
-  opacity: 0.43;
-  animation-delay: -1s;
-  animation-duration: 8.3s;
+  opacity: 0.28;
+}
+.hb-natural-gas-sensor.is-alert .hb-natural-gas-currents path:nth-child(3) {
+  animation: none;
+  opacity: 0.36;
 }
 @keyframes hb-natural-gas-breathe {
   0%,
@@ -532,10 +654,10 @@
     animation: none !important;
     transition: none !important;
   }
-  .hb-smoke-wisps path {
+  .hb-smoke-sensor.is-alert .hb-smoke-wisps path {
     opacity: 0.52;
   }
-  .hb-natural-gas-visual {
+  .hb-natural-gas-sensor.is-alert .hb-natural-gas-visual {
     opacity: 0.8;
   }
 }

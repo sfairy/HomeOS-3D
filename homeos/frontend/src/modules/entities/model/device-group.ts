@@ -6,6 +6,7 @@ import {
   computeOfflineCriticalSet,
   groupOfflineByDevice,
   BATTERY_LOW_THRESHOLD,
+  batteryLevelTone,
   resolveBatteryLevel,
 } from '@/modules/entities/model/device-group-model'
 import type { HaEntityState } from '@/modules/entities/model/entity'
@@ -782,11 +783,12 @@ export function useDeviceGroupOffline(
     const e = getEntity(eid)
     return formatRelativeFromNow(e?.last_changed, '无记录')
   }
-  /** 按电量取色阶（<=20 红 / <=50 橙 / 其余绿）。 */
+  /** 按电量取色阶（共享 `batteryLevelTone()`：≤20 危险红 / ≤40 警告橙 / 其余绿）。 */
   function batteryColor(v: number) {
-    return v <= 20
+    const tone = batteryLevelTone(v)
+    return tone === 'danger'
       ? { tone: 'tone-low', bg: 'bg-red-500', text: 'text-red-400' }
-      : v <= 50
+      : tone === 'warn'
         ? { tone: 'tone-mid', bg: 'bg-orange-500', text: 'text-orange-400' }
         : { tone: 'tone-ok', bg: 'bg-emerald-500', text: 'text-emerald-400' }
   }

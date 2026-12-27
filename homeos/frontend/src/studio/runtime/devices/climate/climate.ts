@@ -541,17 +541,30 @@ export function createClimatePanel({
   }
   function stepRangeValue(rangeFieldKey: any, delta: any) {
     if (!canControl()) return
-    const baseRangeValues = resolveRangeValues(),
-      nextRangeValues = {
-        target_temp_low: baseRangeValues.target_temp_low ?? deviceState.minimum,
-        target_temp_high: baseRangeValues.target_temp_high ?? deviceState.maximum,
-      }
-    ;(nextRangeValues as any)[rangeFieldKey] += baseRangeValues[rangeFieldKey] === null ? 0 : delta * deviceState.step!
-    ;(nextRangeValues as any)[rangeFieldKey] =
-      rangeFieldKey === 'target_temp_low'
-        ? Math.min((nextRangeValues as any)[rangeFieldKey], nextRangeValues.target_temp_high)
-        : Math.max((nextRangeValues as any)[rangeFieldKey], nextRangeValues.target_temp_low)
-    requestControl('set_temperature', nextRangeValues)
+    const step = deviceState.step ?? 1,
+      minimum = deviceState.minimum ?? 16,
+      maximum = deviceState.maximum ?? 30,
+      baseRangeValues = resolveRangeValues(),
+      baseLow = baseRangeValues.target_temp_low,
+      baseHigh = baseRangeValues.target_temp_high,
+      currentLow = baseLow ?? minimum,
+      currentHigh = baseHigh ?? maximum
+    let nextLow = currentLow,
+      nextHigh = currentHigh
+    // null 边界：未设置的一侧按边界值起步；朝边界外继续调整时保持原地，不发无效指令。
+    if (rangeFieldKey === 'target_temp_low') {
+      const raisedFromNull = baseLow === null ? (delta > 0 ? minimum + step : minimum) : currentLow + delta * step
+      nextLow = Math.min(Math.max(raisedFromNull, minimum), currentHigh)
+      if (nextLow === currentLow && baseLow === null && delta <= 0) return
+    } else {
+      const loweredFromNull = baseHigh === null ? (delta < 0 ? maximum - step : maximum) : currentHigh + delta * step
+      nextHigh = Math.min(Math.max(loweredFromNull, currentLow), maximum)
+      if (nextHigh === currentHigh && baseHigh === null && delta >= 0) return
+    }
+    requestControl('set_temperature', {
+      target_temp_low: nextLow,
+      target_temp_high: nextHigh,
+    })
   }
   async function sendControl(command: any) {
     if (!canControl()) return
@@ -569,11 +582,14 @@ export function createClimatePanel({
     render()
     let feedbackSession: any = null
     try {
-      if (
-        (previousControlPromise && (await previousControlPromise),
-        isDisposed || instanceAtSend !== instanceId || !canControl())
-      )
+      if (previousControlPromise) await previousControlPromise
+      if (isDisposed || instanceAtSend !== instanceId) return
+      if (!canControl()) {
+        // 排队期间实体变为不可控（不可用 / 忙 / 实例切换）：清掉乐观草稿与定时器，避免残留在 UI 上。
+        clearPendingState()
+        render()
         return
+      }
       deviceState.waterHeater && (feedbackSession = feedbackTracker.begin(command))
       await onControl(
         // 顺序有意义：排气扇在舞台侧的 deviceKind 是 `exhaust-fan`（与后端`_environment_device_flags.is_exhaust` 对应），而 `pedestalFan` 只是风扇能力位：先判排气扇，否则会发成 `fan` 被舞台本地拒绝
@@ -633,30 +649,32 @@ export function createClimatePanel({
   }
   function requestPresetOrMode(serviceName: any, optionValue: any) {
     const needStart = deviceState.purifier && serviceName === 'set_preset_mode' && !resolveDisplayPowerOn()
-    const queued = requestControl(serviceName, optionValue)
-    // 停机时点运行模式：补发开机（不能走 togglePower，草稿已把电源标成 on）
-    if (needStart && canControl())
+    // 停机时点运行模式：先发开机指令再设预设（队列按发送顺序串行，不能反过来让 set_preset_mode 先于 turn_on）。
+    if (needStart && canControl()) {
       try {
-        void sendControl(climatePowerControl(deviceState, true, modeHistory.get(deviceState.entityId)))
+        const startQueued = sendControl(climatePowerControl(deviceState, true, modeHistory.get(deviceState.entityId)))
+        const presetQueued = requestControl(serviceName, optionValue)
+        return Promise.allSettled([startQueued, presetQueued])
       } catch (powerError: any) {
-        errorText = powerError.message
-        render()
+        return ((errorText = powerError.message), render(), Promise.resolve([]))
       }
-    return queued
+    }
+    return requestControl(serviceName, optionValue)
   }
   powerButton.addEventListener('click', () => togglePower())
-  decreaseButton.addEventListener('click', () =>
-    requestControl(
-      'set_temperature',
-      resolveTemperature() === null ? deviceState.minimum : resolveTemperature() - deviceState.step!,
-    ),
-  )
-  increaseButton.addEventListener('click', () =>
-    requestControl(
-      'set_temperature',
-      resolveTemperature() === null ? deviceState.minimum : resolveTemperature() + deviceState.step,
-    ),
-  )
+  decreaseButton.addEventListener('click', () => {
+    const step = deviceState.step ?? 1,
+      minimum = deviceState.minimum ?? 16,
+      current = resolveTemperature()
+    requestControl('set_temperature', current === null ? minimum : Math.max(minimum, current - step))
+  })
+  increaseButton.addEventListener('click', () => {
+    const step = deviceState.step ?? 1,
+      minimum = deviceState.minimum ?? 16,
+      maximum = deviceState.maximum ?? 30,
+      current = resolveTemperature()
+    requestControl('set_temperature', current === null ? minimum : Math.min(maximum, current + step))
+  })
   function buildChoiceGroups() {
     popupPickers.close()
     replaceChildren(mainGroupsElement)
@@ -1003,9 +1021,10 @@ export function createClimatePanel({
       on: effectiveOn,
       running: effectiveRunning,
       available: !!displayState.available,
-      disabled: !!powerButton.disabled,
-      interactive: !powerButton.hidden && !powerButton.disabled,
+      disabled: !!powerButton.disabled || isSending || !!viewModel.busy,
+      interactive: !powerButton.hidden && !powerButton.disabled && !isSending && !viewModel.busy,
       hidden: !!powerButton.hidden,
+      busy: isSending || !!viewModel.busy,
       label: titleElement.textContent || '设备',
       accent: effectiveAccent,
       mode: effectiveMode,
@@ -1289,11 +1308,14 @@ export function createClimatePanel({
         pendingControlCount = 0
         pendingControlPromise = Promise.resolve()
         isSending = false
+        // 取消/关闭时同时清掉残留错误文案与成功态定时器，重开弹窗不显示上次失败信息。
+        errorText = ''
         clearPendingState()
         feedbackTracker.dispose()
         feedbackTracker = createFeedback()
         feedbackElement.textContent = ''
         feedbackElement.hidden = true
+        !isDisposed && render()
       },
     }
   )

@@ -5,9 +5,8 @@
       :key="row.key"
       class="hcc-card__summary-row"
       role="listitem"
-      :aria-label="describeRow(row)"
     >
-      <span class="hcc-card__summary-name" aria-hidden="true" :title="row.name">
+      <span class="hcc-card__summary-name" :title="row.name">
         {{ row.name }}
       </span>
 
@@ -37,6 +36,7 @@
         </span>
         <span v-else class="hcc-card__summary-cell is-placeholder" />
       </span>
+      <span class="hcc-card__summary-sr">{{ describeRow(row) }}</span>
     </div>
   </div>
 </template>
@@ -58,9 +58,9 @@ function levelClass(kind, level) {
   return level ? `is-${kind}-${level.key}` : `is-${kind}-unknown`
 }
 
-/** 把一行读数拼成读屏文案：视觉上是 `客厅 25.8° 35%`，符号与图标对读屏不友好，因此数值统一补上「度 / %」两个字，并把等级名一并念出来。 */
+/** 把一行读数拼成读屏文案：名称保持可见可读，读数区由这段隐藏文本补全单位与舒适度等级。 */
 function describeRow(row) {
-  const parts = [row.name]
+  const parts = []
   if (row.temperature !== null) {
     const level = row.temperatureLevel ? `（${row.temperatureLevel.label}）` : ''
     parts.push(`温度 ${formatSummaryValue(row.temperature, 'temp')} 度${level}`)
@@ -69,7 +69,7 @@ function describeRow(row) {
     const level = row.humidityLevel ? `（${row.humidityLevel.label}）` : ''
     parts.push(`湿度 ${formatSummaryValue(row.humidity, 'hum')}%${level}`)
   }
-  if (parts.length === 1) parts.push('暂无读数')
+  if (parts.length === 0) parts.push('暂无读数')
   return parts.join(' ')
 }
 </script>

@@ -76,6 +76,18 @@ export function createTelevisionPanel({
   artworkElement.alt = '正在播放的内容封面'
   artworkElement.addEventListener('error', () => {
     artworkElement.hidden = true
+    if (isDisposed || !artworkUrl) return
+    const failedArtworkUrl = artworkUrl
+    artworkFailedUrl = failedArtworkUrl
+    clearArtworkRetry()
+    // 封面失败不永久缓存：稍后清空 URL 并重试一次，避免一次加载失败后海报永久缺失。
+    artworkRetryTimer = setTimeout(() => {
+      artworkRetryTimer = null
+      if (isDisposed || artworkFailedUrl !== failedArtworkUrl || artworkUrl !== failedArtworkUrl) return
+      artworkUrl = ''
+      artworkFailedUrl = ''
+      if (!rootElement.hidden && viewModel) render()
+    }, 4000)
   })
   const headingTextElement = createElement('div', 'i3d-popup-heading-text'),
     powerActionsElement = createElement('div', 'i3d-popup-power-actions')
@@ -107,6 +119,8 @@ export function createTelevisionPanel({
   rootElement.hidden = true
   let viewModel: any,
     artworkUrl = '',
+    artworkFailedUrl = '',
+    artworkRetryTimer: any = null,
     stopTimelineClock: (() => void) | null = null,
     pendingPower: any = null,
     /** 进行中的媒体请求：`{ key, instanceId }`，`null` 表示空闲。 */
@@ -132,6 +146,10 @@ export function createTelevisionPanel({
   /** 渲染用的媒体 profile：投影仪与电视共用一套弹窗，只有文案与屏幕图层不同。 */
   function currentMediaProfile() {
     return mediaDeviceProfile(viewModel?.item?.deviceKind) || mediaDeviceProfile('television')!
+  }
+  function clearArtworkRetry() {
+    artworkRetryTimer !== null && clearTimeout(artworkRetryTimer)
+    artworkRetryTimer = null
   }
   function clearPendingPower() {
     powerTimeoutId !== null && clearTimeout(powerTimeoutId)
@@ -298,15 +316,16 @@ export function createTelevisionPanel({
     mediaMetaElement.textContent = [state.app, state.artist].filter(Boolean).join(' · ') || '—'
     mediaMetaElement.hidden = false
     state.artwork !== artworkUrl &&
-      ((artworkUrl = state.artwork),
-      (artworkElement.hidden = !artworkUrl),
+      (clearArtworkRetry(),
+      (artworkFailedUrl = ''),
+      (artworkUrl = state.artwork),
       artworkUrl
         ? ((artworkElement.hidden = true),
           (artworkElement.onload = () => {
             viewModel && artworkUrl === state.artwork && (artworkElement.hidden = false)
           }),
           (artworkElement.src = artworkUrl))
-        : artworkElement.removeAttribute('src'))
+        : ((artworkElement.hidden = true), artworkElement.removeAttribute('src')))
     renderTimeline(state)
     !effectivePlaying && stopTimelineClock !== null && (stopTimelineClock(), (stopTimelineClock = null))
     const canTogglePower = powerState.available && powerState.supported && !viewModel.editing && !isBusy
@@ -318,6 +337,7 @@ export function createTelevisionPanel({
       available: !!powerState.available,
       playing: effectivePlaying,
       busy: pendingPower !== null || isMediaPending || isBusy,
+      status: !powerState.available ? 'unknown' : effectiveOn ? (effectivePlaying ? 'normal' : 'idle') : 'off',
       disabled: !canTogglePower,
       interactive: canTogglePower,
       label: state.name || mediaProfile.label,
@@ -335,13 +355,23 @@ export function createTelevisionPanel({
         (instanceId++, (isBusy = false), (pendingMedia = null), clearPendingPower(), (errorElement.textContent = ''))
       viewModel = nextViewModel
       render()
-      televisionState(nextViewModel.item, nextViewModel.states).playing &&
+      !rootElement.hidden &&
+        televisionState(nextViewModel.item, nextViewModel.states).playing &&
         stopTimelineClock === null &&
         (stopTimelineClock = subscribeSharedClock(renderTimelineTick, false))
     },
     hide() {
       rootElement.hidden = true
       pendingMedia = null
+      isBusy = false
+      // 隐藏宿主弹窗/舞台切换时同步清理在途状态与计时器，避免旧回执在重开时写回或时钟泄漏。
+      clearPendingPower()
+      clearArtworkRetry()
+      artworkFailedUrl = ''
+      artworkUrl = ''
+      artworkElement.removeAttribute('src')
+      artworkElement.hidden = true
+      errorElement.textContent = ''
       stopTimelineClock !== null && stopTimelineClock()
       stopTimelineClock = null
     },

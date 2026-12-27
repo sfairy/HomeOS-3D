@@ -123,7 +123,11 @@ function bluetoothStatus(normalizedState: string): 'on' | 'off' | 'abnormal' {
 }
 
 export function lightStatisticsEntityStateStatus(statusEntity: any, stateSource: any) {
-  if (!lightStatisticsEntitySupport(statusEntity).supported) return 'abnormal'
+  if (!lightStatisticsEntitySupport(statusEntity).supported) {
+    const unsupportedDomain = resolveEntityDomain(statusEntity)
+    // 非 BT 在线状态的普通传感器没有明确开关语义，单列为「非统计型」，不计入 abnormal。
+    return unsupportedDomain === 'sensor' || unsupportedDomain === 'binary_sensor' ? 'non-statistical' : 'abnormal'
+  }
   const statusEntityDomain = resolveEntityDomain(statusEntity),
     normalizedState = String(stateSource?.state ?? stateSource ?? '')
       .trim()
@@ -187,7 +191,12 @@ export function lightStatisticsSummary(entityIds: any, stateByEntityId = new Map
       ),
       state: stateText,
       status: stateStatus,
-      message: stateStatus === 'abnormal' && supportResult.supported ? '当前状态无法判断' : supportResult.message,
+      message:
+        stateStatus === 'non-statistical'
+          ? '非统计型传感器，不计入开关统计'
+          : stateStatus === 'abnormal' && supportResult.supported
+            ? '当前状态无法判断'
+            : supportResult.message,
     }
   })
   return {
@@ -195,6 +204,8 @@ export function lightStatisticsSummary(entityIds: any, stateByEntityId = new Map
     on: entitySummaries.filter((onEntry) => onEntry.status === 'on').length,
     off: entitySummaries.filter((offEntry) => offEntry.status === 'off').length,
     abnormal: entitySummaries.filter((abnormalEntry) => abnormalEntry.status === 'abnormal').length,
+    nonStatistical: entitySummaries.filter((nonStatisticalEntry) => nonStatisticalEntry.status === 'non-statistical')
+      .length,
     items: entitySummaries,
   }
 }

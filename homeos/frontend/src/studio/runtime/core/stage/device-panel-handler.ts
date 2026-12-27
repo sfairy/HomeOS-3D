@@ -352,15 +352,13 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
     setValueTone(host.deviceStatusElement, lightStatusTone, 'state')
     host.lightTitleElement.title = host.lightTitleElement.textContent
     host.controlErrorElement.title = host.controlErrorElement.textContent
-    host.updateLampButton(panelLightState)
     host.deviceStatusElement.classList.toggle('is-on', panelLightState.available && panelLightState.on)
     const anyLightGroupBusy = [...host.lightGroupByKey.values()].some(
-      (pendingLightCommand) => pendingLightCommand.entityId === panelItem.entityId,
-    )
-    host.lightPanelSection.classList.toggle(
-      'is-command-pending',
-      anyLightGroupBusy && panelLightState.available && !host.isEditing,
-    )
+        (pendingLightCommand) => pendingLightCommand.entityId === panelItem.entityId,
+      ),
+      lampCommandPending = anyLightGroupBusy && panelLightState.available && !host.isEditing
+    host.updateLampButton(panelLightState, { pending: lampCommandPending })
+    host.lightPanelSection.classList.toggle('is-command-pending', lampCommandPending)
     host.lightPanelSection.setAttribute('aria-busy', String(anyLightGroupBusy))
     const colorSupported =
         panelLightState.brightnessSupported || panelLightState.temperatureSupported || panelLightState.colorSupported,
@@ -402,9 +400,10 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
       : (host.restoreFocusWithin(host.lightControlsElement, host.lightPanelSection),
         host.lightControlsElement.setAttribute('inert', ''))
     host.lightControlsElement.removeAttribute('aria-hidden')
-    host.powerButton.disabled = host.isEditing || !panelLightState.available
-    host.brightnessSlider.input.min = 0
-    host.brightnessSlider.input.max = 100
+    host.powerButton.disabled = host.isEditing || !panelLightState.available || lampCommandPending
+    // 亮度范围随能力/开关状态推导：关灯时允许停在 0 代表关闭态，开灯时最小为 1 避免 0 被误当成开启。
+    host.brightnessSlider.input.min = panelLightState.brightnessSupported ? (panelLightState.on ? '1' : '0') : '0'
+    host.brightnessSlider.input.max = '100'
     host.temperatureSlider.input.min = panelLightState.minimum
     host.temperatureSlider.input.max = panelLightState.maximum
     for (const [lightSliderControl, isSliderEnabled, sliderValue, sliderUnitSuffix] of [
@@ -418,14 +417,20 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
     ]) {
       lightSliderControl.root.hidden = !isSliderEnabled
       lightSliderControl.input.disabled = host.isEditing || !panelLightState.available
-      lightSliderControl === host.brightnessSlider &&
-        !panelLightState.on &&
-        isSliderEnabled &&
-        (lightSliderControl.input.value = '0')
-      document.activeElement !== lightSliderControl.input &&
-        ((lightSliderControl.input.value =
-          sliderValue ?? (lightSliderControl === host.brightnessSlider ? 100 : panelLightState.minimum)),
-        (lightSliderControl.value.value = sliderValue === null ? '—' : '' + sliderValue + sliderUnitSuffix))
+      const isOffBrightness = lightSliderControl === host.brightnessSlider && !panelLightState.on && isSliderEnabled
+      if (isOffBrightness) lightSliderControl.input.value = '0'
+      if (document.activeElement !== lightSliderControl.input) {
+        lightSliderControl.input.value = isOffBrightness
+          ? '0'
+          : String(sliderValue ?? (lightSliderControl === host.brightnessSlider ? 100 : panelLightState.minimum))
+        lightSliderControl.value.value = isOffBrightness
+          ? '0%'
+          : sliderValue === null
+            ? '—'
+            : '' + sliderValue + sliderUnitSuffix
+        // 部分浏览器下 <output> 只读 value 展示不跟随 textContent，这里同步两者保证关闭态文案一致。
+        lightSliderControl.value.textContent = lightSliderControl.value.value
+      }
       setValueTone(
         lightSliderControl.value,
         sliderValue === null || !panelLightState.available ? 'muted' : panelLightState.on ? 'active' : 'neutral',

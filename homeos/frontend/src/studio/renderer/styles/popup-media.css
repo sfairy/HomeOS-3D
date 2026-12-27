@@ -1,6 +1,6 @@
 .hb-custom-popup-module--water-heater {
-  --hb-climate-accent: var(--wk-danger, #ff6b72);
-  --hb-climate-accent-soft: var(--wk-danger, #ff6b72);
+  --hb-climate-accent: var(--wk-vis-climate-heat, #ff8a65);
+  --hb-climate-accent-soft: color-mix(in srgb, var(--wk-vis-climate-heat, #ff8a65) 15%, transparent);
   width: 100%;
   max-width: none;
   justify-self: stretch;

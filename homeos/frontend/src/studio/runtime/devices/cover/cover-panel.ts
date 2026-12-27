@@ -1,4 +1,3 @@
-import { dreamBladesAllowed } from '@/studio/runtime/devices/cover/dream-blades'
 import { createPurifierExtras, popupCatalogContext } from '../climate/climate-extras'
 import { airerMapControlPosition, airerMapControlService } from './airer-bridge'
 import { domElement } from '@/studio/shared/util/dom'
@@ -107,15 +106,14 @@ export function createCoverPanel({
     lastVisualState = { ...lastVisualState, ...patch }
     deviceVisual.sync(lastVisualState)
   }
-  const bladeHintElement = createElement('p', 'i3d-cover-blade-hint', '叶片角度 · 50% 为 90°打开')
-  bladeHintElement.hidden = true
   const controlsSlotElement = createElement('div', 'i3d-cover-controls-slot'),
     controlsElement = createElement('section', 'hb-cover-details-controls'),
     positionLabelElement = createElement('label', 'hb-cover-details-position'),
     positionHeadingElement = createElement('span', 'hb-cover-details-position-heading'),
+    positionNameElement = createElement('span', 'hb-cover-details-position-name', '开合位置'),
     positionOutputElement = createElement('output')
   positionOutputElement.setAttribute('aria-label', '当前开合位置')
-  positionHeadingElement.append(positionOutputElement)
+  positionHeadingElement.append(positionNameElement, positionOutputElement)
   const positionSliderElement = createElement('input')
   positionSliderElement.type = 'range'
   positionSliderElement.classList.add('hb-range')
@@ -172,7 +170,6 @@ export function createCoverPanel({
     }),
     popupBodyElement = createElement('div', 'i3d-popup-body')
   popupBodyElement.append(
-    bladeHintElement,
     controlsSlotElement,
     windowNoticeElement,
     doorContactNoticeElement,
@@ -187,12 +184,15 @@ export function createCoverPanel({
     ticketCounter = 0,
     isRailUnconfirmed = false,
     nativeTiltElement: any = null,
+    tiltActionButtons: any[] = [],
     tiltPositionSliderElement: any = null,
     tiltPositionOutputElement: any = null,
+    tiltNoteElement: any = null,
     draftTiltPosition: any = null,
     tiltTicketCounter = 0,
     pendingIntent: any = null,
     doorSwitchPending: { sending: boolean; target: boolean; pulseId?: any } | null = null,
+    doorSwitchTimeoutId: any = null,
     intentTimeoutId: any = null,
     draftPosition: any = null,
     isDragging = false,
@@ -238,6 +238,11 @@ export function createCoverPanel({
     if (!viewModel.item?.doorOpener || doorOpenerDomain(viewModel.item) !== 'switch') return null
     return doorSwitchState(viewModel.item, viewModel.state ?? null, readDoorContactOpen())
   }
+  function clearDoorSwitchPending() {
+    doorSwitchTimeoutId !== null && clearTimeout(doorSwitchTimeoutId)
+    doorSwitchTimeoutId = null
+    doorSwitchPending = null
+  }
   function doorSwitchConfirmed(
     pending: { target: boolean; pulseId?: any },
     switchStatus: ReturnType<typeof doorSwitchState> | null,
@@ -271,36 +276,35 @@ export function createCoverPanel({
         ...deviceState,
         closedConfirmed: deviceState.closedConfirmed && !isRailUnconfirmed,
       },
-    resolveDreamBladePosition = () =>
-      viewModel.presentation?.tiltTarget ?? viewModel.presentation?.tiltPosition ?? deviceState.tiltPosition,
-    // 梦幻帘：轨道停在「全开 / 全关」两端时才可调叶片；普通帘滑杆即整体开合位置。
-    canAdjustSlider = () =>
-      canControl() &&
-      (viewModel.item?.coverKind === 'dream'
-        ? coverCanAdjustBlades(deviceState, resolvePresentation()) &&
-          dreamBladesAllowed(
-            { ...((deviceState.raw || {}) as any), available: deviceState.available },
-            !!deviceState.hasTiltFeedback,
-            false,
-          )
-        : deviceState.positionSupported)
+    dreamMotorReversed = () =>
+      viewModel.item?.coverMotorDirection === 'reversed' || viewModel.item?.motorReversed === true,
+    // 主滑杆永远控制整体轨道（普通帘 / 梦幻帘一致），不再被叶片联锁拦下。
+    canAdjustSlider = () => canControl() && deviceState.positionSupported,
+    // 梦幻帘的叶片角度是独立副滑杆：仅在设备有原生叶片通道、轨道停稳且完全关闭时可用。
+    canAdjustTiltSlider = () =>
+      canControl() && coverCanAdjustBlades(deviceState, resolvePresentation(), dreamMotorReversed()),
+    hasNativeTiltCapability = () =>
+      !!(
+        deviceState.tiltSupported ||
+        deviceState.tiltOpenSupported ||
+        deviceState.tiltCloseSupported ||
+        deviceState.tiltStopSupported
+      )
   function clearPendingIntent() {
     intentTimeoutId !== null && clearTimeout(intentTimeoutId)
     intentTimeoutId = null
     pendingIntent = null
   }
   function syncSlider() {
-    const isDream = viewModel.item?.coverKind === 'dream',
-      sliderPosition = isDream ? (draftPosition ?? resolveDreamBladePosition()) : resolveTargetPosition()
+    // 主滑杆统一是「整体轨道开合位置」（含梦幻帘），叶片角度只在独立的副滑杆里调节。
+    const sliderPosition = draftPosition ?? resolveTargetPosition()
     positionSliderElement.value = String(sliderPosition ?? 0)
     applyRangeProgressCss(positionSliderElement, (sliderPosition ?? 0) + '%')
     positionSliderElement.setAttribute(
       'aria-valuetext',
       sliderPosition === null
         ? '当前位置未知，滑动设置目标'
-        : isDream
-          ? '叶片角度 ' + Math.round(sliderPosition) + '%，50% 为 90°打开'
-          : '目标 ' +
+        : '目标 ' +
             Math.round(sliderPosition) +
             '%，当前位置' +
             (deviceState.position === null ? '未知' : Math.round(deviceState.position) + '%'),
@@ -341,7 +345,7 @@ export function createCoverPanel({
     pendingIntent = {
       blade:
         viewModel.item?.coverKind === 'dream' &&
-        ['set_cover_position', 'set_cover_tilt_position'].includes(command.service),
+        ['set_cover_tilt_position', 'open_cover_tilt', 'close_cover_tilt'].includes(command.service),
       ticket: ticket,
       revision: stateRevision,
       initialState: deviceState.state,
@@ -416,7 +420,15 @@ export function createCoverPanel({
       return
     }
     const pending = { sending: true, target: requestedService === 'open_cover', pulseId: null }
+    clearDoorSwitchPending()
     doorSwitchPending = pending
+    doorSwitchTimeoutId = setTimeout(() => {
+      doorSwitchTimeoutId = null
+      if (isDisposed || instanceId !== instanceAtSend || doorSwitchPending !== pending) return
+      clearDoorSwitchPending()
+      errorText = '开门器未回报状态，请检查设备。'
+      render()
+    }, 10000)
     errorText = ''
     render()
     try {
@@ -427,10 +439,10 @@ export function createCoverPanel({
         controlResult && typeof controlResult === 'object' && controlResult.pulseId !== undefined
           ? controlResult.pulseId
           : controlResult
-      if (doorSwitchConfirmed(pending, readDoorSwitchStatus())) doorSwitchPending = null
+      if (doorSwitchConfirmed(pending, readDoorSwitchStatus())) clearDoorSwitchPending()
     } catch (controlError: any) {
       if (isDisposed || instanceId !== instanceAtSend || doorSwitchPending !== pending) return
-      doorSwitchPending = null
+      clearDoorSwitchPending()
       errorText = controlError?.message || '开门器控制失败，请重试。'
     }
     render()
@@ -454,9 +466,11 @@ export function createCoverPanel({
             {
               ...deviceState,
               ...resolvePresentation(),
-              // 门禁（coverCanAdjustBlades）以设备自报位置为准：presentation 的位置可能还在做
-              // 收尾平滑动画，别让它盖掉设备刚刚报出来的真实位置。
+              // 叶片联锁以设备原始回报为准：presentation 只提供在途状态，不能用动画里的位置
+              // 或摘要去覆盖 raw 属性里的 state / current_position。
+              raw: deviceState.raw,
               position: deviceState.positionKnown ? deviceState.position : resolvePresentation().position,
+              motorReversed: dreamMotorReversed(),
             },
             requestedService,
             controlValue,
@@ -475,16 +489,12 @@ export function createCoverPanel({
     const sliderValue = Number(positionSliderElement.value)
     if (!Number.isFinite(sliderValue)) return
     ;(isDragging = true), (draftPosition = Math.max(0, Math.min(100, Math.round(sliderValue))))
-    if (viewModel.item?.coverKind === 'dream') {
-      syncDeviceVisual({ tiltPosition: draftPosition })
-    } else {
-      syncDeviceVisual({
-        position: draftPosition,
-        on: draftPosition > 0,
-        moving: true,
-        progress: draftPosition / 100,
-      })
-    }
+    syncDeviceVisual({
+      position: draftPosition,
+      on: draftPosition > 0,
+      moving: true,
+      progress: draftPosition / 100,
+    })
     const previewPresentation = onPreview(viewModel.item?.entityId, draftPosition, viewModel.item)
     previewPresentation &&
       (viewModel = {
@@ -500,12 +510,7 @@ export function createCoverPanel({
     }
     const committedPosition = draftPosition
     if (((draftPosition = null), (isDragging = false), canAdjustSlider()))
-      return requestControl(
-        viewModel.item?.coverKind === 'dream' && deviceState.tiltSupported
-          ? 'set_cover_tilt_position'
-          : 'set_cover_position',
-        committedPosition,
-      )
+      return requestControl('set_cover_position', committedPosition)
     syncSlider()
   })
   function cancelPreview() {
@@ -524,60 +529,69 @@ export function createCoverPanel({
     draftPosition !== null && cancelPreview()
   })
   function syncTiltSection() {
-    if (
-      !(
-        !deviceState.dream &&
-        !viewModel.item?.airer &&
-        (deviceState.tiltSupported ||
-          deviceState.tiltOpenSupported ||
-          deviceState.tiltCloseSupported ||
-          deviceState.tiltStopSupported)
-      )
-    ) {
+    const hasNativeTilt = hasNativeTiltCapability(),
+      isDreamItem = !!(viewModel.item?.coverKind === 'dream' || deviceState.dream),
+      showTiltSection = !viewModel.item?.airer && (hasNativeTilt || isDreamItem)
+    if (!showTiltSection) {
       if (nativeTiltElement) {
         nativeTiltElement.hidden = true
         tiltPositionSliderElement.disabled = true
-        for (const tiltButton of nativeTiltElement.children[2].children) tiltButton.disabled = true
+        for (const tiltButton of tiltActionButtons) tiltButton.disabled = true
       }
       draftTiltPosition = null
       return
     }
     if (!nativeTiltElement) {
       nativeTiltElement = createElement('section', 'i3d-cover-native-tilt')
-      nativeTiltElement.append(createElement('h4', '', '叶片角度'))
-      const tiltLabelElement = createElement('label', 'hb-cover-details-position')
+      const tiltLabelElement = createElement('label', 'hb-cover-details-position'),
+        tiltHeadingElement = createElement('span', 'hb-cover-details-position-heading')
       tiltPositionOutputElement = createElement('output')
       tiltPositionOutputElement.setAttribute('aria-label', '当前叶片位置')
+      tiltHeadingElement.append(
+        createElement('span', 'hb-cover-details-position-name', '叶片角度'),
+        tiltPositionOutputElement,
+      )
       tiltPositionSliderElement = createElement('input')
       tiltPositionSliderElement.type = 'range'
       tiltPositionSliderElement.classList.add('hb-range')
       tiltPositionSliderElement.min = '0'
       tiltPositionSliderElement.max = '100'
       tiltPositionSliderElement.step = '1'
-      tiltPositionSliderElement.setAttribute('aria-label', '目标叶片位置')
+      tiltPositionSliderElement.setAttribute('aria-label', '目标叶片角度')
+      const tiltLegendElement = createElement('span', 'hb-cover-details-position-legend')
+      const tiltLegendStart = createElement('small', '', '一侧闭合'),
+        tiltLegendCenter = createElement('small', 'is-center', '90° 打开'),
+        tiltLegendEnd = createElement('small', '', '反向闭合')
+      tiltLegendElement.append(tiltLegendStart, tiltLegendCenter, tiltLegendEnd)
       tiltPositionSliderElement.addEventListener('input', () => {
-        canAdjustSlider() &&
-          deviceState.tiltSupported &&
-          ((draftTiltPosition = Number(tiltPositionSliderElement.value)),
-          syncDeviceVisual({ tiltPosition: draftTiltPosition }),
-          syncTiltSection())
+        if (!canAdjustTiltSlider() || !deviceState.tiltSupported) return
+        draftTiltPosition = Number(tiltPositionSliderElement.value)
+        syncDeviceVisual({ tiltPosition: draftTiltPosition })
+        const tiltPreviewPresentation = onPreview(viewModel.item?.entityId, draftTiltPosition, viewModel.item, 'blade')
+        tiltPreviewPresentation &&
+          (viewModel = {
+            ...viewModel,
+            presentation: tiltPreviewPresentation,
+          })
+        render()
       })
       tiltPositionSliderElement.addEventListener('change', () => {
         const committedTiltPosition = draftTiltPosition
-        ;(draftTiltPosition = null),
-          committedTiltPosition !== null && canAdjustSlider() && deviceState.tiltSupported
-            ? requestControl('set_cover_tilt_position', committedTiltPosition)
-            : syncTiltSection()
+        draftTiltPosition = null
+        committedTiltPosition !== null && canAdjustTiltSlider() && deviceState.tiltSupported
+          ? requestControl('set_cover_tilt_position', committedTiltPosition)
+          : (onPreview(viewModel.item?.entityId, null, viewModel.item, 'blade'), syncTiltSection())
       })
       const cancelTiltPreview = () => {
         draftTiltPosition = null
+        onPreview(viewModel.item?.entityId, null, viewModel.item, 'blade')
         syncTiltSection()
       }
       tiltPositionSliderElement.addEventListener('pointercancel', cancelTiltPreview)
       tiltPositionSliderElement.addEventListener('blur', cancelTiltPreview)
-      tiltLabelElement.append(tiltPositionOutputElement, tiltPositionSliderElement)
-      nativeTiltElement.append(tiltLabelElement)
+      tiltLabelElement.append(tiltHeadingElement, tiltPositionSliderElement, tiltLegendElement)
       const tiltActionsElement = createElement('div', 'hb-cover-details-actions')
+      tiltActionButtons = []
       for (const [tiltLabel, tiltService, tiltCapability] of [
         ['关闭叶片', 'close_cover_tilt', 'tiltCloseSupported'],
         ['暂停叶片', 'stop_cover_tilt', 'tiltStopSupported'],
@@ -590,33 +604,103 @@ export function createCoverPanel({
         tiltButtonElement.setAttribute('aria-label', tiltLabel)
         tiltButtonElement.append(createElement('strong', '', tiltLabel))
         tiltButtonElement.addEventListener('click', () => ((draftTiltPosition = null), requestControl(tiltService)))
+        tiltActionButtons.push(tiltButtonElement)
         tiltActionsElement.append(tiltButtonElement)
       }
-      nativeTiltElement.append(tiltActionsElement)
-      popupBodyElement.append(nativeTiltElement)
+      tiltNoteElement = createElement('p', 'i3d-cover-tilt-note')
+      tiltNoteElement.hidden = true
+      nativeTiltElement.append(tiltLabelElement, tiltActionsElement, tiltNoteElement)
+      nativeTiltElement._legendStart = tiltLegendStart
+      nativeTiltElement._legendCenter = tiltLegendCenter
+      nativeTiltElement._legendEnd = tiltLegendEnd
+      nativeTiltElement._tiltActionsElement = tiltActionsElement
+      // 梦幻帘 / 原生叶片统一排在整体动作按钮之后：先「整体开合 + 动作」，再「叶片角度」。
+      controlsElement.append(nativeTiltElement)
     }
     nativeTiltElement.hidden = false
+    nativeTiltElement.classList.toggle('is-dream', isDreamItem)
+    nativeTiltElement.classList.toggle('is-unsupported', isDreamItem && !hasNativeTilt)
+    if (nativeTiltElement._legendStart) nativeTiltElement._legendStart.textContent = isDreamItem ? '一侧闭合' : '关闭'
+    if (nativeTiltElement._legendCenter) nativeTiltElement._legendCenter.hidden = !isDreamItem
+    if (nativeTiltElement._legendEnd) nativeTiltElement._legendEnd.textContent = isDreamItem ? '反向闭合' : '打开'
+    if (nativeTiltElement._tiltActionsElement)
+      // 有连续调光滑杆时，梦幻帘不再重复显示开/关/停叶片按钮；若设备只提供
+      // open/close tilt 能力位（没有 set_tilt_position），仍要保留这两个按钮。
+      nativeTiltElement._tiltActionsElement.hidden = isDreamItem && deviceState.tiltSupported
+    if (isDreamItem && !hasNativeTilt) {
+      // 设备配置为梦幻帘但没有独立叶片通道：保留「叶片角度」布局位并明确置灰，
+      // 不再隐藏整个区块（也不会把整体轨道位置伪装成叶片角度）。
+      draftTiltPosition = null
+      tiltPositionOutputElement.classList.remove('is-remembered')
+      tiltPositionOutputElement.textContent = '—'
+      tiltPositionOutputElement.setAttribute('aria-label', '当前叶片角度')
+      setValueTone(tiltPositionOutputElement, 'muted', 'number')
+      tiltPositionSliderElement.value = '50'
+      tiltPositionSliderElement.disabled = true
+      tiltPositionSliderElement.title = '此设备未提供独立叶片角度通道，仅支持整体开合'
+      tiltPositionSliderElement.setAttribute('aria-valuetext', '设备未提供独立叶片角度通道')
+      applyRangeProgressCss(tiltPositionSliderElement, '0%')
+      tiltPositionSliderElement.parentElement && (tiltPositionSliderElement.parentElement.hidden = false)
+      for (const tiltButton of tiltActionButtons) {
+        tiltButton.hidden = true
+        tiltButton.disabled = true
+      }
+      if (tiltNoteElement) {
+        tiltNoteElement.textContent = deviceState.available ? '此设备未提供独立叶片角度通道，仅支持整体开合' : ''
+        tiltNoteElement.hidden = !tiltNoteElement.textContent
+      }
+      return
+    }
     // 叶片角度同样支持记忆值：设备没报 current_tilt_position 时显示「上次 N%」。
-    const tiltRemembered = deviceState.tiltPosition === null ? (deviceState.tiltMemory?.position ?? null) : null,
-      tiltPosition = draftTiltPosition ?? deviceState.tiltPosition ?? tiltRemembered
+    const presentationTilt = viewModel.presentation?.tiltTarget ?? viewModel.presentation?.tiltPosition ?? null,
+      tiltRemembered =
+        draftTiltPosition === null && presentationTilt === null && deviceState.tiltPosition === null
+          ? (deviceState.tiltMemory?.position ?? null)
+          : null,
+      tiltPosition = draftTiltPosition ?? presentationTilt ?? deviceState.tiltPosition ?? tiltRemembered
     tiltPositionOutputElement.classList.toggle('is-remembered', tiltRemembered !== null && draftTiltPosition === null)
     tiltPositionOutputElement.textContent =
       tiltPosition === null
         ? '未知'
         : (tiltRemembered !== null && draftTiltPosition === null ? '上次\n' : '') + Math.round(tiltPosition) + '%'
+    tiltPositionOutputElement.setAttribute('aria-label', deviceState.dream ? '当前叶片角度' : '当前叶片位置')
     setValueTone(
       tiltPositionOutputElement,
       tiltPosition === null || (tiltRemembered !== null && draftTiltPosition === null) ? 'muted' : 'active',
       'number',
     )
     tiltPositionSliderElement.value = String(tiltPosition ?? 0)
-    tiltPositionSliderElement.disabled = !canAdjustSlider() || !deviceState.tiltSupported
+    const tiltAllowed = canAdjustTiltSlider(),
+      tiltSliderAllowed = tiltAllowed && deviceState.tiltSupported
+    tiltPositionSliderElement.disabled = !tiltSliderAllowed
+    const tiltLockNote =
+      isDreamItem && !viewModel.editing && deviceState.available && !tiltSliderAllowed
+        ? deviceState.moving || resolvePresentation().moving
+          ? '轨道运行中，停稳后可调节叶片'
+          : dreamMotorReversed()
+            ? '请先将窗帘整体完全开启并停稳后再调节叶片'
+            : '请先将窗帘整体完全关闭并停稳后再调节叶片'
+        : ''
+    tiltPositionSliderElement.title =
+      isDreamItem && !tiltSliderAllowed && deviceState.available
+        ? deviceState.moving || resolvePresentation().moving
+          ? '轨道运行过程中不可调节叶片，请等待停稳'
+          : dreamMotorReversed()
+            ? '请先将窗帘整体停在完全开启并停稳后再调节叶片'
+            : '请先将窗帘整体完全关闭并停稳后再调节叶片'
+        : isDreamItem
+          ? '叶片角度：0% 一侧闭合，50% 为 90° 打开，100% 反向闭合'
+          : ''
+    if (tiltNoteElement) {
+      tiltNoteElement.textContent = tiltLockNote
+      tiltNoteElement.hidden = !tiltLockNote
+    }
     applyRangeProgressCss(tiltPositionSliderElement, (tiltPosition ?? 0) + '%')
     tiltPositionSliderElement.parentElement &&
       (tiltPositionSliderElement.parentElement.hidden = !deviceState.tiltSupported)
-    for (const tiltButton of nativeTiltElement.children[2].children) {
+    for (const tiltButton of tiltActionButtons) {
       tiltButton.hidden = !(deviceState as any)[tiltButton.dataset.capability]
-      tiltButton.disabled = !canAdjustSlider() || !(deviceState as any)[tiltButton.dataset.capability]
+      tiltButton.disabled = !tiltAllowed || !(deviceState as any)[tiltButton.dataset.capability]
     }
   }
   function renderDoorSwitchPanel(doorSwitchStatus: ReturnType<typeof readDoorSwitchStatus>) {
@@ -639,7 +723,6 @@ export function createCoverPanel({
     setValueTone(statusElement, doorSwitchTone, 'state')
     rootElement.classList.add('is-door-opener')
     rootElement.classList.remove('is-dream')
-    bladeHintElement.hidden = true
     positionLabelElement.hidden = true
     windowNoticeElement.textContent = ''
     windowNoticeElement.hidden = true
@@ -682,8 +765,9 @@ export function createCoverPanel({
       dream: false,
       on: contactOpen === true,
       available,
-      disabled: !controlReady,
-      interactive: controlReady,
+      disabled: !controlReady || !!pending?.sending,
+      interactive: controlReady && !pending?.sending,
+      busy: !!pending?.sending,
       label: titleElement.textContent || '开门器',
       position: contactOpen === null ? null : contactOpen ? 100 : 0,
       tiltPosition: null,
@@ -790,8 +874,13 @@ export function createCoverPanel({
           : null
     rootElement.classList.toggle('is-dream', isDreamCover)
     rootElement.classList.toggle('is-door-opener', isDoorOpenerItem)
-    bladeHintElement.hidden = !isDreamCover && !viewModel.showPositionHint
-    bladeHintElement.textContent = viewModel.showPositionHint ? '开合位置' : '叶片角度'
+    positionNameElement.textContent = isAirerItem
+      ? '升降位置'
+      : isDreamCover
+        ? '整体开合'
+        : isWindowOpenerItem
+          ? '开窗位置'
+          : '开合位置'
     positionLabelElement.hidden = false
     isDreamCover &&
       !viewModel.editing &&
@@ -867,22 +956,15 @@ export function createCoverPanel({
     setValueTone(statusElement, coverTone, 'state')
     positionSliderElement.setAttribute(
       'aria-label',
-      isAirerItem ? '目标升降位置' : isDreamCover ? '目标叶片角度' : '目标开合位置',
+      isAirerItem ? '目标升降位置' : isDreamCover ? '目标整体开合位置' : '目标开合位置',
     )
-    positionLegendElement.children[0].textContent = isAirerItem ? '最低' : isDreamCover ? '一侧闭合' : '关闭'
-    positionLegendElement.children[1].textContent = isAirerItem ? '最高' : isDreamCover ? '反向闭合' : '打开'
-    // 普通帘：开合位；梦幻帘滑杆是叶片角度，轨道开合另算
-    // 设备不报位置时退回记忆值（cover-memory 客户端合进 deviceStates 的 coverMemory）：
+    positionLegendElement.children[0].textContent = isAirerItem ? '最低' : '关闭'
+    positionLegendElement.children[1].textContent = isAirerItem ? '最高' : '打开'
+    // 主滑杆统一控制整体轨道；设备不报位置时退回记忆值（cover-memory 客户端合进 deviceStates）：
     // 面板显示「上次 N%」，滑杆标 is-remembered（同口径）。
     const rememberedPosition =
-      draftPosition !== null
-        ? null
-        : deviceState.position !== null
-          ? null
-          : ((isDreamCover ? deviceState.tiltMemory?.position : deviceState.memory?.position) ?? null)
-    const displayPosition = isDreamCover
-      ? (draftPosition ?? resolveDreamBladePosition() ?? rememberedPosition)
-      : (resolveTargetPosition() ?? rememberedPosition)
+      draftPosition !== null ? null : deviceState.position !== null ? null : (deviceState.memory?.position ?? null)
+    const displayPosition = resolveTargetPosition() ?? rememberedPosition
     const railPending =
       !!pendingIntent &&
       !pendingIntent.confirmed &&
@@ -891,19 +973,16 @@ export function createCoverPanel({
     // 右上角图标只在「轨道真的在动」时播开合动画：调叶片（blade 意图 / 拖动叶片草稿）不算，
     // 也不会因为设备卡在 closing/opening 上就一直播（看门狗会把那一档降级，presentation.moving 随之归零）。
     const visualMoving = !!(presentation.moving || railPending)
-    const visualRailPosition = isDreamCover
-      ? railPending
-        ? pendingIntent!.service === 'open_cover'
-          ? 100
-          : pendingIntent!.service === 'close_cover'
-            ? 0
-            : (pendingIntent!.target ?? presentation.position ?? 0)
-        : (presentation.position ??
-          (presentation.on || presentation.state === 'open' || presentation.state === 'opening' ? 100 : 0))
-      : (displayPosition ??
-        presentation.position ??
-        (presentation.on || pendingIntent?.service === 'open_cover' ? 100 : 0))
-    const visualTiltPosition = isDreamCover ? (displayPosition ?? deviceState.tiltPosition ?? 50) : null
+    const visualRailPosition =
+      displayPosition ?? presentation.position ?? (presentation.on || pendingIntent?.service === 'open_cover' ? 100 : 0)
+    const tiltDraftOrState =
+      draftTiltPosition ??
+      viewModel.presentation?.tiltTarget ??
+      viewModel.presentation?.tiltPosition ??
+      deviceState.tiltPosition ??
+      deviceState.tiltMemory?.position ??
+      null
+    const visualTiltPosition = isDreamCover ? (tiltDraftOrState ?? 50) : null
     const visualOn = !!(
       deviceState.available &&
       (isDreamCover
@@ -962,14 +1041,14 @@ export function createCoverPanel({
         ? '开窗器控制'
         : draftPosition !== null
           ? isDreamCover
-            ? '目标叶片角度预览'
+            ? '目标整体开合位置预览'
             : '目标开合位置预览'
           : isDreamCover
-            ? '叶片角度：50% 为 90°打开'
+            ? '整体轨道开合位置：0% 全关，100% 全开'
             : '整体开合位置'
     positionOutputElement.setAttribute(
       'aria-label',
-      isAirerItem ? '当前升降位置' : isDreamCover ? '当前叶片角度' : '当前开合位置',
+      isAirerItem ? '当前升降位置' : isDreamCover ? '当前整体开合位置' : '当前开合位置',
     )
     positionSliderElement.disabled = !canAdjustSlider()
     !viewModel.editing &&
@@ -985,17 +1064,9 @@ export function createCoverPanel({
       (!deviceState.overallFeedbackAvailable || presentation.awaitingArrival || presentation.estimated) &&
       !presentation.moving &&
       (statusElement.textContent = '在线')
-    bladeHintElement.hidden = !isDreamCover && !viewModel.showPositionHint
-    bladeHintElement.textContent = viewModel.showPositionHint ? '开合位置' : '叶片角度'
-    // 删掉了「关闭到位后可调节叶片」：叶片能不能调已经由按钮禁用态与
-    // 状态行说明，再挂一句只在「已关闭且能调」时出现的 title 反而像提示缺失。
-    // 只剩「设备不回报整体状态」这一种需要额外解释的情形。
+    // 主滑杆只控制整体轨道：梦幻帘没有独立叶片通道时，用 title 说明叶片控制不可用的原因。
     positionSliderElement.title =
-      isDreamCover && !viewModel.editing && deviceState.available && !canAdjustSlider()
-        ? deviceState.overallFeedbackAvailable
-          ? '请先将窗帘整体完全打开或关闭后再调节叶片'
-          : '暂不可调节叶片'
-        : ''
+      isDreamCover && !hasNativeTiltCapability() ? '此设备未提供独立叶片角度通道，仅支持整体开合' : ''
     for (const { button: actionButton, service: actionService, capability: capability } of actionButtons) {
       actionButton.children[0].textContent =
         actionService === 'stop_cover'
@@ -1032,6 +1103,7 @@ export function createCoverPanel({
       )
     }
     const pendingFeedback = airerPendingFeedbackMessage(),
+      // 梦幻帘叶片通道说明已收进「叶片角度」分区内，底部反馈只保留错误 / 指令等待态。
       feedbackMessage = viewModel.error || errorText || pendingFeedback || ''
     feedbackElement.textContent = feedbackMessage
     feedbackElement.hidden = !feedbackMessage
@@ -1051,7 +1123,11 @@ export function createCoverPanel({
         ? viewModel.states?.[lightExtra.entityId] ||
           (viewModel.states instanceof Map ? viewModel.states.get(lightExtra.entityId) : null)
         : null,
-      lightStateValue = String(lightStateEntry?.newState?.state ?? lightStateEntry?.state ?? '').toLowerCase()
+      lightStateValue = String(lightStateEntry?.newState?.state ?? lightStateEntry?.state ?? '').toLowerCase(),
+      lightAttributes = lightStateEntry?.newState?.attributes ?? lightStateEntry?.attributes ?? null,
+      lightKelvin = Number(lightAttributes?.color_temp_kelvin ?? lightAttributes?.color_temp),
+      lightTemperatureRatio =
+        Number.isFinite(lightKelvin) && lightKelvin > 0 ? Math.max(0, Math.min(1, (lightKelvin - 2000) / 4500)) : null
     lastVisualState = {
       kind: isAirerItem ? 'airer' : 'cover',
       dream: isDreamCover,
@@ -1059,12 +1135,14 @@ export function createCoverPanel({
       available: !!deviceState.available,
       disabled: !canControl(),
       interactive: canControl(),
+      busy: !!(pendingIntent && !pendingIntent.confirmed) || !!viewModel.presentation?.preview,
       label: titleElement.textContent || (isAirerItem ? '晾衣架' : '窗帘'),
       position: visualRailPosition,
       tiltPosition: visualTiltPosition,
       moving: visualMoving,
       coverDirection: viewModel.item?.coverDirection || viewModel.item?.direction || 'split',
       lightOn: lightStateValue === 'on',
+      lightTemperature: lightTemperatureRatio,
     }
     deviceVisual.sync(lastVisualState)
   }
@@ -1112,7 +1190,7 @@ export function createCoverPanel({
     doorSwitchPending &&
       !doorSwitchPending.sending &&
       doorSwitchConfirmed(doorSwitchPending, readDoorSwitchStatus()) &&
-      (doorSwitchPending = null)
+      clearDoorSwitchPending()
     ;(errorText === AIRER_NO_FEEDBACK_MESSAGE || errorText === RANGE_NO_FEEDBACK_MESSAGE) &&
       deviceState.available &&
       (deviceState.moving || deviceState.position !== previousState.position) &&
@@ -1183,6 +1261,7 @@ export function createCoverPanel({
       isDragging && onPreview(viewModel.item?.entityId, null, viewModel.item),
       instanceId++,
       clearPendingIntent(),
+      clearDoorSwitchPending(),
       releaseFeedback(),
       ownFeedbackSlot?.dispose?.(),
       purifierExtrasController.dispose(),

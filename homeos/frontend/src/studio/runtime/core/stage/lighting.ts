@@ -19,8 +19,14 @@ interface StageLightingDeps {
   combinationPanel?: any
 }
 
-export function updateLampButtonCore(deps: StageLightingDeps, mountOptionsLightState: any) {
-  const brightnessPercent = Math.max(
+export function updateLampButtonCore(
+  deps: StageLightingDeps,
+  mountOptionsLightState: any,
+  visualOptions: { pending?: boolean } = {},
+) {
+  const available = mountOptionsLightState.available !== false,
+    lampOn = available && mountOptionsLightState.on === true,
+    brightnessPercent = Math.max(
       1,
       Math.min(
         100,
@@ -40,22 +46,24 @@ export function updateLampButtonCore(deps: StageLightingDeps, mountOptionsLightS
           : warmColorRgb.map((warmChannelBase, colorChannelIndex) =>
               Math.round(warmChannelBase + (coolColorRgb[colorChannelIndex] - warmChannelBase) * kelvinRatio),
             )
-  deps.powerButton.classList.toggle('is-on', mountOptionsLightState.on)
-  deps.powerButton.setAttribute('aria-pressed', String(mountOptionsLightState.on))
+  deps.powerButton.classList.toggle('is-on', lampOn)
+  deps.powerButton.classList.toggle('is-unavailable', !available)
+  if (visualOptions.pending !== undefined) {
+    const pending = !!visualOptions.pending && available
+    deps.powerButton.classList.toggle('is-command-pending', pending)
+    deps.powerButton.setAttribute('aria-busy', String(pending))
+  }
+  deps.powerButton.setAttribute('aria-pressed', String(lampOn))
   deps.powerButton.setAttribute(
     'aria-label',
     '' +
       (deps.getFocusedEntry()?.label || mountOptionsLightState.name) +
-      (mountOptionsLightState.available
-        ? mountOptionsLightState.on
-          ? '已开启，点击关闭'
-          : '已关闭，点击开启'
-        : '当前不可用'),
+      (available ? (lampOn ? '已开启，点击关闭' : '已关闭，点击开启') : '当前不可用'),
   )
   deps.powerButton.style.setProperty('--i3d-lamp-color', 'rgb(' + lampColorRgb.join(',') + ')')
   deps.powerButton.style.setProperty(
     '--i3d-lamp-opacity',
-    mountOptionsLightState.on && brightnessPercent > 0 ? String(0.08 + (brightnessPercent / 100) * 0.92) : '0',
+    lampOn && brightnessPercent > 0 ? String(0.08 + (brightnessPercent / 100) * 0.92) : '0',
   )
   deps.powerButton.style.setProperty('--i3d-lamp-scale', String(0.62 + (brightnessPercent / 100) * 1.05))
 }
@@ -66,6 +74,15 @@ export async function sendLightCommandCore(
   serviceValue: any,
   commandTargetItem = deps.getFocusedEntry(),
 ) {
+  // 忙时不再静默吞掉用户操作：给出可见的「处理中」反馈，滑杆失焦后自动回写实体值。
+  if (commandTargetItem && !deps.isEditing && deps.isControlBusy) {
+    const busyMessage = '正在处理上一条指令，请稍候。'
+    const busyHandled = deps.combinationPanel?.feedback(commandTargetItem.entityId, busyMessage)
+    if (!busyHandled && deps.getFocusedEntry()?.entityId === commandTargetItem.entityId)
+      deps.controlErrorElement.textContent = busyMessage
+    deps.updateDevicePanel()
+    return
+  }
   if (!(!commandTargetItem || deps.isEditing || deps.isControlBusy))
     try {
       const commandLightState = deps.resolveLightState(commandTargetItem)

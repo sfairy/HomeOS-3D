@@ -9,7 +9,8 @@ export { appendSvgElement, clampNumberWithFallback, createCameraVisualState, nor
 import { domElement } from '@/studio/shared/util/dom'
 export { resolveMdiIconUrl } from '@homeos/shared/utils/mdi-icon'
 import { doorWindowPerspectiveMatrix } from '../controls/door-window-runtime'
-import { formatLineChartValue } from '../controls/line-chart-runtime'
+import { presenceSensorStateClassNames } from '../controls/presence-runtime'
+import { formatLineChartValue, parseChartNumeric } from '../controls/line-chart-runtime'
 
 /** registry 内部共享的低级工具函数：供主文件与各子模块复用。此处不依赖任何模块级可变状态。 */
 
@@ -45,7 +46,7 @@ export function buildHistorySeries(historySource: any, historyEntityId: any, liv
     )
       .map((historyPointEntry: any) => ({
         timestamp: Date.parse(historyPointEntry.timestamp),
-        value: Number(historyPointEntry.value),
+        value: parseChartNumeric(historyPointEntry.value),
       }))
       .filter(
         (validHistoryPoint: any) =>
@@ -78,12 +79,12 @@ export function buildHistorySeries(historySource: any, historyEntityId: any, liv
       lastPointBeforeWindow = dedupedPoints[historyCursor]
       historyCursor += 1
     }
-    const samplePoint = lastPointBeforeWindow || dedupedPoints[historyCursor] || dedupedPoints[0]
-    samplePoint &&
-      seriesPoints.push({
-        timestamp: sampleTimestamp,
-        value: samplePoint.value,
-      })
+    // 窗口起点之前没有任何历史点时不再拿未来点回填，避免把「未来才出现的值」画成整段平线。
+    if (!lastPointBeforeWindow) continue
+    seriesPoints.push({
+      timestamp: sampleTimestamp,
+      value: lastPointBeforeWindow.value,
+    })
   }
   return seriesPoints
 }
@@ -339,17 +340,46 @@ export function isEntityStateActive(stateEntityId: any, stateLookupEnvironment: 
   return ['on', 'true', '1', 'open', 'opening', 'active', 'playing'].includes(entityStateText)
 }
 
+export function createPresenceSpaceElement(ownerDocument: Document = document) {
+  const spaceElement = domElement(ownerDocument, 'span', 'hb-presence-sensor-space')
+  for (let spaceLayerIndex = 0; spaceLayerIndex < 3; spaceLayerIndex += 1)
+    spaceElement.append(ownerDocument.createElement('i'))
+  return spaceElement
+}
+export function createPresencePersonElement(ownerDocument: Document = document) {
+  const personElement = domElement(ownerDocument, 'span', 'hb-presence-sensor-person'),
+    headElement = ownerDocument.createElement('i'),
+    torsoElement = ownerDocument.createElement('b'),
+    leftArmElement = ownerDocument.createElement('span'),
+    rightArmElement = domElement(ownerDocument, 'span', 'arm right'),
+    leftLegElement = domElement(ownerDocument, 'span', 'leg left'),
+    rightLegElement = ownerDocument.createElement('span')
+  leftArmElement.className = 'arm left'
+  rightLegElement.className = 'leg right'
+  personElement.append(headElement, torsoElement, leftArmElement, rightArmElement, leftLegElement, rightLegElement)
+  return personElement
+}
+export function createPresenceFloorElement(ownerDocument: Document = document) {
+  return domElement(ownerDocument, 'span', 'hb-presence-sensor-floor')
+}
+/** 仅在用户显式覆盖过默认配色时写入自定义属性，否则沿用全局语义令牌。 */
+function applySensorAccentOverride(
+  sensorElement: HTMLElement,
+  propertyName: string,
+  configuredColor: unknown,
+  legacyDefaults: string[],
+) {
+  const accentColor = normalizeCssColor(configuredColor, '')
+  if (!accentColor || legacyDefaults.includes(accentColor.toLowerCase())) return
+  sensorElement.style.setProperty(propertyName, accentColor)
+}
 export function createDoorWindowSensorView(
   sensorComponent: any,
   doorWindowProperties: any,
   sensorState: any,
   sensorRenderEnvironment: any,
 ) {
-  const sensorAccentColor = normalizeCssColor(
-      doorWindowProperties.iconOnColor || doorWindowProperties.occupiedColor,
-      '#ffffff',
-    ),
-    isDoorWindowOpen = sensorState.key === 'occupied',
+  const isDoorWindowOpen = sensorState.key === 'occupied',
     sensorStateLabel = isDoorWindowOpen
       ? '打开'
       : sensorState.key === 'clear'
@@ -360,7 +390,12 @@ export function createDoorWindowSensorView(
     doorWindowSensorElement = document.createElement('div')
   doorWindowSensorElement.className = 'hb-door-window-sensor is-' + (isDoorWindowOpen ? 'open' : sensorState.key)
   doorWindowSensorElement.dataset.sensorState = isDoorWindowOpen ? 'open' : sensorState.key
-  doorWindowSensorElement.style.setProperty('--hb-door-window-accent', sensorAccentColor)
+  applySensorAccentOverride(
+    doorWindowSensorElement,
+    '--hb-door-window-accent',
+    doorWindowProperties.iconOnColor || doorWindowProperties.occupiedColor,
+    ['#ffffff', '#fff'],
+  )
   doorWindowSensorElement.setAttribute('role', 'img')
   doorWindowSensorElement.setAttribute('aria-label', '门窗传感器：' + sensorStateLabel)
   const doorWindowVisualElement = domElement(document, 'div', 'hb-door-window-visual')
@@ -389,8 +424,7 @@ export function createDoorWindowSensorView(
   )
 }
 export function createWaterLeakSensorView(waterLeakProperties: any, waterLeakState: any) {
-  const waterLeakColor = normalizeCssColor(waterLeakProperties.waterLeakColor, '#42c8ff'),
-    isWaterLeakWet = waterLeakState.key === 'occupied',
+  const isWaterLeakWet = waterLeakState.key === 'occupied',
     waterLeakStateLabel = isWaterLeakWet
       ? '检测到水浸'
       : waterLeakState.key === 'clear'
@@ -401,7 +435,9 @@ export function createWaterLeakSensorView(waterLeakProperties: any, waterLeakSta
     waterLeakSensorElement = document.createElement('div')
   waterLeakSensorElement.className = 'hb-water-leak-sensor is-' + (isWaterLeakWet ? 'wet' : waterLeakState.key)
   waterLeakSensorElement.dataset.sensorState = isWaterLeakWet ? 'wet' : waterLeakState.key
-  waterLeakSensorElement.style.setProperty('--hb-water-leak-accent', waterLeakColor)
+  applySensorAccentOverride(waterLeakSensorElement, '--hb-water-leak-accent', waterLeakProperties.waterLeakColor, [
+    '#42c8ff',
+  ])
   waterLeakSensorElement.setAttribute('role', 'img')
   waterLeakSensorElement.setAttribute('aria-label', '水浸传感器：' + waterLeakStateLabel)
   const waterLeakVisualElement = domElement(document, 'div', 'hb-water-leak-visual')
@@ -427,19 +463,31 @@ export function createWaterLeakSensorView(waterLeakProperties: any, waterLeakSta
   )
 }
 export function createSmokeSensorView(smokeProperties: any, smokeState: any) {
-  const smokeColor = normalizeCssColor(smokeProperties.smokeColor, '#ffffff'),
-    isSmokeAlert = smokeState.key === 'occupied',
-    smokeStateLabel = isSmokeAlert
-      ? '检测到烟雾'
-      : smokeState.key === 'clear'
-        ? '正常'
-        : smokeState.key === 'unavailable'
-          ? '离线'
-          : '未知',
+  const smokePresentationKey = smokeState?.key === 'occupied' ? 'alert' : String(smokeState?.key || 'unknown'),
+    normalizedSmokeState = {
+      ...smokeState,
+      key: smokePresentationKey,
+    },
+    isSmokeAlert = smokePresentationKey === 'alert',
+    smokeStateLabel = String(
+      smokeState?.label ||
+        (isSmokeAlert
+          ? '检测到烟雾'
+          : smokePresentationKey === 'clear'
+            ? '正常'
+            : smokePresentationKey === 'unavailable'
+              ? '离线'
+              : '未知'),
+    ),
     smokeSensorElement = document.createElement('div')
-  smokeSensorElement.className = 'hb-smoke-sensor is-' + (isSmokeAlert ? 'alert' : smokeState.key)
-  smokeSensorElement.dataset.sensorState = isSmokeAlert ? 'alert' : smokeState.key
-  smokeSensorElement.style.setProperty('--hb-smoke-accent', smokeColor)
+  smokeSensorElement.className = [
+    'hb-smoke-sensor',
+    ...presenceSensorStateClassNames('smoke', normalizedSmokeState),
+  ].join(' ')
+  smokeSensorElement.dataset.sensorState = smokePresentationKey
+  smokeSensorElement.dataset.sensorTone =
+    smokeState?.tone || (isSmokeAlert ? 'danger' : smokePresentationKey === 'clear' ? 'positive' : 'muted')
+  applySensorAccentOverride(smokeSensorElement, '--hb-smoke-accent', smokeProperties.smokeColor, ['#ffffff', '#fff'])
   smokeSensorElement.setAttribute('role', 'img')
   smokeSensorElement.setAttribute('aria-label', '烟雾传感器：' + smokeStateLabel)
   const smokeVisualElement = domElement(document, 'span', 'hb-smoke-visual')
@@ -495,14 +543,30 @@ function naturalGasPresentationLabel(naturalGasState: any) {
   return rawState || '未知'
 }
 export function createNaturalGasSensorView(naturalGasProperties: any, naturalGasState: any) {
-  const naturalGasColor = normalizeCssColor(naturalGasProperties.naturalGasColor, '#ffb347'),
+  const naturalGasStateLabel = naturalGasPresentationLabel(naturalGasState),
     isNaturalGasAlert =
-      naturalGasState.key === 'occupied' || naturalGasPresentationLabel(naturalGasState) === '天然气泄漏报警',
-    naturalGasStateLabel = naturalGasPresentationLabel(naturalGasState),
+      naturalGasState?.key === 'alert' ||
+      naturalGasState?.key === 'occupied' ||
+      naturalGasState?.alert === true ||
+      naturalGasStateLabel === '天然气泄漏报警',
+    naturalGasPresentationKey = isNaturalGasAlert ? 'alert' : String(naturalGasState?.key || 'unknown'),
+    normalizedNaturalGasState = {
+      ...naturalGasState,
+      key: naturalGasPresentationKey,
+      alert: isNaturalGasAlert,
+    },
     naturalGasSensorElement = document.createElement('div')
-  naturalGasSensorElement.className = 'hb-natural-gas-sensor is-' + (isNaturalGasAlert ? 'alert' : naturalGasState.key)
-  naturalGasSensorElement.dataset.sensorState = isNaturalGasAlert ? 'alert' : naturalGasState.key
-  naturalGasSensorElement.style.setProperty('--hb-natural-gas-accent', naturalGasColor)
+  naturalGasSensorElement.className = [
+    'hb-natural-gas-sensor',
+    ...presenceSensorStateClassNames('natural-gas', normalizedNaturalGasState),
+  ].join(' ')
+  naturalGasSensorElement.dataset.sensorState = naturalGasPresentationKey
+  naturalGasSensorElement.dataset.sensorTone =
+    naturalGasState?.tone ||
+    (isNaturalGasAlert ? 'warning' : naturalGasPresentationKey === 'clear' ? 'positive' : 'muted')
+  applySensorAccentOverride(naturalGasSensorElement, '--hb-natural-gas-accent', naturalGasProperties.naturalGasColor, [
+    '#ffb347',
+  ])
   naturalGasSensorElement.setAttribute('role', 'img')
   naturalGasSensorElement.setAttribute('aria-label', '天然气传感器：' + naturalGasStateLabel)
   const naturalGasVisualElement = domElement(document, 'span', 'hb-natural-gas-visual')

@@ -30,6 +30,7 @@
     align-items: center;
     gap: var(--wk-space-1);
     max-width: 96px;
+    font-family: inherit;
     font-size: var(--premium-fs-micro);
     font-weight: 600;
     color: var(--wk-success-text);
@@ -38,12 +39,13 @@
     background: rgba(var(--wk-success-rgb), 0.12);
     border: 1px solid rgba(var(--wk-success-rgb), 0.2);
     cursor: pointer;
-    outline: none;
+    appearance: none;
     user-select: none;
   }
 
   .home-mode-switcher__presence:focus-visible {
-    box-shadow: 0 0 0 2px rgba(var(--wk-accent-rgb), 0.45);
+    outline: 2px solid rgba(var(--wk-accent-rgb), 0.85);
+    outline-offset: 2px;
   }
 
   .home-mode-switcher__presence--away {
@@ -397,6 +399,11 @@
       background 0.15s ease,
       border-color 0.15s ease,
       color 0.15s ease;
+  }
+
+  .home-mode-switcher__btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 
   .home-mode-switcher__item:hover:not(:disabled) {

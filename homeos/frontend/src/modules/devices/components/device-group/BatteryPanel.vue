@@ -22,7 +22,7 @@
     <div v-if="stats.normal.length > 0" class="dgm-section">
       <div class="dgm-section-head">
         <h3 class="dgm-section-title dgm-section-title--ok">{{ '运行良好' }}</h3>
-        <span class="dgm-section-sub">≥ 30%</span>
+        <span class="dgm-section-sub">&gt; {{ batteryLowThreshold }}%</span>
       </div>
       <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3">
         <div v-for="item in stats.normal" :key="item.id" class="dgm-battery-card">
@@ -49,6 +49,9 @@
 <script setup lang="ts">
 /** 按「低电量告警」「运行良好」两个分组展示电量传感器卡片 */
 import { getEntityDisplayName } from '@/modules/entities/model/derived'
+import { BATTERY_LOW_THRESHOLD } from '@/modules/entities/model/device-group-model'
+
+const batteryLowThreshold = BATTERY_LOW_THRESHOLD
 
 /**
  * 组件 Props 定义

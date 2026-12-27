@@ -190,13 +190,13 @@ export function showCapabilityDetails(
   const capabilityDialogHeading = domElement(document, 'div', 'hb-entity-details-heading')
   const capabilityDialogTitleBox = document.createElement('div'),
     capabilityDialogTitle = document.createElement('strong')
+  capabilityDialogTitle.id = 'hb-capability-details-title'
   capabilityDialogTitle.textContent =
     dialogTitle ||
     capabilityComponent.properties?.label ||
     capabilityStateSnapshot.attributes?.friendly_name ||
     detailsEntityId
-  capabilityDialog.setAttribute('aria-label', capabilityDialogTitle.textContent)
-  capabilityDialog.setAttribute('aria-label', capabilityDialogTitle.textContent)
+  capabilityDialog.setAttribute('aria-labelledby', capabilityDialogTitle.id)
   const capabilityDialogStatus = document.createElement('span')
   capabilityDialogStatus.textContent = capabilityStateSnapshot.state === 'unavailable' ? '当前不可用' : '设备控制'
   capabilityDialogTitleBox.append(capabilityDialogTitle, capabilityDialogStatus)
@@ -452,6 +452,8 @@ export function showElectricBedDetails(
 ) {
   const electricBedEntityId = electricBedDetailsComponent.bindings?.entity?.entityId
   if (!electricBedEntityId) throw new Error('该电动床控件没有关联实体。')
+  /** 记忆姿势按钮成功态定时器：弹窗关闭时统一清理，避免回调操作已卸载 DOM。 */
+  const memorySuccessTimers = new Set<number>()
   const electricBedProfile = self.deviceProfile(electricBedEntityId),
     electricBedRoles = electricBedProfile?.roles || {},
     angleControls = [
@@ -496,12 +498,12 @@ export function showElectricBedDetails(
   const electricBedHeading = domElement(document, 'div', 'hb-entity-details-heading')
   const electricBedTitleRow = document.createElement('div'),
     electricBedTitle = document.createElement('strong')
+  electricBedTitle.id = 'hb-electric-bed-details-title'
   electricBedTitle.textContent = componentDialogTitle(
     electricBedDetailsComponent,
     electricBedProfile?.deviceName || '电动床',
   )
-  electricBedDialog.setAttribute('aria-label', electricBedTitle.textContent)
-  electricBedDialog.setAttribute('aria-label', electricBedTitle.textContent)
+  electricBedDialog.setAttribute('aria-labelledby', electricBedTitle.id)
   const electricBedUnavailableHint = document.createElement('span')
   electricBedTitleRow.append(electricBedTitle, electricBedUnavailableHint)
   const electricBedCloseButton = document.createElement('button')
@@ -647,9 +649,12 @@ export function showElectricBedDetails(
       if (!(isElectricBedDetailsPreview || !memoryEntityId || memorySlotButton.disabled)) {
         ;(memorySlotButton.disabled = true), memorySlotButton.classList.add('is-pending')
         try {
-          await self.callEntityService('button', 'press', memoryEntityId),
-            memorySlotButton.classList.add('is-success'),
-            window.setTimeout(() => memorySlotButton.classList.remove('is-success'), 900)
+          await self.callEntityService('button', 'press', memoryEntityId), memorySlotButton.classList.add('is-success')
+          const successTimer = window.setTimeout(() => {
+            memorySuccessTimers.delete(successTimer)
+            memorySlotButton.classList.remove('is-success')
+          }, 900)
+          memorySuccessTimers.add(successTimer)
         } catch (memoryUpdateError: any) {
           self.options.onError?.(memoryUpdateError)
         } finally {
@@ -728,6 +733,8 @@ export function showElectricBedDetails(
   electricBedDialog.addEventListener(
     'close',
     () => {
+      for (const successTimer of memorySuccessTimers) window.clearTimeout(successTimer)
+      memorySuccessTimers.clear()
       for (const controlCleanup of controlCleanups) controlCleanup.cleanup?.()
       self.clearRuntimeDialogScale(electricBedDialog),
         self.detailsDialog === electricBedDialog && (self.detailsDialog = null),

@@ -1286,7 +1286,8 @@ export function vacuumStatusPresentation(statusBinding: any, statusStates: Recor
       : null
   return {
     ...statusPresentation,
-    battery: batteryPercent === null ? '电量 —' : Math.round(batteryPercent) + '%',
+    battery: batteryPercent === null ? '—' : Math.round(batteryPercent) + '%',
+    batteryPercent: batteryPercent === null ? null : Math.round(batteryPercent),
   }
 }
 

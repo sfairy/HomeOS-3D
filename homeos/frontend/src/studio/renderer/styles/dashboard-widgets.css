@@ -279,6 +279,9 @@
   font-weight: 300;
   opacity: 0.72;
 }
+.hb-line-chart-value small[hidden] {
+  display: none;
+}
 .hb-line-chart-graph {
   position: absolute;
   z-index: 1;
@@ -352,6 +355,17 @@
   background: linear-gradient(90deg, transparent, var(--hb-chart-current-color), transparent);
   opacity: 0.48;
   content: "";
+}
+.hb-line-chart-component.history-empty:after {
+  position: absolute;
+  right: 5%;
+  bottom: 7%;
+  left: 5%;
+  color: var(--wk-muted, #8794a1);
+  font-size: var(--wk-fs-micro, 11px);
+  text-align: center;
+  content: "暂无历史数据";
+  pointer-events: none;
 }
 .hb-panel-frame-component {
   position: relative;

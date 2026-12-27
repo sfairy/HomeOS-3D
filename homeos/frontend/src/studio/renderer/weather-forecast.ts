@@ -204,13 +204,14 @@ export function createWeatherForecast({
     },
     forecastDialog = createForecastElement('dialog', 'hb-entity-details-dialog weather-details')
   forecastDialog.dataset.weatherTheme = sceneStyle
-  forecastDialog.setAttribute('aria-label', '天气预报')
   const forecastCard = createForecastElement('div', 'hb-weather-forecast-card')
   forecastCard.addEventListener('click', (clickEvent: any) => clickEvent.stopPropagation())
   const forecastHeading = createForecastElement('header', 'hb-weather-forecast-heading'),
     forecastHeadingBox = createForecastElement('div'),
     forecastHeadingTitle = createForecastElement('strong', '', '天气预报'),
     forecastHeadingSubtitle = createForecastElement('span')
+  forecastHeadingTitle.id = 'hb-weather-forecast-title'
+  forecastDialog.setAttribute('aria-labelledby', forecastHeadingTitle.id)
   forecastHeadingBox.append(forecastHeadingTitle, forecastHeadingSubtitle)
   const forecastCurrent = createForecastElement('div', 'hb-weather-forecast-current'),
     forecastCurrentTemperature = createForecastElement('strong')

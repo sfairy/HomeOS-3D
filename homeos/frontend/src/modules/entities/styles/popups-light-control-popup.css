@@ -6,10 +6,20 @@
     border-radius: 3px;
     -webkit-appearance: none;
     appearance: none;
-    outline: none;
+    outline: 2px solid transparent;
+    outline-offset: 3px;
+    border-radius: var(--wk-radius-button, 9px);
     cursor: pointer;
     background: transparent;
     touch-action: pan-x;
+  }
+
+  .slider-range:focus-visible {
+    outline-color: var(--wk-accent-bright, #ffb358);
+  }
+  .slider-range:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 
   .slider-range--ct {
@@ -26,10 +36,10 @@
     border-radius: 3px;
     background: linear-gradient(
       to right,
-      var(--track-fill-from, var(--accent-from, #ffab3d)) 0%,
-      var(--track-fill-to, var(--accent-to, #ffd88c)) var(--progress-pct, var(--progress, 0%)),
-      var(--track-bg, rgba(255, 255, 255, 0.1)) var(--progress-pct, var(--progress, 0%)),
-      var(--track-bg, rgba(255, 255, 255, 0.1)) 100%
+      var(--track-fill-from, var(--accent-from, var(--wk-accent, #ff9d2e))) 0%,
+      var(--track-fill-to, var(--accent-to, var(--wk-accent-bright, #ffb358))) var(--progress-pct, var(--progress, 0%)),
+      var(--track-bg, var(--wk-line, rgba(255, 255, 255, 0.09))) var(--progress-pct, var(--progress, 0%)),
+      var(--track-bg, var(--wk-line, rgba(255, 255, 255, 0.09))) 100%
     );
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
   }
@@ -37,7 +47,7 @@
   .slider-range::-moz-range-track {
     height: 6px;
     border-radius: 3px;
-    background: var(--track-bg, rgba(255, 255, 255, 0.1));
+    background: var(--track-bg, var(--wk-line, rgba(255, 255, 255, 0.09)));
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
   }
 
@@ -46,8 +56,8 @@
     border-radius: 3px;
     background: linear-gradient(
       to right,
-      var(--track-fill-from, var(--accent-from, #ffab3d)),
-      var(--track-fill-to, var(--accent-to, #ffd88c))
+      var(--track-fill-from, var(--accent-from, var(--wk-accent, #ff9d2e))),
+      var(--track-fill-to, var(--accent-to, var(--wk-accent-bright, #ffb358)))
     );
   }
 
@@ -58,23 +68,29 @@
     height: 18px;
     margin-top: -6px;
     border-radius: 50%;
-    background: linear-gradient(180deg, #ffffff 0%, #f1e7d8 100%);
+    background: linear-gradient(180deg, var(--wk-ink, #f5f7f9) 0%, var(--wk-switch-knob, #fffaf3) 100%);
     border: 2px solid var(--accent, var(--wk-accent, #ff9d2e));
     box-shadow:
       0 2px 6px rgba(0, 0, 0, 0.35),
-      0 0 0 3px rgba(var(--accent-rgb, 255, 157, 46), 0.18);
+      0 0 0 3px rgba(var(--accent-rgb, var(--wk-accent-rgb, 255, 157, 46)), 0.18);
     cursor: pointer;
+  }
+
+  .slider-range:focus-visible::-webkit-slider-thumb {
+    box-shadow:
+      0 2px 6px rgba(0, 0, 0, 0.35),
+      0 0 0 3px var(--wk-focus-border, rgba(255, 167, 58, 0.72));
   }
 
   .slider-range::-moz-range-thumb {
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background: linear-gradient(180deg, #ffffff 0%, #f1e7d8 100%);
+    background: linear-gradient(180deg, var(--wk-ink, #f5f7f9) 0%, var(--wk-switch-knob, #fffaf3) 100%);
     border: 2px solid var(--accent, var(--wk-accent, #ff9d2e));
     box-shadow:
       0 2px 6px rgba(0, 0, 0, 0.35),
-      0 0 0 3px rgba(var(--accent-rgb, 255, 157, 46), 0.18);
+      0 0 0 3px rgba(var(--accent-rgb, var(--wk-accent-rgb, 255, 157, 46)), 0.18);
     cursor: pointer;
   }
 
@@ -89,6 +105,11 @@
     overflow: hidden;
     cursor: crosshair;
     border: var(--hos-hairline) solid var(--wk-line, rgba(255, 255, 255, 0.09));
+  }
+
+  .color-palette:focus-visible {
+    outline: 2px solid var(--wk-accent-bright, #ffb358);
+    outline-offset: 2px;
   }
 
   .color-palette-bar {
@@ -139,7 +160,13 @@
 
   .color-preset-dot:hover {
     transform: scale(1.2);
-    border-color: white;
+    border-color: var(--wk-ink, #f5f7f9);
+  }
+
+  .color-preset-dot:focus-visible,
+  .lcp-mode-btn:focus-visible {
+    outline: 2px solid var(--wk-accent-bright, #ffb358);
+    outline-offset: 2px;
   }
 
   /* 纯开关灯的说明文案 */
@@ -202,7 +229,12 @@
   }
 
   .lcp-effect-select:focus-visible {
-    outline: 2px solid var(--accent, #fbbf24);
+    outline: 2px solid var(--wk-accent-bright, #ffb358);
     outline-offset: 1px;
+  }
+
+  .lcp-effect-select:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
   }
 }

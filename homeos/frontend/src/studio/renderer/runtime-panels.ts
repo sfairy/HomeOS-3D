@@ -35,7 +35,7 @@ import { effectiveAppearance } from '@/studio/shared/day-night/appearance'
 import { componentCalendarEnabled } from '../shared/action-rules'
 import { isVirtualEntityId } from '../shared/virtual-entities'
 import { interaction3dControlTimeout } from '../shared/util/control-timeout'
-import { EVENT_LOG_WALL_AUTO_ENTITY_LIMIT, isEventLogWallDomain } from './controls/event-log-runtime'
+import { EVENT_LOG_WALL_AUTO_ENTITY_LIMIT, isEventLogWallAutoEntity } from './controls/event-log-runtime'
 import {
   collectComponents,
   collectEntityIds,
@@ -1175,6 +1175,8 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
           (popupModule: any) => String(popupModule.id || '') === this.activePopupId,
         )
       : null
+  // 消息墙自动模式共享同一份额度：重复声明消息墙不重复扣减，页面其它组件已绑定的实体也不占用这份额度。
+  let eventLogWallAutoRemaining: number | null = null
   for (const eventLogWallComponent of collectComponents(
     pageComponents,
     (componentCandidate) => componentCandidate.type === 'event-log-wall',
@@ -1190,17 +1192,24 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
           runtimeEntityIdSet.add(String(manualEventLogWallEntityId))
       continue
     }
-    const eventLogWallAutoBudget = Math.min(
+    eventLogWallAutoRemaining ??= Math.min(
       EVENT_LOG_WALL_AUTO_ENTITY_LIMIT,
       Math.max(0, maxRuntimeEntitySubscriptions - runtimeEntityIdSet.size),
     )
-    let eventLogWallAutoCount = 0
     for (const [eventLogWallAutoEntityId, eventLogWallAutoMetadata] of this.entityMetadata) {
-      if (eventLogWallAutoCount >= eventLogWallAutoBudget) break
+      if (eventLogWallAutoRemaining <= 0) break
       if (isVirtualEntityId(eventLogWallAutoEntityId)) continue
-      if (!isEventLogWallDomain(eventLogWallAutoMetadata?.domain || eventLogWallAutoEntityId)) continue
+      // 自动模式只订阅控制类设备，不订阅 sensor，且排除 NAS / 插件运行态等基础设施 binary_sensor 噪声。
+      if (
+        !isEventLogWallAutoEntity(
+          eventLogWallAutoMetadata?.domain || eventLogWallAutoEntityId,
+          eventLogWallAutoMetadata,
+        )
+      )
+        continue
+      if (runtimeEntityIdSet.has(eventLogWallAutoEntityId)) continue
       runtimeEntityIdSet.add(eventLogWallAutoEntityId)
-      eventLogWallAutoCount += 1
+      eventLogWallAutoRemaining -= 1
     }
   }
   for (const moduleRecord of activePopupEntry?.modules || [])
@@ -1979,20 +1988,27 @@ export function pushEventLogWallEntries(
   previousStateEntry: any,
   nextStateEntry: any,
 ) {
-  if (!self.eventLogWallComponentIds.size || !isEventLogWallDomain(handledEntityId)) return
+  if (!self.eventLogWallComponentIds.size) return
+  const handledEntityMetadata = self.entityMetadata.get(handledEntityId)
+  const isHandledEntityAutoAllowed = isEventLogWallAutoEntity(handledEntityId, handledEntityMetadata)
   for (const eventLogWallComponentId of self.eventLogWallComponentIds) {
     const eventLogWallHostElement = self.componentHosts.get(eventLogWallComponentId)
     if (!eventLogWallHostElement?.isConnected) continue
     const eventLogWallProperties = self.componentRecords.get(eventLogWallComponentId)?.properties || {}
     if (eventLogWallProperties.enabled === false) continue
-    if (
-      String(eventLogWallProperties.watchScope || 'auto') === 'manual' &&
-      !(Array.isArray(eventLogWallProperties.entityIds) && eventLogWallProperties.entityIds.includes(handledEntityId))
-    )
+    const isManualScope = String(eventLogWallProperties.watchScope || 'auto') === 'manual'
+    if (isManualScope) {
+      if (
+        !(Array.isArray(eventLogWallProperties.entityIds) && eventLogWallProperties.entityIds.includes(handledEntityId))
+      )
+        continue
+    } else if (!isHandledEntityAutoAllowed) {
+      // 自动模式仅展示控制类设备：其他组件订阅到的 sensor（功率、电量、网络流量等）与基础设施噪声即使状态有变化也不推入消息墙。
       continue
+    }
     eventLogWallHostElement
       .querySelector('.hb-event-log-wall')
-      ?.pushEvent?.(handledEntityId, previousStateEntry, nextStateEntry)
+      ?.pushEvent?.(handledEntityId, previousStateEntry, nextStateEntry, { manual: isManualScope })
   }
 }
 export function runtimeEntityIdsForComponent(self: PanelRenderer, runtimeEntityComponent: any) {
@@ -2010,6 +2026,19 @@ export function runtimeEntityIdsForComponent(self: PanelRenderer, runtimeEntityC
     const resolvedDeviceProfile = self.deviceProfile(boundEntityId)
     for (const roleBindingEntityId of Object.values(resolvedDeviceProfile?.roles || {}) as string[])
       roleBindingEntityId && runtimeEntityIdCollection.add(roleBindingEntityId)
+    // 人在/运动传感器依赖同设备的「自定义无人移动超时」「无移动持续时间」伴随实体，
+    // 纳入组件依赖索引才能在它们变化时实时重绘，而不是只依赖全局订阅集合。
+    if (runtimeEntityComponent?.type === 'presence-sensor') {
+      const motionEventConfig = presenceMotionEventConfig(
+        boundEntityId,
+        self.states.get(boundEntityId),
+        self.entityMetadata,
+        self.states,
+        runtimeEntityComponent.properties,
+      )
+      for (const companionEntityId of motionEventConfig.companionEntityIds)
+        companionEntityId && runtimeEntityIdCollection.add(companionEntityId)
+    }
   }
   return [...runtimeEntityIdCollection].map((collectedEntityId) => String(collectedEntityId || '')).filter(Boolean)
 }
@@ -2891,6 +2920,7 @@ function createObserver(state: PauseState): IntersectionObserver | null {
         }
       }
       state.visibility.set(componentId, !hidden)
+      host.classList.toggle('is-offscreen', hidden)
       if (hidden) continue
       // 重新出现：把期间合并的挂起刷新补一次
       const resume = state.pending.get(componentId)

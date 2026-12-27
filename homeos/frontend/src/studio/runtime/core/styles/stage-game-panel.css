@@ -126,8 +126,8 @@
   --hb-rail-thumb-filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.28));
   --hb-rail-thumb-shadow: inset 0 1px rgba(255, 255, 255, 0.9);
   --hb-rail-track-color: rgba(106, 81, 51, 0.22);
-  --hb-rail-fill-from: #ffab3d;
-  --hb-rail-fill-to: #ffd88c;
+  --hb-rail-fill-from: var(--wk-wood-mark, #b58f52);
+  --hb-rail-fill-to: var(--wk-wood-range-high, #c9a35e);
   --hb-rail-focus-ring: #8a5c23;
 }
 

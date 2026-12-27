@@ -212,6 +212,7 @@ import {
   closeRuntimeDialog,
   bindRuntimeDialogOutsideDismiss,
 } from './popups'
+import { disposeAllRuntimeDialogs } from './runtime-dialog-focus'
 import {
   bindRuntimeActions,
   triggerRuntimeAction,
@@ -1320,7 +1321,12 @@ export class PanelRenderer {
       this.viewport?.isConnected &&
       [...dirtyComponentIds.values()].some((orphanHostElement) => orphanHostElement.parentElement === this.canvas)
     )
-    shouldFullRender || (this.cleanupComponents(), this.container.replaceChildren())
+    if (!shouldFullRender) {
+      // 全量重渲染会直接拆掉 DOM，先同步释放打开中的弹窗（焦点陷阱 / Observer / 定时器 / 栈记录）。
+      disposeAllRuntimeDialogs()
+      this.cleanupComponents()
+      this.container.replaceChildren()
+    }
     this.container.dataset.uiTheme = this.document?.theme?.name || ''
     this.dashboardFonts ||= createDashboardFonts(this.container, {
       // 字体换好后文字宽高会变：重新适配缩放与选中框。
@@ -2178,6 +2184,7 @@ export class PanelRenderer {
     this.historyRetryTimer = 0
     this.runtimeHydrationRetryTimer = null
     this.runtimeHydrationRetryAttempt = 0
+    disposeAllRuntimeDialogs()
     this.cleanupComponents()
     this.closeRuntimeDialog()
     this.pendingEntityDetails = null

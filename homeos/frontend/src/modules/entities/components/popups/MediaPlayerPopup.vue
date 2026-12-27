@@ -164,6 +164,8 @@
           @change="onVolumeChange"
           @mouseup="commitVolume"
           @touchend="commitVolume"
+          @pointercancel="cancelVolumeDrag"
+          @blur="cancelVolumeDrag"
         />
       </div>
     </div>
@@ -262,6 +264,7 @@ const {
   onVolumeInput,
   onVolumeChange,
   commitVolume,
+  cancelVolumeDrag,
   toggleShuffle,
   toggleRepeat,
   setSource,

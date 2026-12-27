@@ -1,5 +1,4 @@
 import { DEFAULT_PAGE_BACKGROUND, PAGE_BACKGROUND_TYPE } from '@/studio/shared/page-background'
-import { EVENT_LOG_WALL_DOMAINS } from '../renderer/controls/event-log-runtime'
 import {
   timeComponentDimensions,
   dateComponentDimensions,
@@ -484,7 +483,6 @@ const displayTemplates = [
           displayDuration: 4,
           watchScope: 'auto',
           entityIds: [] as any[],
-          domains: [...EVENT_LOG_WALL_DOMAINS],
           fontSize: 21,
           panelBgOpacity: 0.3,
           panelBlur: 8,
@@ -1459,9 +1457,7 @@ const templateScopeOrder = {
   },
   componentDefaultsByType = {
     'event-log-wall': {
-      properties: {
-        domains: [...EVENT_LOG_WALL_DOMAINS],
-      },
+      properties: {},
     },
     image: {},
     'floorplan-auto-diagram': {

@@ -611,7 +611,7 @@ interface PopupPlacementOptions {
   fitContent?: boolean
   /** `fitContent` 时的内容高度（本地 px）；缺省回退到 `panelHeight`。 */
   fitHeight?: number
-  /** 必须完整显示的内容高度（本地 px）：缩放再压一档，保证它在「最大高度」内不被裁切。 */
+  /** 必须完整显示的内容自然高度（本地 px）：缩放按它压档，保证在视口最大显示高度内完整可见（不滚动、不裁切）。 */
   minContentHeight?: number
 }
 
@@ -622,7 +622,7 @@ export interface PopupPlacement {
   left: number
   width: number
   height: number
-  /** 面板内可用的最大高度（px），超过就在面板内部滚动。 */
+  /** 视口内可用的最大显示高度（未缩放逻辑 px）：内容超出时由 `scale` 整体缩放适配，不做面板内部滚动或裁切。 */
   maxHeight: number
   margin: number
   custom: boolean
