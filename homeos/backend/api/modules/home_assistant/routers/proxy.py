@@ -720,7 +720,9 @@ async def camera_hls_stream(entity_id: str, request: Request, viewer: ShortLived
         )
     # 片段路径里没有实体 id：把「令牌 → 实体」记进有界能力表，后续片段请求靠它校验。
     remember_hls(request, connection, entity_id, stream_url)
-    return JSONResponse({"url": stream_url})
+    # HLS 令牌是 HA 流 worker 的短期凭证（worker 重建 / 空闲回收即 404），绝不能被浏览器或中间缓存复用；
+    # 前端重试换票时必须拿到新地址，否则会拿着过期令牌反复 404。
+    return JSONResponse({"url": stream_url}, headers={"Cache-Control": "no-store"})
 
 
 @router.api_route("/api/camera_proxy/{path:path}", methods=["GET", "HEAD"])

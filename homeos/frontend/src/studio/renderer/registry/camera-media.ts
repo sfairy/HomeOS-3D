@@ -136,29 +136,49 @@ export function appendCameraFrame(
     cameraFrameSvgElement
   )
 }
-const CAMERA_SOURCE_CACHE_TTL_MS = 30000,
+const CAMERA_SOURCE_CACHE_TTL_MS = 10000,
   CAMERA_MAX_SOURCES = 4,
   /** 一轮播放里最多换票重试几次「地址已失效」的 HLS；超过才降级。 */
   HLS_ADDRESS_RETRY_LIMIT = 2,
   /** HLS 起播兜底：这么久还没画面就降级 MJPEG（换票重试同样受它约束）。 */
   HLS_START_TIMEOUT_MS = 12000,
   cameraSourceByEntityId = new Map(),
-  pendingSourceRequestByEntityId = new Map()
-async function resolveCameraStreamSource(sourceEntityId: any, options: { signal?: AbortSignal } = {}) {
+  pendingSourceRequestByEntityId = new Map(),
+  latestSourceRequestTokenByEntityId = new Map()
+/**
+ * 向 `/api/camera_hls` 换取同源 HLS 播放地址。
+ *
+ * HA 的 HLS 令牌绑定流 worker，worker 空闲回收或重建后旧令牌立即 404，所以缓存窗口必须远短于
+ * worker 存活时间；「播放地址失效」重试时用 `forceRefresh` 强制换新票，不能复用缓存或旧的在途请求。
+ */
+async function resolveCameraStreamSource(
+  sourceEntityId: any,
+  options: { signal?: AbortSignal; forceRefresh?: boolean } = {},
+) {
   const normalizedCameraEntityId = String(sourceEntityId || '').trim()
   if (!normalizedCameraEntityId) throw new Error('Camera entity is required')
   const requestTimestampMs = Date.now(),
     cachedSourceRecord = cameraSourceByEntityId.get(normalizedCameraEntityId)
-  if (cachedSourceRecord && requestTimestampMs - cachedSourceRecord.createdAt < CAMERA_SOURCE_CACHE_TTL_MS)
+  if (
+    !options.forceRefresh &&
+    cachedSourceRecord &&
+    requestTimestampMs - cachedSourceRecord.createdAt < CAMERA_SOURCE_CACHE_TTL_MS
+  )
     return cachedSourceRecord.source
-  const pendingSourceRequest = pendingSourceRequestByEntityId.get(normalizedCameraEntityId)
+  const pendingSourceRequest = options.forceRefresh
+    ? null
+    : pendingSourceRequestByEntityId.get(normalizedCameraEntityId)
   if (pendingSourceRequest) return pendingSourceRequest
+  // forceRefresh 会绕过旧的在途请求；用递增令牌保证先发后到的旧响应不会覆盖新换到的地址。
+  const requestToken = (latestSourceRequestTokenByEntityId.get(normalizedCameraEntityId) || 0) + 1
+  latestSourceRequestTokenByEntityId.set(normalizedCameraEntityId, requestToken)
   const sourceRequestPromise = (async () => {
     // 换票也要排队：大户型一轮预热最多 4 路，加上快照轮询会顶满同源连接池。
     const cameraHlsResponse = await withCameraHttpSlot(
       () =>
         fetch('/api/camera_hls/' + encodeURIComponent(normalizedCameraEntityId), {
           signal: options.signal,
+          cache: 'no-store',
         }),
       options.signal,
     )
@@ -166,13 +186,13 @@ async function resolveCameraStreamSource(sourceEntityId: any, options: { signal?
     const cameraHlsPayload = await cameraHlsResponse.json(),
       cameraStreamUrl = typeof cameraHlsPayload?.url == 'string' ? cameraHlsPayload.url.trim() : ''
     if (!cameraStreamUrl.startsWith('/')) throw new Error('Camera HLS response has no proxy URL')
-    return (
+    if (latestSourceRequestTokenByEntityId.get(normalizedCameraEntityId) === requestToken) {
       cameraSourceByEntityId.set(normalizedCameraEntityId, {
         source: cameraStreamUrl,
         createdAt: Date.now(),
-      }),
-      cameraStreamUrl
-    )
+      })
+    }
+    return cameraStreamUrl
   })()
   pendingSourceRequestByEntityId.set(normalizedCameraEntityId, sourceRequestPromise)
   try {
@@ -479,6 +499,8 @@ export function mountCameraMedia({
   const handleTransportReady = () => {
     if (isTransportDisposed || isPageHidden || hasVideoStarted) return
     hasVideoStarted = true
+    // 真正出画面后才清零换票次数：不能放在 MANIFEST_PARSED，否则每次重试都会重置上限，404 持续时永不降级。
+    hlsAddressRetries = 0
     clearTransportTimers()
     legacyPlaceholderElement.hidden = true
     reportAudioAvailability()
@@ -645,7 +667,7 @@ export function mountCameraMedia({
   // 视频元素一旦进 DOM 就交给调用方（摄像头声音开关需要绑定同一元素）。
   onVideoElementReady(cameraVideoElement)
 
-  const startHlsPlayback = async (playbackGeneration: number) => {
+  const startHlsPlayback = async (playbackGeneration: number, options: { forceRefresh?: boolean } = {}) => {
     // hls.js 脚本按需加载：与流地址换票并行启动，避免首帧多等一个 RTT；失败时按原逻辑走快照/MJPEG。原生能播 HLS 的浏览器（Safari / iOS）直接走 `<video src>`，不加载播放器脚本。
     const supportsNativeHls = canPlayNativeHls(cameraVideoElement)
     // 0.9.8 `is(video, preferNativeHls)`：仅显式偏好时让原生 HLS 短路 hls.js 脚本；不支持 MSE 的浏览器同样返回 null。
@@ -654,7 +676,9 @@ export function mountCameraMedia({
         ? Promise.resolve(null as HlsRuntime | null)
         : ensureHls(cameraVideoElement, cameraPreferNativeHls)
     try {
-      const hlsSourceUrl = await resolveCameraStreamSource(legacySnapshotEntityId)
+      const hlsSourceUrl = await resolveCameraStreamSource(legacySnapshotEntityId, {
+        forceRefresh: options.forceRefresh,
+      })
       if (isTransportDisposed || isPageHidden || playbackGeneration !== transportGeneration) return
       legacyContainerElement.dataset.cameraHlsSource = hlsSourceUrl
       legacyContainerElement.dataset.cameraTransport = 'hls'
@@ -681,13 +705,38 @@ export function mountCameraMedia({
         })
         player.on(hlsRuntime.Events.MANIFEST_PARSED, () => {
           if (!isCurrent()) return
-          hlsAddressRetries = 0
           legacyContainerElement.dataset.cameraState = 'manifest-parsed'
           playCameraVideo(cameraVideoElement, legacyContainerElement)
         })
         player.on(hlsRuntime.Events.ERROR, (_ev: any, hlsErrorPayload: any) => {
           if (!isCurrent() || !hlsErrorPayload?.fatal) return
           cameraSourceByEntityId.delete(String(legacySnapshotEntityId || '').trim())
+          if (isExpiredStreamAddressError(hlsErrorPayload) && hlsAddressRetries < HLS_ADDRESS_RETRY_LIMIT) {
+            // HA 一路流只有一个 hls token：流 worker 重建（时间戳不连续 / 空闲回收）后旧地址立刻 404，重新 `camera/stream` 换票通常就能恢复。这里不能降级——通用摄像头的 MJPEG 常为空体、快照常 500，两条降级路都是死的。
+            // 这是可自愈的换票路径：不写 fault 日志、不置 hls-failed，避免把一次自动恢复报成播放失败。
+            hlsAddressRetries += 1
+            delete legacyContainerElement.dataset.cameraError
+            delete legacyContainerElement.dataset.cameraDiagnostic
+            console.info('[HomeOS camera] HLS stream address expired, refreshing token', {
+              entityId: legacySnapshotEntityId,
+              type: hlsErrorPayload.type,
+              details: hlsErrorPayload.details,
+              status: hlsErrorPayload.response?.code || 0,
+              attempt: hlsAddressRetries,
+            })
+            player.destroy()
+            if (hlsPlayer === player) hlsPlayer = null
+            cameraVideoElement.pause()
+            cameraVideoElement.removeAttribute('src')
+            cameraVideoElement.load()
+            window.clearTimeout(hlsStartTimerId)
+            const retryGeneration = ++transportGeneration
+            transportMode = 'hls'
+            legacyContainerElement.dataset.cameraState = 'retrying'
+            hlsStartTimerId = window.setTimeout(() => switchToLegacyTransport(retryGeneration), HLS_START_TIMEOUT_MS)
+            void startHlsPlayback(retryGeneration, { forceRefresh: true })
+            return
+          }
           legacyContainerElement.dataset.cameraState = 'hls-failed'
           legacyContainerElement.dataset.cameraError = [
             hlsErrorPayload.type,
@@ -726,22 +775,6 @@ export function mountCameraMedia({
             status: hlsErrorPayload.response?.code || 0,
             reason: hlsErrorPayload.reason || hlsErrorPayload.error?.message || '',
           })
-          if (isExpiredStreamAddressError(hlsErrorPayload) && hlsAddressRetries < HLS_ADDRESS_RETRY_LIMIT) {
-            // HA 一路流只有一个 hls token：流 worker 重建（时间戳不连续 / 空闲回收）后旧地址立刻 404，重新 `camera/stream` 换票通常就能恢复。这里不能降级——通用摄像头的MJPEG 常为空体、快照常 500，两条降级路都是死的。
-            hlsAddressRetries += 1
-            player.destroy()
-            if (hlsPlayer === player) hlsPlayer = null
-            cameraVideoElement.pause()
-            cameraVideoElement.removeAttribute('src')
-            cameraVideoElement.load()
-            window.clearTimeout(hlsStartTimerId)
-            const retryGeneration = ++transportGeneration
-            transportMode = 'hls'
-            legacyContainerElement.dataset.cameraState = 'retrying'
-            hlsStartTimerId = window.setTimeout(() => switchToLegacyTransport(retryGeneration), HLS_START_TIMEOUT_MS)
-            void startHlsPlayback(retryGeneration)
-            return
-          }
           switchToLegacyTransport(playbackGeneration)
         })
         player.attachMedia(cameraVideoElement)

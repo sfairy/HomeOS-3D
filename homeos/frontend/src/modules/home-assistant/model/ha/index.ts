@@ -16,6 +16,7 @@ export async function resolveCameraHlsPlayUrl(entityId: string): Promise<string>
   if (!eid) throw new Error('摄像头实体为空')
   const response = await fetch(`/api/camera_hls/${encodeURIComponent(eid)}`, {
     credentials: 'same-origin',
+    cache: 'no-store',
   })
   if (!response.ok) {
     throw new Error(`摄像头 HLS 请求失败: ${response.status}`)

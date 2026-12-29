@@ -49,6 +49,8 @@ export async function startCameraMediaTransport(
   const markReady = () => {
     if (stopped || hasStarted) return
     hasStarted = true
+    // 真正出画面后才清零换票次数：放在 MANIFEST_PARSED 会让 404 持续时每次重试都重置上限、永不降级。
+    hlsAddressRetries = 0
     clearTimers()
     let readyMode: 'mjpeg' | 'snapshot' | 'hls'
     if (mode === 'legacy') readyMode = 'mjpeg'
@@ -212,7 +214,6 @@ export async function startCameraMediaTransport(
       const isCurrent = () => !stopped && expectedGen === generation && mode === 'hls' && hls === player
       player.on(Hls.Events.MANIFEST_PARSED, () => {
         if (!isCurrent()) return
-        hlsAddressRetries = 0
         void videoEl.play().catch(() => {})
       })
       player.on(Hls.Events.ERROR, (_ev, data) => {
