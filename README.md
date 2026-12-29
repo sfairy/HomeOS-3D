@@ -6,6 +6,7 @@
 | --- | --- |
 | 改代码 / 本地启动 | [§3 本地开发](#3-本地开发) |
 | 查实时数据通道与静态资源 | [§4 运行时](#4-运行时) |
+| 查语音终端、音箱广播、传话与 HA 发现 | [§4.1–§4.8 运行时接入](#4-运行时) |
 | 改设置页 | [§2.3 设置页结构](#23-设置页结构) |
 | 改 3D 模型、材质或户型逻辑 | [§5 3D Studio 与模型库](#5-3d-studio-与模型库) |
 | 查备份口径 | [§6 备份](#6-备份) |
@@ -45,14 +46,14 @@
 | `environment` | 室内环境子域：`circadian/`、`iaq/`、`weather/` |
 | `events` | 实时与历史事件查询 |
 | `gateway` | 命令代理出口、WS / 嵌入 / go2rtc / MoviePilot 外部转发 |
-| `home_assistant` | HA WebSocket 订阅 + REST 回退、实体目录、状态中枢与连接配置 |
+| `home_assistant` | HA WebSocket 订阅 + REST 回退、实体目录、状态中枢、连接配置与窗帘 / 晾衣架方向行程学习 |
 | `license` | 授权校验、授权生命周期与商店侧客户端（`client/`） |
 | `logs` | 操作日志、事件分层、能耗采集与自愈（SGCC、异常跳变护栏） |
 | `media` | Music Assistant 搜索 / 点歌、MoviePilot 入库轮询与影音场景（`lifestyle/`） |
-| `notifications` | 通知持久化、去重、规则与投递（Email / WebPush / 企微） |
+| `notifications` | 通知持久化、去重、规则、用户通知偏好与投递（Email / WebPush / 企微） |
 | `security` | 布防、区域、告警规则与条件运算、安防事件 |
 | `settings` | 界面配置、系统参数校验、设置锁与公开配置 |
-| `setup` | 首装向导与初始化 |
+| `setup` | 首装向导、局域网 HA 发现（mDNS + 网段扫描）与初始化 |
 | `studio` | 3D 交互增量包、场景存档、户型文档、材质、主题与素材路由 |
 | `system` | 系统信息、运维诊断、设备健康与管理 |
 | `voice` | 语音设备、唤醒词、语音指令与语音中心 |
@@ -74,7 +75,7 @@ HomeOS-3D/
 │   │   ├── scripts/models/        # 模型库工具：重建、目录归位、契约与名字索引
 │   │   ├── vite.config.ts         # 主应用构建（资源版本戳、发布到 dist）
 │   │   ├── vite.runtime.config.ts # 3D 运行时构建与公开入口清单
-│   │   └── public/static/         # images / models / vendor / fonts / scripts / manifests 等
+│   │   └── public/static/         # images / models / vendor / scripts / manifests / 生成 CSS 等
 │   ├── assets/                    # 默认 UI 素材种子（镜像内置 /app/assets-seed）
 │   └── data/                      # 源码态运行时数据（不入库；容器内 /data）
 ├── homeos-store/                  # 授权商店（部署服务/镜像同名 homeos-store）
@@ -117,7 +118,7 @@ HomeOS-3D/
 
 ### 2.3 设置页结构
 
-`/settings?tab=<id>` 是唯一入口，侧栏分 6 组。标签与文案真源在 `core/registry/settings-nav.ts`，图标组装在 `modules/settings/shell/nav.ts`，独立保存的面板见 `INDEPENDENT_SAVE_TABS`。
+`/settings?tab=<id>` 是唯一入口，侧栏分 6 组。标签与文案真源在 `core/registry/settings-nav.ts`，图标与分组组装在 `modules/settings/model/shell/nav.ts`，独立保存的面板见 `INDEPENDENT_SAVE_TABS`。
 
 | 组 | 标签 |
 | --- | --- |
@@ -179,7 +180,7 @@ bun run dev -- --lan     # 局域网
 
 `static` 的步骤按标签分 `types` / `lint` / `contract` / `business`，新增步骤必须在 `TAG_GROUPS` 登记。`contract` 与 `business` 的完整清单见 `ops/gates.mjs`。
 
-`ruff.toml` 的 `target-version` 与 `pyproject.toml` 的 `requires-python` 是声明：允许落后运行时一个 minor，不允许超前。
+`ruff.toml` 的 `target-version` 与两个后端 `pyproject.toml`（`homeos/backend/`、`homeos-store/backend/`）的 `requires-python` 是声明：允许落后运行时一个 minor，不允许超前。
 
 ### 批量入口与单项调试
 
@@ -241,7 +242,7 @@ bfcache 交接在 `core/page-cache-lifecycle.ts`：`pagehide(persisted)` / `free
 
 `/static/vendor/<lib>/<版本>/` 与带正确 `?v=` 的稳定 URL 发 `immutable`（一年）；缺版本或版本过期的稳定 URL 回 `no-cache` + ETag 校验。`sw.js` 缓存名 = revision。
 
-`studio/runtime/**` 是第二条构建：每个 `.ts` 是入口，按 `/api/v1/modules/interaction3d/<相对路径>.js` 投放，**URL 即公网路径**。
+`studio/runtime/**` 是第二条构建：公开入口显式登记在 `vite.runtime.config.ts` 的 `RUNTIME_PUBLIC_ENTRIES`（`core/stage`、`core/runtime`、`editor/configuration-floor`、`config-ui/config-editor`、`security/security-editor`），构建生成 `modules/runtime/manifest.json`，按 `/api/v1/modules/interaction3d/<key>.js` 投放，**URL 即公网路径**。
 
 ### 4.1 语音终端接入
 
@@ -293,17 +294,38 @@ bfcache 交接在 `core/page-cache-lifecycle.ts`：`pagehide(persisted)` / `free
 
 请求携带 `x-aura-aigc-restricted: 1` 时，`GET /agent/ping`、`POST /agent/chat`、`POST /agent/chat/stream`、`POST /agent/model/test`、`POST /agent/tts/preview`、`GET /agent/tts/audio/{filename}` 一律返回 403 `当前地区版本暂不支持此功能`，且不触发任何 LLM/TTS 上游请求。
 
+### 4.6 局域网 HA 发现
+
+首装向导 HA 连接步支持发现局域网 Home Assistant（`modules/setup/discovery.py`）：标准库实现 mDNS `_home-assistant._tcp` 解析 + 私网网段端口扫描。接口均仅管理员可调用：
+
+| 接口（前缀 `/api/v1/setup/discovery`） | 作用 |
+| --- | --- |
+| `GET /subnets` | 本机可扫描私网网段与 Docker Bridge 提示 |
+| `GET /homeassistant` | mDNS + 网段扫描；默认一次性返回，`format=sse`（或 `Accept: text/event-stream`）逐条推送候选；限流 5 次/分钟 |
+| `POST /homeassistant/cancel` | 按 `scanId` 取消进行中的扫描 |
+| `POST /homeassistant/test-and-sync` | 探测发现的地址，带令牌时复用保存 HA 连接链路落库 |
+
+只接受 RFC1918 / 链路本地网段（单网段主机数 ≤ 1024），单主机失败跳过，SSE 断开或取消即停后台扫描。前端封装在 `modules/onboarding/api/setup-discovery.ts`。
+
+### 4.7 通知偏好
+
+`PUT /api/v1/notifications/preferences` 保存当前用户的通知开关（写入 `User.preferences.notification`，与通知中心过滤共用口径），不影响全屋开关与勿扰时段；后者走 owner 门禁的 `GET/PUT /api/v1/notifications/settings`。界面入口在「设置 → 家庭状态 → 通知偏好」。
+
+### 4.8 窗帘 / 晾衣架方向行程学习
+
+`modules/home_assistant/ha/integration/cover_learning.py` + `cover_travel.py` 只依据 HA 状态变化与历史学习开 / 关方向行程时长（`travelLearning`），`cover_memory.py` 持久化；状态中枢给 cover 状态附加 `coverTravel`（`open` / `close`），前端 `studio/runtime/devices/cover/cover-feedback.ts` 按「叶片固定平滑时长 > 后端学习值 / 手动配置 > 默认行程」估算开合进度，普通窗帘与晾衣架共用该口径。
+
 ## 5. 3D Studio 与模型库
 
 创作页与展示页共用 `buildStudioScene`。根应用只 `import '@/studio'`，不直达 `@/studio/**` 内部实现。
 
 ### 模型库
 
-`homeos/frontend/public/static/models/library/`：3 个一级分区（家居 / 庭院 / 电器）、32 个二级目录、347 个 id、694 个 GLB（约 25 MB）。
+`homeos/frontend/public/static/models/library/`：3 个一级分区（家居 / 庭院 / 电器）、32 个二级目录、347 个 id（含已退役的 `floor-lamp`，规格与审计覆盖在用 346 款）、694 个 GLB（约 25 MB）。
 
 - 每 id 两文件：`<中文名>-lite.glb`（首选）、`<中文名>.glb`（兜底）；磁盘中文名、代码英文 id，映射在 `loaders/external-models/model-asset-folders.ts` + `model-file-names.generated.ts`。
-- `MODEL-NAMES.md` 由 `bun run index:model-names` 生成。
-- 物品模型 16 族 / 64 类型分支（`authoring/items/builders/index.ts` 的 `ITEM_MODEL_FAMILIES` + `authoring/items/builders/*.ts`），族序即命中优先级。
+- `MODEL-NAMES.md`（位于 `public/static/models/library/`）由 `bun run index:model-names` 生成。
+- 物品模型 16 族（`authoring/items/builders/index.ts` 的 `ITEM_MODEL_FAMILIES` + `authoring/items/builders/*.ts`），按 `modelItem.type` 分派，族序即命中优先级。
 - vendor：three 0.188.0、hls.js 1.7.5、meshoptimizer 1.3.0、mdi 7.4.47、meteocons；mdi 构建期打成 `static/vendor/mdi/7.4.47/mdi-bundle.pack`，由 `/api/v1/icons` 按需提供。
 
 新增模型：`model-asset-folders.ts` 登记 id → 放两个 GLB → `StudioView.vue` 加 `data-library-name` 卡片 → `index:model-names`。
@@ -313,8 +335,8 @@ bfcache 交接在 `core/page-cache-lifecycle.ts`：`pagehide(persisted)` / `free
 | 文件 | 生成方式 |
 | --- | --- |
 | `homeos/frontend/scripts/models/specs/model-material-audit.json`（**入库**） | `build:material-audit`（从磁盘 GLB + 运行时角色解析器合成；内容未变时逐字节不变） |
-| `homeos/frontend/scripts/models/specs/model-slot-contracts.json` | `build:slot-contracts`（**输入**上一行的审计快照） |
-| `homeos/frontend/scripts/models/specs/model-specs.json` | `build-model-specs.mjs --write` |
+| `homeos/frontend/scripts/models/specs/model-slot-contracts.json`（**入库**） | `build:slot-contracts`（**输入**上一行的审计快照） |
+| `homeos/frontend/scripts/models/specs/model-specs.json`（**入库**） | `build-model-specs.mjs --write` |
 | `homeos/frontend/src/studio/authoring/materials/model-slot-roles.generated.ts` | 已提交版本保持不动 |
 
 `check:model-artifacts` 校验生成物与磁盘 GLB 一致；`check:frontend-selftests` 中的 `material-coverage` 用例校验材质角色 / 主题槽 / 面板分组的一致性。已退役的模型资产登记在 `model-asset-folders.ts` 的 `RETIRED_MODEL_ASSET_IDS`（当前只有 `floor-lamp`）。
@@ -324,7 +346,7 @@ bfcache 交接在 `core/page-cache-lifecycle.ts`：`pagehide(persisted)` / `free
 - 地面分区（`floorRegions`）支持 `levelCm` 高差，由 `plan/levels-trial.ts` 计算台阶 / 门洞 / 楼板衔接并校核落地物件的跨区与支撑。
 - 铺装盖板由 `sceneFloorFinishLayers` 按房间、洞口与庭院裁切；存在盖板时楼板走 `floorSlabWithoutTop({ stripTop: true })` 去掉顶面，避免 z-fighting。
 - 高差 / 墙体高度 / 厚度 / 标定等候选改动经 `validateLevelsScene` 与基线场景作差校验（`head:*` / `swing:*` / `support:*` / `boundary:*`），只拦截新增错误。
-- 取暖壁挂炉 / 热水器配置支持 `floorHeating` 动画跟随来源（旧 `underfloorHeating` 保持兼容），渲染与保存前清理在 `runtime/config-ui/config-editor/rendering/floor-heating-section.ts`。
+- 取暖壁挂炉 / 热水器配置支持 `floorHeating` 动画跟随来源（旧 `underfloorHeating` 保持兼容），渲染与保存前清理在 `runtime/config/rendering/floor-heating-section.ts`。
 
 ### 模型工具
 
@@ -341,12 +363,12 @@ bfcache 交接在 `core/page-cache-lifecycle.ts`：`pagehide(persisted)` / `free
 | --- | --- |
 | 数据库（清空历史 / 时序 / 运行时缓存 / 授权表后） | `data/backups/`（迁移快照与备份包自身） |
 | `secrets/` 中的 HA 令牌密钥 | `secrets/license_credentials.key`、`instance-id`、`hardware-fallback-id`（授权相关） |
-| `assets/`、`studio3d/`、`exports/`、场景与窗帘记忆 | `cache/`、`logs/`、`backup-work/`、`backup-recovery/` |
-|  | `event_logs`、`notifications`、能耗与时序、`agent_context_timeline`、`agent_task_execution_logs`、`sessions`、HA 目录缓存、`license_state` |
+| `assets/`、`studio3d/`、`exports/`、场景 / 窗帘记忆 / 装饰模型（`modules/interaction3d/{scenes,cover-memory,models}`） | `cache/`、`logs/`、`backup-work/`、`backup-recovery/`、`client-keys/`、`backups/` 本身 |
+|  | `event_logs`、`security_events`、`notifications`、能耗 / 用水 / 环境时序、`agent_context_timeline`、`agent_task_execution_logs`、`sessions`、HA 目录缓存、`license_state` |
 
 判据：「换机后是否仍然有意义」；表清单在 `modules/backup/scope.py`（`EXCLUDED_DB_TABLES`）。
 
-授权不进备份包（按本机硬件指纹绑定）；恢复时保留恢复前的 `license_state` 与授权文件。备份归档上限为展开后 4 GB / 50000 文件。
+授权不进备份包（按本机硬件指纹绑定）；恢复时保留恢复前的 `license_state` 与授权文件。备份归档上限为展开后 4 GB / 50000 文件，压缩包本身不超过 512 MB（`MAX_ARCHIVE`）。
 
 ## 7. 部署
 
@@ -357,7 +379,7 @@ bfcache 交接在 `core/page-cache-lifecycle.ts`：`pagehide(persisted)` / `free
 
 前者商店与主应用同机（`http://homeos-store:8802`）；后者商店地址为公网域名。
 
-环境变量、内网 HTTPS 与 SNI、穿透、备份与升级、排错：见 `.env.example`（按 A–H 分段，默认全部注释，复制即可启动）与两个 compose 的注释。
+环境变量、内网 HTTPS 与 SNI、穿透、备份与升级、排错：见 `.env.example`（按 A–H 分段，末尾另附数据库历史保留 / 日志库回收参数；默认全部注释，复制即可启动）与两个 compose 的注释。
 
 镜像：`bun run build` → `bun run image:app` / `image:store`。基础镜像按多架构 digest 钉死，真源 `ops/build/pins.json`。
 
@@ -365,10 +387,10 @@ bfcache 交接在 `core/page-cache-lifecycle.ts`：`pagehide(persisted)` / `free
 
 | 值 | 真源 | 消费方 |
 | --- | --- | --- |
-| 产品版本 | 根 `package.json` | `ops/release/set-version.mjs` 同步各槽位；`_version.py` 构建期生成 |
+| 产品版本 | 根 `package.json` | `ops/release/set-version.mjs` 同步各槽位；构建期烘入 `api/_version.py` |
 | JS 依赖 | `package.json` + `bun.lock` | 全仓（hoisted） |
 | Bun | 根 `packageManager`（`homeos-store` 另有 `engines`） | workflow 的 `bun-version` |
-| Python 解释器 | `ops/build/pins.json` 的 `python` 标签 | `Dockerfile` 的 `PYTHON_IMAGE`、workflow 的 `python-version`、`ruff.toml` / `pyproject.toml` 的声明（允许落后一个 minor） |
+| Python 解释器 | `ops/build/pins.json` 的 `python` 标签 | `Dockerfile` 的 `PYTHON_IMAGE`、workflow 的 `python-version`、`ruff.toml` / 两个后端 `pyproject.toml` 的声明（允许落后一个 minor） |
 | Python 依赖 | 两个 `requirements.txt` | `python_lock.py` → 根 `requirements.lock`（含 sha256），构建按 `--require-hashes --only-binary=:all:` 安装 |
 | 基础镜像 digest | `ops/build/pins.json` | Dockerfile ARG / compose / `ops/build/build.py` |
 | 端口 | `ops/dev/ports.mjs` | dev 脚本 / compose |
@@ -388,10 +410,10 @@ bfcache 交接在 `core/page-cache-lifecycle.ts`：`pagehide(persisted)` / `free
 | `ops/build/pins.json` | 基础镜像 tag / digest |
 | `ops/dev/ports.mjs` | 端口表（含归属 dev / proxy / debug） |
 | `ops/contracts/` | 跨端契约真源 |
-| `MODEL-NAMES.md` | 模型中文名索引（生成，`index:model-names`） |
+| [`homeos/frontend/public/static/models/library/MODEL-NAMES.md`](homeos/frontend/public/static/models/library/MODEL-NAMES.md) | 模型中文名索引（生成，`index:model-names`） |
 | `STRUCTURE-DECISIONS.md` | 结构治理的「不改清单」与判据 |
 | `.env.example` | 全部环境变量 |
-| [`meshoptimizer LICENSE`](homeos/frontend/public/static/scripts/vendor/meshoptimizer/1.3.0/LICENSE.md) | 第三方许可（勿改） |
+| [`meshoptimizer LICENSE`](homeos/frontend/public/static/vendor/meshoptimizer/1.3.0/LICENSE.md) | 第三方许可（勿改） |
 
 **入库**的 `.md` 只有四个：本文件、`STRUCTURE-DECISIONS.md`、`MODEL-NAMES.md`（生成）、`meshoptimizer LICENSE.md`（第三方）。`docs/` 被 gitignore 忽略，只放可重跑产物与本地分析笔记。
 

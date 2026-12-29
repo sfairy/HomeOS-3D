@@ -57,7 +57,7 @@ HomeOS-3D/
 
 - `homeos/frontend/vite-studio.ts` 的 `classicEntries` 是固定产物名的唯一声明；源路径写错时 Vite 会静默不产出，因此由 `check:structure` 校验源文件存在。
 - `new Worker(new URL('./x.worker', import.meta.url))` 使用字面量路径，改名必须同步改调用点。
-- `studio/auth/scene/scene-depth.ts` 与 `public/static/auth/scene/scene-depth.js` 是同一动效档位判据的源码与兜底副本，由 `check:frontend-guards`（scene-depth-drift）校验不漂移。
+- 动效档位判据真源是 `packages/shared/src/domain/scene/touch-profile.ts`（主应用 `studio/platform/scene-depth.ts` 与商店 `homeos-store/frontend/src/core/scene/scene-depth.ts` 消费），与 `homeos/frontend/public/static/auth/scene/scene-depth.js` 是同一判据的源码与兜底副本，由 `check:frontend-guards`（scene-depth-drift）校验不漂移。
 
 ### 3.3 静态资源与页面
 
@@ -112,4 +112,5 @@ bun run gate:infra      # shellcheck / actionlint / compose / Caddy / Cython 等
 - 2026-12-05 至 2026-12-10 的死代码清理保留的结论仍有效：动态导入面（`scripts/`、`ops/`、自检源码路径读取）、模型 ID 真源、第三方 vendor、装饰器注册与运行时 URL 契约区不得按「静态零引用」删除；
 - 2026-12-22：商店根目录统一为 `homeos-store`；两个后端包目录统一为 `backend/api`（包名 `api`）；移除主前端 `src/styles/` 目录，样式清单迁移到 `ops/scripts/css/static-css.manifest.json`。
 - 2026-12-25（模块化收尾）：settings 共享展示件下沉 `core/ui/{shell,shared-layout}`、chrome-store/settings-lock 迁 `core/state/`、`modules/layout` 独立成布局状态域（water→security、backup→system）；后端路由统一 `modules/<name>/routers/<business>.py`、`platform/database/models.py` 按域拆分 re-export；core→modules 反向依赖清零（跨层用 provide/inject）。
+- 2026-12-30（死代码与依赖清理）：移除根 `package.json` 未被引用的 `sharp` 依赖；删除 6 处无引用函数/常量（`supportsFloorTone`、`mapOnLevels`、`routeOnLevels`、`shouldRenderHeating`、`fitSize`、`lathe`）与 home-mode 3 个孤立 CSS；收紧 215 个内部符号导出并删除 165 个无引用导出类型，静态门禁与自检保持全绿。
 - 本次重构后若旧文档与本文件冲突，以本文件和 `check:structure` / `check:import-cycles` 的当前判据为准。
