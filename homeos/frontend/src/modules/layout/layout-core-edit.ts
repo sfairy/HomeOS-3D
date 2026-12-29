@@ -1,5 +1,5 @@
 /** 布局核心编辑状态：编辑历史、编辑模式动作、楼层部件动作与核心状态。 */
-import { type Ref, computed, reactive, ref } from 'vue'
+import { type Ref, computed, nextTick, reactive, ref } from 'vue'
 import type { FloatingWidget, UILayoutConfig } from '@/modules/layout/layout-config'
 import { getDefaultLayout } from '@/modules/layout/defaults'
 import { readStoredProfileId } from '@/modules/layout/create-layout-state'
@@ -352,9 +352,34 @@ export function createLayoutCoreState() {
 
   // dirty 跟踪抑制标志（楼层切换 / 批量覆盖等场景临时关闭，避免误标脏）
   let suppressDirtyTracking = false
+  // 局部程序化写入的抑制计数：与上面的全局开关独立，`runWithoutDirtyTracking` 成对增减，
+  // 避免与 loadConfig 的长生命周期抑制互相覆盖。
+  let transientDirtySuppressionDepth = 0
   /** 设置 dirty 跟踪抑制开关；批量操作期间调用 true，结束后 nextTick 内调用 false */
   function setSuppressDirtyTracking(v: boolean) {
     suppressDirtyTracking = v
+  }
+
+  /**
+   * 在回调内抑制 dirty 跟踪，直到下一个 tick 的深 watch 冲刷结束才恢复。
+   *
+   * 为什么不在回调结束时就恢复：`layoutConfig` 的深 watch 默认 `flush: 'pre'`，
+   * 回调是异步的；同步地 `setSuppressDirtyTracking(true) → mutate → setSuppressDirtyTracking(false)`
+   * 时 watch 回调执行时抑制已经解除，仍会把程序化写入（服务端同步的配置副本、保存后的脱敏占位符等）
+   * 误记成「未保存的布局修改」。这些写入随后会被 beforeunload 写成草稿，刷新时又弹出
+   * 「恢复未保存的布局修改」。
+   *
+   * 仅用于**同步**写入：异步流程请在每个同步写入点分别包一层。
+   */
+  function runWithoutDirtyTracking(fn: () => void): void {
+    transientDirtySuppressionDepth += 1
+    try {
+      fn()
+    } finally {
+      void nextTick(() => {
+        transientDirtySuppressionDepth = Math.max(0, transientDirtySuppressionDepth - 1)
+      })
+    }
   }
 
   // 注册 dirty 跟踪 watch：深 watch layoutConfig，未抑制且配置已加载时标记 dirty
@@ -362,7 +387,7 @@ export function createLayoutCoreState() {
     layoutConfig,
     layoutDirty,
     isConfigLoaded,
-    isSuppressing: () => suppressDirtyTracking,
+    isSuppressing: () => suppressDirtyTracking || transientDirtySuppressionDepth > 0,
   })
 
   /**
@@ -390,6 +415,7 @@ export function createLayoutCoreState() {
     isConfigLoaded,
     isConfigLoading,
     setSuppressDirtyTracking,
+    runWithoutDirtyTracking,
     resetCoreState,
   }
 }

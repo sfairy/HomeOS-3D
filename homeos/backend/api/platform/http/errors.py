@@ -237,6 +237,7 @@ API_ERROR: dict[str, str | _F] = {
     "ALERT_RULE_CONDITION_REQUIRED": "触发条件不能为空",
     "ALERT_RULE_DUPLICATE": "已存在相同实体与条件的告警规则",
     "AGENT_LLM_NOT_CONFIGURED": "DEEPSEEK_API_KEY 未配置，无法调用 DeepSeek。请在设置或 .env 填入，或改用 LLM_PROVIDER=mock",
+    "AGENT_LLM_INVALID_KEY": "API Key 格式无效：只能包含 ASCII 可见字符，请检查是否混入了中文、空格或换行",
     "AGENT_LLM_UPSTREAM_ERROR": lambda status, detail: f"DeepSeek 接口错误 {status}{f': {detail}' if detail else ''}",
     "AGENT_LLM_RESPONSE_INVALID": "DeepSeek 返回结构异常，无 choices[0].message",
     "VOICE_AUDIO_EMPTY": "音频数据为空",

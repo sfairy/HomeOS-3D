@@ -173,6 +173,8 @@
           </div>
         </section>
       </SettingsCard>
+
+      <MemberManagementPanel />
     </div>
   </PageShell>
 </template>
@@ -185,6 +187,7 @@ import { Lock, ShieldCheck } from '@lucide/vue'
 import PageShell from '@/core/ui/shell/PageShell.vue'
 import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
 import VProgressBar from '@/core/ui/primitives/VProgressBar.vue'
+import MemberManagementPanel from '@/modules/system/components/MemberManagementPanel.vue'
 import { useAccessPanel } from '@/modules/system/model/access-panel'
 
 defineProps({ activeTab: { type: String, default: 'access' } })

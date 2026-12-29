@@ -284,7 +284,14 @@ const props = defineProps({
 const layoutStore = useLayoutStore()
 
 // 紧急求助配置对象（响应式引用，逻辑在 domain/layout/security-emergency.ts）
-const emergencyConfig = computed(() => ensureSecurityEmergency(layoutStore.layoutConfig))
+const emergencyConfig = computed(() => {
+  let config
+  // 补默认结构属于自动归一化，不是用户编辑布局
+  layoutStore.runWithoutDirtyTracking(() => {
+    config = ensureSecurityEmergency(layoutStore.layoutConfig)
+  })
+  return config
+})
 
 const emShowBatch = defineModel('emShowBatch', { type: Boolean, default: false })
 const emBatchDomain = defineModel('emBatchDomain', { type: String, default: '' })

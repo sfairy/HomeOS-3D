@@ -4,10 +4,11 @@
 ``settings.cookie_name`` 携带不透明令牌，落库形态为其 sha256，因而会话**可服务端吊销**，
 并自带滑动续期。
 
-**角色维度只在「管理员」这一侧**：HomeOS 仍是单账号部署 —— 注册即唯一账号，``users.role``
-恒为 ``ADMIN``，库里不存在非管理员用户（也没有创建成员的入口，见 ``api/auth.py``）。
-因此本模块只提供「是否已登录」判定；「只有管理员能改系统级配置」这条边界由
-``dependencies.owner_only_user`` 按库里的 ``role`` 判定（先落地，后续加成员时零改动）。
+**角色维度只在「管理员」这一侧**：HomeOS 是单用户登录授权 —— 注册即唯一可登录账号
+（``users.role == 'ADMIN'``）。家庭成员（``MEMBER``）只作语音终端归属/传话点名/推送收件人的
+家庭档案，**不是登录账号**：``/auth/login`` 只放行 ADMIN，本模块解析会话时也会拒绝非 ADMIN
+账号（防止历史库里带口令的成员行再次获得会话）。因此本模块只提供「是否已登录」判定；
+「只有管理员能改系统级配置」这条边界由 ``dependencies.owner_only_user`` 按库里的 ``role`` 判定。
 授权边界仍落在「登录会话 + 授权许可（license）」两层上。
 
 返回字典形状（``userId`` / ``username`` / ``role`` / ``restrictions``）保持稳定，使业务路由调用点零改动。
@@ -327,6 +328,12 @@ def authenticate_session(
         )
         set_session_cookie(response, settings, token, max_age_seconds=max_age, request=request)
     if user is None or not getattr(user, "is_active", True):
+        if not read_only:
+            session.delete(record)
+            session.commit()
+        return None
+    # 单用户登录授权：只有管理员账号能持有登录会话；成员（MEMBER）只是家庭档案。
+    if str(getattr(user, "role", "") or "ADMIN").strip().upper() != "ADMIN":
         if not read_only:
             session.delete(record)
             session.commit()

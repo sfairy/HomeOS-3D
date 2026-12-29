@@ -152,10 +152,14 @@ class UserResponse(BaseModel):
     id: str
     username: str
     email: str | None = None
-    #: 账号角色（``ADMIN`` / ``MEMBER``）。单账号部署下恒为 ``ADMIN``。
+    #: 账号角色（``ADMIN`` / ``MEMBER``）。单用户登录授权下登录响应恒为 ``ADMIN``。
     role: str = "ADMIN"
     #: 显示名；空时前端回退 ``username``。
     displayName: str | None = None
+    #: 成员称呼别名（最多 10 个、每个 1–20 字），用于传话点名展示。
+    aliases: list[str] = Field(default_factory=list)
+    #: 是否允许通过 App/网页发起音箱广播（管理员恒为 true）。
+    allowAppIntercom: bool = True
     #: 头像预设（``sun`` / ``moon`` / ``leaf`` / ``mountain`` / ``house`` / ``cat`` / ``custom``）
     avatarPreset: str | None = None
     #: 自定义头像（JPEG data URI）；只有 ``avatarPreset == 'custom'`` 时下发。
@@ -190,13 +194,48 @@ class AvatarUpdateRequest(BaseModel):
 
 
 class PublicMemberResponse(BaseModel):
-    """成员摘要（``GET /auth/users``）：**不含**邮箱与任何凭据字段。"""
+    """成员档案摘要（``GET /auth/users``）：**不含**邮箱与任何凭据字段。
+
+    成员是不可登录的家庭档案（MEMBER），仅用于音箱归属、传话点名与推送收件人。
+    """
 
     id: str
     username: str
     displayName: str | None = None
+    aliases: list[str] = Field(default_factory=list)
+    allowAppIntercom: bool = True
     role: str = "ADMIN"
     isActive: bool = True
+    avatarPreset: str | None = None
+    hasAvatarImage: bool = False
+
+
+class MemberCreateRequest(BaseModel):
+    """``POST /auth/users``：仅允许创建普通成员档案（成员不可登录，无口令）。"""
+
+    model_config = ConfigDict(extra="ignore")
+
+    username: Any = None
+    displayName: Any = None
+    role: Any = None
+    aliases: Any = None
+    allowAppIntercom: Any = None
+    #: 仅为识别并明确拒绝：成员不可登录，不接受口令。
+    password: Any = None
+
+
+class MemberUpdateRequest(BaseModel):
+    """``PATCH /auth/users/{id}``：局部更新成员资料/别名/广播权限/启停（不含登录口令）。"""
+
+    model_config = ConfigDict(extra="ignore")
+
+    displayName: Any = None
+    allowAppIntercom: Any = None
+    isActive: Any = None
+    aliases: Any = None
+    role: Any = None
+    #: 仅为识别并明确拒绝：成员不可登录，不支持修改口令。
+    password: Any = None
 
 
 class StoreAdminSyncRequest(BaseModel):
@@ -234,6 +273,8 @@ class SetupStatusResponse(BaseModel):
 __all__ = [
     "AvatarUpdateRequest",
     "LoginRequest",
+    "MemberCreateRequest",
+    "MemberUpdateRequest",
     "PasswordChangeRequest",
     "PasswordResetRequest",
     "ProfileUpdateRequest",

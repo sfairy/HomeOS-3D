@@ -16,8 +16,9 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from ..memory.memory_store import MAX_PREFERENCES
-from ..providers.implementations import DeepseekLlmProvider
+from ..providers.implementations import DeepseekLlmProvider, is_valid_api_key
 from ...license import features as feature_codes
+from ...settings.app_config.constants import CONFIG_MASK_PLACEHOLDER
 from ....dependencies import license_feature, owner_only_user
 from ....platform.contracts.agent_actor import AgentActor
 from ....platform.contracts.agent_chat import AgentChatOptions
@@ -32,6 +33,8 @@ from ....platform.security.auth_context import require_user
 from ....platform.security.limiter import rate_limit_authenticated
 
 logger = logging.getLogger("homeos.api.agent")
+
+from ..aigc_compliance import assert_aigc_allowed
 
 router = NestRouter(
     prefix="/agent",
@@ -327,6 +330,7 @@ async def test_model_connection(
 ):
     """模型连接自检（先测后存）：返回 ``{"status": ...}``，不落库、不缓存。"""
     del user
+    assert_aigc_allowed(request)
     # 结果与凭据相关，任何中间层都不许缓存。
     response.headers["Cache-Control"] = "no-store"
     base = safe_http_base(dto.apiBase)
@@ -342,6 +346,8 @@ async def test_model_connection(
         api_key = saved_key
         if not api_key or api_key in _MASKED_API_KEYS:
             return {"status": "missingKey"}
+    if api_key and not is_valid_api_key(api_key):
+        return {"status": "invalidInput"}
     if not api_key and provider != "custom" and not _is_private_or_local_host(base):
         return {"status": "missingKey"}
     probe = DeepseekLlmProvider(
@@ -356,6 +362,7 @@ async def ping(
     user: dict[str, Any] = Depends(require_user),
 ):
     """健康检查：返回 LLM 提供商 / 模型 / 计价口径与今日用量。"""
+    assert_aigc_allowed(request)
     info = await _service(request).ping_provider()
     budget = getattr(request.app.state, "agent_budget", None)
     owner = str(user.get("userId") or user.get("username") or "anon")
@@ -373,6 +380,7 @@ async def chat(
     user: dict[str, Any] = Depends(rate_limit_authenticated(_CHAT_RATE_LIMIT, _CHAT_RATE_WINDOW_SECONDS)),
 ):
     """自然语言对话 / 控制（支持 sessionId 实现连续对话）。"""
+    assert_aigc_allowed(request)
     result = await _service(request).chat(
         dto.message,
         _normalized_history(dto),
@@ -402,6 +410,7 @@ async def chat_stream(
     user: dict[str, Any] = Depends(rate_limit_authenticated(_CHAT_RATE_LIMIT, _CHAT_RATE_WINDOW_SECONDS)),
 ):
     """流式对话（SSE：token / tool / done / error）。"""
+    assert_aigc_allowed(request)
     actor = _actor_from_user(user)
     history = _normalized_history(dto)
     service = _service(request)
@@ -462,7 +471,9 @@ _TTS_TEXT_MAX = 500
 #: 试听默认文本
 _TTS_PREVIEW_TEXT = "你好，我是您的智能管家，很高兴为您服务。"
 #: 配置里回传的密钥掩码占位符：拿到它们等于「用户没改」
-_MASKED_API_KEYS = frozenset({"********", "REDACTED_API_KEY"})
+#: 前端回传的脱敏占位符（``CONFIG_MASK_PLACEHOLDER`` 是 ``••••••••``）：必须按「沿用已保存密钥」处理，
+#: 否则会被当成真实密钥拼进 ``Authorization`` 头，非 ASCII 字符直接让 httpx 抛 UnicodeEncodeError。
+_MASKED_API_KEYS = frozenset({"********", "REDACTED_API_KEY", CONFIG_MASK_PLACEHOLDER})
 
 
 class TtsPreviewDto(BaseModel):
@@ -545,6 +556,7 @@ async def preview_tts(
 ):
     """签发一段试听音频 URL（设置页「试听」按钮）。"""
     del user
+    assert_aigc_allowed(request)
     service = _tts_service(request)
     text = str(dto.text or "").strip() or _TTS_PREVIEW_TEXT
     if len(text) > _TTS_TEXT_MAX:
@@ -604,6 +616,7 @@ async def tts_audio(
     sign: str = "",
 ):
     """下发合成音频（验签 + ``Range`` 支持）；首次访问时才真正合成。"""
+    assert_aigc_allowed(request)
     from ..speech import TtsSynthesisError
 
     service = _tts_service(request)

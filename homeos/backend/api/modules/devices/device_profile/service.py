@@ -357,6 +357,10 @@ class DeviceProfileService(AppleTvMixin):
         row = self._profile_index().get(_text(entity_id))
         return row[1] if row is not None else None
 
+    def get_profile_kind(self, entity_id: str) -> str | None:
+        """上游 ``device_profile.getProfileKind`` 等价别名；未命中返回 ``None``。"""
+        return self.kind_of(entity_id)
+
     def _profile_index(self) -> dict[str, tuple[str, str, list[str], bool]]:
         """全部画像的 ``entity_id -> (domain, kind, aliases, confirmed)`` 索引（短 TTL）。
 

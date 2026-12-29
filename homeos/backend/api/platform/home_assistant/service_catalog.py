@@ -109,7 +109,7 @@ ALLOWED_SERVICES: dict[tuple[str, str], set[str]] = {
     ('media_player', 'volume_mute'): {'is_volume_muted'},
     ('media_player', 'select_source'): {'source'},
     ('media_player', 'select_sound_mode'): {'sound_mode'},
-    ('media_player', 'play_media'): {'media_content_id', 'media_content_type', 'enqueue'},
+    ('media_player', 'play_media'): {'media_content_id', 'media_content_type', 'enqueue', 'announce'},
     ('media_player', 'search_media'): {'search_query', 'media_content_id', 'media_content_type'},
     ('media_player', 'clear_playlist'): set(),
     ('media_player', 'join'): {'group_members'},

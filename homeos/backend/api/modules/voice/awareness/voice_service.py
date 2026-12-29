@@ -233,6 +233,7 @@ class VoiceService:
                         restrictions=(user or {}).get("restrictions"),
                         user_id=(user or {}).get("userId"),
                         username=(user or {}).get("username"),
+                        channel="voice",
                     ),
                     session_id=session_id,
                     entry="voice",

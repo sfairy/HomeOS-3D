@@ -339,7 +339,12 @@ export function useDashboardFooterEditor(layoutConfig: Ref<UILayoutConfig>) {
   /** 直接读 Pinia reactive，避免 shallowRef 导致 items 变更不触发 computed */
   const footerCfg = computed(() => {
     if (!layoutStore.layoutConfig.dashboardFooter) {
-      layoutStore.layoutConfig.dashboardFooter = normalizeDashboardFooter(null)
+      // 渲染期补默认底部信息栏不算用户编辑布局
+      layoutStore.runWithoutDirtyTracking(() => {
+        if (!layoutStore.layoutConfig.dashboardFooter) {
+          layoutStore.layoutConfig.dashboardFooter = normalizeDashboardFooter(null)
+        }
+      })
     }
     return layoutStore.layoutConfig.dashboardFooter
   })

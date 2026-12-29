@@ -8,13 +8,29 @@
       />
 
       <div class="vs-actions">
-        <button type="button" class="vs-btn vs-btn--primary" :disabled="pairing" @click="createCode">
+        <label v-if="pairingMembers.length" class="vs-field">
+          <span class="vs-field__label">归属成员</span>
+          <select v-model="pairingMemberId" class="vs-select" :disabled="pairing">
+            <option v-for="member in pairingMembers" :key="member.id" :value="member.id">
+              {{ member.displayName || member.username }}
+            </option>
+          </select>
+        </label>
+        <button
+          type="button"
+          class="vs-btn vs-btn--primary"
+          :disabled="pairing || !pairingMembers.length"
+          @click="createCode"
+        >
           {{ pairing ? '生成中…' : pendingCode ? '重新生成配对码' : '生成配对码' }}
         </button>
         <button v-if="devices.length" type="button" class="vs-btn" :disabled="loading" @click="load">
           刷新
         </button>
       </div>
+      <p v-if="!pairingMembers.length && !loading" class="vs-hint">
+        语音终端必须归属一位已启用的普通成员。请先到「设置 → 访问控制 → 家庭成员管理」新增并启用成员。
+      </p>
 
       <div v-if="pendingCode" class="vs-code">
         <div class="vs-code__head">
@@ -64,10 +80,18 @@
         <li v-for="device in devices" :key="device.id" class="vs-item">
           <div class="vs-item__head">
             <div>
-              <div class="vs-item__title">{{ device.voiceDeviceId || '未命名终端' }}</div>
+              <div class="vs-item__title">
+                {{ device.voiceDeviceId || '未命名终端' }}
+              </div>
               <div class="vs-item__meta">
                 网关 {{ device.voiceGatewayId || '—' }} · 成员 {{ device.memberName || '—' }}
                 <span v-if="device.lastUsedAt"> · 最近使用 {{ formatTime(device.lastUsedAt) }}</span>
+              </div>
+              <div class="vs-badges">
+                <span v-if="device.isSharedDevice" class="vs-badge">公共音箱</span>
+                <span v-if="device.allowSpeakerIntercom" class="vs-badge vs-badge--ok">可发起传话</span>
+                <span v-if="device.allowReceiveIntercom" class="vs-badge vs-badge--ok">可接收传话</span>
+                <span v-if="device.quietHoursMuted" class="vs-badge vs-badge--muted">夜间静音</span>
               </div>
             </div>
             <button type="button" class="vs-btn vs-btn--danger" @click="revoke(device)">吊销</button>
@@ -86,25 +110,82 @@
             需要先配置语音网关：语音加词要以网关返回的词表为准，否则确认后也无法落地。
           </p>
 
-          <!-- 默认接收人只在「有多个账号」时才有意义：单账号下候选人只有一个，勾不勾都是同一个自己，这块 UI 只是噪音。多账号（后续一期）加进来后自动重新出现。 -->
-          <div v-if="members.length > 1" class="vs-field vs-field--stack">
-            <span class="vs-field__label">默认手机推送接收人</span>
-            <div class="vs-members">
-              <label v-for="member in members" :key="member.id" class="vs-member">
+          <div class="vs-subsection">
+            <div class="vs-subsection__title">房间位置与归属</div>
+            <div class="vs-grid">
+              <label class="vs-field vs-field--stack">
+                <span class="vs-field__label">所属区域</span>
+                <select
+                  class="vs-select"
+                  :value="placementDrafts[device.id]?.areaId ?? ''"
+                  @change="updateDraft(device.id, 'areaId', ($event.target as HTMLSelectElement).value || null)"
+                >
+                  <option value="">未指定区域</option>
+                  <option v-for="area in areas" :key="area.id" :value="area.id">{{ area.name }}</option>
+                </select>
+              </label>
+              <label class="vs-field vs-field--stack">
+                <span class="vs-field__label">自定义房间名</span>
                 <input
-                  type="checkbox"
-                  :checked="device.notifyMemberIds.includes(member.id)"
-                  @change="toggleMember(device, member.id, ($event.target as HTMLInputElement).checked)"
+                  type="text"
+                  class="vs-input"
+                  maxlength="32"
+                  placeholder="如：主卧、书房"
+                  :value="placementDrafts[device.id]?.roomLabel ?? ''"
+                  @input="updateDraft(device.id, 'roomLabel', ($event.target as HTMLInputElement).value || null)"
                 />
-                <span>{{ member.displayName || member.username }}</span>
               </label>
             </div>
-            <p class="vs-hint">
-              不勾选时，语音里说「发到手机上」会推给说话的那位成员本人。
-            </p>
+            <label class="vs-field">
+              <input
+                type="checkbox"
+                :checked="Boolean(placementDrafts[device.id]?.isSharedDevice)"
+                @change="updateDraft(device.id, 'isSharedDevice', ($event.target as HTMLInputElement).checked)"
+              />
+              <span>共享公共音箱（不归属某位成员，传话按房间广播，不向个人手机降级）</span>
+            </label>
+            <div class="vs-actions">
+              <button
+                type="button"
+                class="vs-btn vs-btn--primary"
+                :disabled="placementSaving === device.id"
+                @click="savePlacement(device)"
+              >
+                {{ placementSaving === device.id ? '保存中…' : '保存位置' }}
+              </button>
+            </div>
           </div>
-          <p v-else class="vs-hint">
-            本机只有一个账号，语音里说「发到手机上」会直接推给这个账号的设备。
+
+          <div class="vs-subsection">
+            <div class="vs-subsection__title">跨房传话权限</div>
+            <label class="vs-field">
+              <input
+                type="checkbox"
+                :checked="device.allowSpeakerIntercom"
+                @change="toggleIntercom(device, 'allowSpeakerIntercom', ($event.target as HTMLInputElement).checked)"
+              />
+              <span>允许这台音箱发起跨房传话</span>
+            </label>
+            <label class="vs-field">
+              <input
+                type="checkbox"
+                :checked="device.allowReceiveIntercom"
+                @change="toggleIntercom(device, 'allowReceiveIntercom', ($event.target as HTMLInputElement).checked)"
+              />
+              <span>允许这台音箱接收其他音箱的传话</span>
+            </label>
+            <label class="vs-field">
+              <input
+                type="checkbox"
+                :checked="device.quietHoursMuted"
+                @change="toggleIntercom(device, 'quietHoursMuted', ($event.target as HTMLInputElement).checked)"
+              />
+              <span>夜间免打扰时段（23:30–07:00）静音</span>
+            </label>
+          </div>
+
+          <p class="vs-hint">
+            本机为单用户登录授权：手机推送统一发到管理员登录的设备；成员档案用于音箱归属与语音点名传话。
           </p>
         </li>
       </ul>
@@ -192,7 +273,8 @@ import {
   pairVoiceDevice,
   replaceWakeWords,
   revokeVoiceDevice,
-  setVoiceNotifyMembers,
+  setVoiceIntercomPermissions,
+  setVoicePlacement,
   setVoiceWakeWordPermission,
   updateBoardWakeWords,
   type HouseholdMember,
@@ -204,6 +286,7 @@ import { getApiErrorMessage } from '@/core/base/error-message'
 import { logger } from '@/core/base/logger'
 import { createVisibilityInterval, type VisibilityTimerHandle } from '@/core/base/visibility-timer'
 import { copyTextToClipboard } from '@homeos/shared/utils/clipboard'
+import { useAreaOptions } from '@/modules/entities/composables/use-area-options'
 import '@/modules/voice/styles/panels-voice-speakers-section.css'
 
 /** 「本机模拟配对」用的假终端 id：固定值便于在列表里一眼认出并吊销。 */
@@ -212,6 +295,18 @@ const SIMULATE_DEVICE_ID = 'spk-local-test'
 
 const devices = ref<VoiceDeviceGrant[]>([])
 const members = ref<HouseholdMember[]>([])
+const pairingMembers = computed(() =>
+  members.value.filter((item) => item.isActive !== false && String(item.role || '').toUpperCase() === 'MEMBER'),
+)
+const pairingMemberId = ref('')
+const { resolvedAreas: areas } = useAreaOptions()
+interface PlacementDraft {
+  areaId: string | null
+  roomLabel: string | null
+  isSharedDevice: boolean
+}
+const placementDrafts = ref<Record<string, PlacementDraft>>({})
+const placementSaving = ref('')
 const pendingCode = ref<VoicePairingCode | null>(null)
 const loading = ref(false)
 const pairing = ref(false)
@@ -283,9 +378,13 @@ async function load() {
   try {
     const [deviceRes, memberRes] = await Promise.all([fetchVoiceDevices(), fetchHouseholdMembers()])
     devices.value = Array.isArray(deviceRes.data) ? deviceRes.data : []
+    syncPlacementDrafts(devices.value)
     members.value = Array.isArray(memberRes.data)
       ? memberRes.data.filter((item: HouseholdMember) => item.isActive !== false)
       : []
+    if (!pairingMembers.value.some((item) => item.id === pairingMemberId.value)) {
+      pairingMemberId.value = pairingMembers.value[0]?.id || ''
+    }
     await reloadWakeWords()
   } catch (err) {
     error.value = getApiErrorMessage(err, '语音终端列表加载失败')
@@ -300,7 +399,7 @@ async function createCode() {
   simulateTip.value = ''
   error.value = ''
   try {
-    const res = await createVoicePairing()
+    const res = await createVoicePairing(pairingMemberId.value || undefined)
     pendingCode.value = res.data
     startPairPolling()
   } catch (err) {
@@ -350,25 +449,80 @@ async function simulatePairing() {
   }
 }
 
+function syncPlacementDrafts(list: VoiceDeviceGrant[]) {
+  placementDrafts.value = Object.fromEntries(
+    list.map((device) => [
+      device.id,
+      {
+        areaId: device.areaId ?? null,
+        roomLabel: device.roomLabel ?? null,
+        isSharedDevice: Boolean(device.isSharedDevice),
+      },
+    ]),
+  )
+}
+
+function updateDraft(deviceId: string, key: keyof PlacementDraft, value: string | boolean | null) {
+  const current = placementDrafts.value[deviceId] || {
+    areaId: null,
+    roomLabel: null,
+    isSharedDevice: false,
+  }
+  placementDrafts.value = {
+    ...placementDrafts.value,
+    [deviceId]: { ...current, [key]: value },
+  }
+}
+
+async function savePlacement(device: VoiceDeviceGrant) {
+  const draft = placementDrafts.value[device.id] || {
+    areaId: device.areaId ?? null,
+    roomLabel: device.roomLabel ?? null,
+    isSharedDevice: Boolean(device.isSharedDevice),
+  }
+  placementSaving.value = device.id
+  error.value = ''
+  try {
+    const res = await setVoicePlacement(device.id, {
+      areaId: draft.areaId || null,
+      roomLabel: draft.roomLabel?.trim() || null,
+      isSharedDevice: Boolean(draft.isSharedDevice),
+    })
+    device.areaId = res.data.areaId
+    device.roomLabel = res.data.roomLabel
+    device.isSharedDevice = res.data.isSharedDevice
+    syncPlacementDrafts(devices.value)
+  } catch (err) {
+    error.value = getApiErrorMessage(err, '位置保存失败')
+  } finally {
+    placementSaving.value = ''
+  }
+}
+
+async function toggleIntercom(
+  device: VoiceDeviceGrant,
+  key: 'allowSpeakerIntercom' | 'allowReceiveIntercom' | 'quietHoursMuted',
+  checked: boolean,
+) {
+  const previous = device[key]
+  device[key] = checked
+  try {
+    const res = await setVoiceIntercomPermissions(device.id, { [key]: checked })
+    device.allowSpeakerIntercom = res.data.allowSpeakerIntercom
+    device.allowReceiveIntercom = res.data.allowReceiveIntercom
+    device.quietHoursMuted = res.data.quietHoursMuted
+  } catch (err) {
+    device[key] = previous
+    error.value = getApiErrorMessage(err, '传话权限保存失败')
+  }
+}
+
 async function toggleWakeWord(device: VoiceDeviceGrant, allowed: boolean) {
   try {
     await setVoiceWakeWordPermission(device.id, allowed)
     device.allowVoiceWakeWordAdd = allowed
   } catch (err) {
     error.value = getApiErrorMessage(err, '权限保存失败')
-    await load()
-  }
-}
-
-async function toggleMember(device: VoiceDeviceGrant, memberId: string, checked: boolean) {
-  const next = checked
-    ? [...new Set([...device.notifyMemberIds, memberId])]
-    : device.notifyMemberIds.filter((id) => id !== memberId)
-  try {
-    const res = await setVoiceNotifyMembers(device.id, next)
-    device.notifyMemberIds = res.data.notifyMemberIds
-  } catch (err) {
-    error.value = getApiErrorMessage(err, '接收人保存失败')
     await load()
   }
 }

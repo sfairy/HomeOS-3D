@@ -88,13 +88,26 @@ TOOL_DESCRIPTIONS_EN: dict[str, str] = {
         "Get the weather forecast in ~3-hour slots (temperature, condition, precipitation "
         "probability). Complements get_weather (current conditions)."
     ),
+    "announce_to_speakers": (
+        "Preferred tool for calling family indoors, cross-room voice intercom and remote "
+        "whole-house announcements (never sends WeCom/email). Concurrently broadcasts to "
+        "authorized voice speakers and enabled Home Assistant media speakers (e.g. HomePod). "
+        "Use target_scope=room with target_room whenever a room is named, member with "
+        "target_member when a person is named, all for explicit whole-house broadcast from "
+        "app/web/channels, and others when speaking from an indoor speaker to the rest of the "
+        "house. For delayed/scheduled intercom use schedule_task with domain=__aura_intercom__ "
+        "and service=announce_to_speakers. Use send_notification only when explicitly sending "
+        "to phone/App/WeCom/email."
+    ),
     "send_notification": (
-        "Send a notification to family or yourself through the in-app center plus any "
-        'configured WebPush / WeCom / email channels. Use for "tell my parents I\'ll be late" '
-        'or "remind everyone to turn off the stove". Only configured channels are used; '
-        "never send more than one message for the same request. Use target_scope=self for "
-        '"send it to my phone" and fill target_recipient when a member is named; '
-        "target_scope=all is a household broadcast available to admins only."
+        "Only call when the user explicitly asks to send a message to their phone/App, "
+        "in-app center, WeCom or email (e.g. recipes, long memos, a message to someone's "
+        "phone). For indoor calling/intercom prefer announce_to_speakers; for delayed calling "
+        "use schedule_task with domain=__aura_intercom__ and service=announce_to_speakers. "
+        "Only configured channels are used; never send more than one message for the same "
+        'request. Use target_scope=self for "send it to my phone" and fill target_recipient '
+        "when a member is named; target_scope=self delivers only to the personal app/phone, "
+        "never WeCom/email. target_scope=all is a household broadcast available to admins only."
     ),
     "manage_todo": (
         "Manage todo / shopping lists: list, add, complete, remove items or clear completed "
@@ -124,8 +137,11 @@ TOOL_DESCRIPTIONS_EN: dict[str, str] = {
     ),
     "schedule_task": (
         "Create a scheduled task (one-off or recurring). Pick one action: reminder message "
-        "(message, optional title — pushes a notification when due), device control "
-        "(entity_id + service), scene (scene) or home mode (mode)."
+        "(top-level message/title/channels, or domain=__aura_reminder__ with "
+        "service=send_reminder and service_data.message; priority is always normal), device "
+        "control (entity_id + service), scene (scene), home mode (mode), or scheduled speaker "
+        "intercom (domain=__aura_intercom__, service=announce_to_speakers, service_data with "
+        "message/target_scope/target_room/target_member)."
     ),
     "list_scheduled_tasks": "List scheduled tasks with next run time and last result.",
     "cancel_scheduled_task": "Delete a scheduled task.",

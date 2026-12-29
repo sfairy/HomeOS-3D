@@ -19,7 +19,14 @@ export function useSecurityModesEmergency() {
   const chrome = useChromeStore()
 
   /* 逻辑在 domain/layout/security-emergency.ts，这里只把自己的 layoutConfig 绑上去；对外仍暴露无参形式（安全模式主 composable 会解构后调用）。 */
-  const ensureSecurityEmergency = () => ensureSecurityEmergencyConfig(layoutStore.layoutConfig)
+  const ensureSecurityEmergency = () => {
+    let config!: ReturnType<typeof ensureSecurityEmergencyConfig>
+    // computed 里补默认结构属于渲染期自动修复，不能算用户编辑布局
+    layoutStore.runWithoutDirtyTracking(() => {
+      config = ensureSecurityEmergencyConfig(layoutStore.layoutConfig)
+    })
+    return config
+  }
 
   const emergencyConfig = computed(() => ensureSecurityEmergency())
 

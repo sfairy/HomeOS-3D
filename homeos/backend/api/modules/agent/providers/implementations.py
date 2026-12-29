@@ -44,6 +44,15 @@ RETRYABLE_STATUS_CODES = frozenset({408, 425, 429})
 TEST_CONNECTION_TIMEOUT_SECONDS = 15.0
 
 
+def is_valid_api_key(api_key: str) -> bool:
+    """API Key 是否可用于 ``Authorization`` 请求头：只允许可见 ASCII 字符。
+
+    httpx 以 ASCII 编码请求头，混入中文 / 全角字符会直接抛 ``UnicodeEncodeError``；
+    CR/LF 等控制字符还会造成请求头注入。在拼请求头前统一收口，避免冒成 500。
+    """
+    return bool(api_key) and all(33 <= ord(char) <= 126 for char in api_key)
+
+
 class RetryableUpstreamError(Exception):
     """可重试的上游错误（超时 / 连接失败 / 408 / 429 / 5xx）。
 
@@ -182,6 +191,8 @@ class DeepseekLlmProvider(LlmProvider):
         「测试连接」要把「认证失败 / 模型不可用 / 超时 / 连不上」分开显示，
         统一成 500 后用户只能看到一句「连接失败」，等于没测。
         """
+        if not is_valid_api_key(self.api_key):
+            return "invalidInput"
         payload = {
             "model": self.model_name,
             "messages": [{"role": "user", "content": "Reply only with OK."}],
@@ -190,33 +201,34 @@ class DeepseekLlmProvider(LlmProvider):
         headers = {"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"}
         url = f"{self.base_url.rstrip('/')}/chat/completions"
         try:
-            async with shared_http_client().stream(
-                "POST",
+            # 探活只需一个完整 JSON 响应，用普通 post 让 httpx 读完响应体；
+            # 若用 ``stream()``，流式响应必须显式 ``aread()`` 才能 ``json()``，否则抛 ``ResponseNotRead`` 冒成 500。
+            response = await shared_http_client().post(
                 url,
                 json=payload,
                 headers=headers,
                 timeout=TEST_CONNECTION_TIMEOUT_SECONDS,
                 follow_redirects=False,
-            ) as response:
-                if response.status_code >= 400:
-                    status = response.status_code
-                    if status == 401:
-                        return "authentication"
-                    if status in (403, 404):
-                        return "modelUnavailable"
-                    if status in (408, 504):
-                        return "timeout"
-                    if status == 429:
-                        return "rateLimited"
-                    return "providerError"
-                try:
-                    data = await response.json()
-                except ValueError:  # fmt: skip
-                    return "invalidResponse"
+            )
         except httpx.TimeoutException:
             return "timeout"
-        except httpx.HTTPError:
+        except (httpx.HTTPError, UnicodeError):
             return "endpoint"
+        if response.status_code >= 400:
+            status = response.status_code
+            if status == 401:
+                return "authentication"
+            if status in (403, 404):
+                return "modelUnavailable"
+            if status in (408, 504):
+                return "timeout"
+            if status == 429:
+                return "rateLimited"
+            return "providerError"
+        try:
+            data = response.json()
+        except ValueError:  # fmt: skip
+            return "invalidResponse"
         choices = data.get("choices") if isinstance(data, dict) else None
         message = choices[0].get("message") if isinstance(choices, list) and choices else None
         content = message.get("content") if isinstance(message, dict) else None
@@ -283,6 +295,8 @@ class DeepseekLlmProvider(LlmProvider):
         单独成方法是为了让 ``chat`` 的循环只关心「发一次 + 失败怎么退避」，而不是
         混着字段拼装 —— 两者各自都不长，合起来会让重试逻辑难以一眼看清。
         """
+        if not is_valid_api_key(self.api_key):
+            raise BusinessException(ErrorCode.CONFIG_ERROR, api_error("AGENT_LLM_INVALID_KEY"))
         payload: dict[str, Any] = {
             "model": self.model_name,
             "messages": _to_openai_messages(messages),

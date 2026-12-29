@@ -246,10 +246,12 @@ def _automation_schemas() -> list[LlmToolSchema]:
         LlmToolSchema(
             name="schedule_task",
             description=(
-                "创建计划任务（一次性或周期）。四种动作选一种："
-                "①提醒消息（message/标题 title，到点推送通知，如“10 分钟后提醒我关火”）；"
+                "创建计划任务（一次性或周期）。五种动作选一种："
+                "①提醒消息（顶层 message/title/channels，或 domain=\"__aura_reminder__\" + service=\"send_reminder\" + service_data.message；到点推送通知，priority 固定 normal）；"
                 "②控制设备（entity_id + service）；③激活场景（scene）；"
-                "④切换家庭模式（mode）。执行时会重新校验权限与高危拦截。"
+                "④切换家庭模式（mode）；"
+                "⑤定时音箱传话（domain=\"__aura_intercom__\" + service=\"announce_to_speakers\" + service_data.message/target_scope/target_room/target_member，"
+                "例如“1 分钟后叫他们起床”“明天 8 点叫主卧起床”）。执行时会重新校验权限与高危拦截。"
             ),
             parameters={
                 "type": "object",
@@ -281,18 +283,21 @@ def _automation_schemas() -> list[LlmToolSchema]:
                     "entity_id": {"type": "string", "description": "要控制的设备实体 ID（或场景实体 ID）"},
                     "domain": {
                         "type": "string",
-                        "description": "设备域，留空时按 entity_id 前缀推断",
+                        "description": "设备域，留空时按 entity_id 前缀推断；定时传话固定填 __aura_intercom__，纯提醒可填 __aura_reminder__",
                     },
                     "service": {
                         "type": "string",
-                        "description": "服务名，如 turn_off / turn_on / set_temperature",
+                        "description": "服务名，如 turn_off / turn_on / set_temperature；定时传话固定填 announce_to_speakers，纯提醒填 send_reminder",
                     },
-                    "service_data": {"type": "object", "description": "服务附加参数"},
+                    "service_data": {
+                        "type": "object",
+                        "description": "服务附加参数；定时传话传 {\"message\": \"播报内容\", \"target_scope\": \"others|all|room|member\", \"target_room\": \"可选\", \"target_member\": \"可选\"}；提醒传 {\"message\": \"提醒正文\"}（priority 一律按 normal 处理）",
+                    },
                     "scene": {"type": "string", "description": "场景名称（与 entity_id + service 三选一）"},
                     "mode": {"type": "string", "description": "家庭模式名称（与上面几种动作选一种）"},
                     "message": {
                         "type": "string",
-                        "description": "提醒动作：到点要推送的消息内容（1-500 字），如「该关火了」",
+                        "description": "提醒动作：到点要推送的消息内容（1-150 字），如「该关火了」",
                     },
                     "title": {"type": "string", "description": "提醒动作：通知标题（可选，最多 120 字）"},
                     "channels": {
@@ -818,18 +823,63 @@ def _insight_schemas() -> list[LlmToolSchema]:
 
 #: ``send_notification`` 的工具描述：字段多、解释长，单独定义避免在字典里做隐式字符串拼接。
 _SEND_NOTIFICATION_DESCRIPTION = (
-    "给家人或自己发一条通知（站内 + 已配置的 WebPush / 企微 / 邮件）。"
-    '当用户说"告诉爸妈我晚点到""发消息提醒大家关火""通知一下我在忙"时使用。'
+    "仅在用户明确要求发送消息到手机 App、站内通知、企微或邮件时调用（例如发菜谱、长备忘、给某人手机发消息）。"
+    '室内叫人/传话（如"叫爸爸回来吃饭""叫他们起床""跟主卧说一声"）请优先使用 announce_to_speakers，'
+    '延时叫人请用 schedule_task(domain="__aura_intercom__", service="announce_to_speakers")。'
     "只能走系统已配置的通道，不能指定手机号或链接；只发一条，不要连续刷屏。"
     '用户说"发到手机""发到我手机上"时用 target_scope=self；'
     '明确点名（"发到妈妈手机上"）时把名字填进 target_recipient。'
-    "target_scope=all（全屋广播）仅管理员可用。"
+    "target_scope=all（全屋群发）仅管理员可用；渠道边界：target_scope=self 仅推个人手机/App，不发企微或邮件。"
 )
 
 
 def _business_schemas() -> list[LlmToolSchema]:
-    """业务能力族：通知推送 / 待办清单 / 日历事件 / 偏好记忆。"""
+    """业务能力族：通知推送 / 传话广播 / 待办清单 / 日历事件 / 偏好记忆。"""
     return [
+        LlmToolSchema(
+            name="announce_to_speakers",
+            description=(
+                "室内叫人/跨房间语音传话/远程全屋广播的首选工具（不会发送企微或邮件）。"
+                "自动并发播报到已授权的语音音箱以及 Home Assistant 中开启广播的媒体音箱（如 HomePod）。"
+                '支持室内调用（如"叫他们都出来吃饭啦""叫爸爸回来吃饭""跟主卧说一声快递到了"）'
+                '与手机远程广播（如"在家里广播：快看手机，给爸爸回个电话"）。'
+                '延时/定时喊话请用 schedule_task(domain="__aura_intercom__", service="announce_to_speakers")；'
+                "明确要发手机/企微/邮件才用 send_notification。"
+            ),
+            parameters={
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "description": "要向目标音箱播报的简洁正文（上限 80 字，例如“快出来吃饭啦”“快看手机，给爸爸回个电话”）",
+                    },
+                    "target_scope": {
+                        "type": "string",
+                        "enum": ["others", "all", "room", "member"],
+                        "description": (
+                            "target_scope 优先级：只要句中指明了具体房间（如“在客厅发出测试广播”），"
+                            "无论从手机/网页/渠道还是音箱发起，都必须使用 room 并填写 target_room；"
+                            "指明具体成员使用 member 并填写 target_member；"
+                            "仅在未指定具体房间或成员且明确要求向全屋广播时才用 all（适合远程全屋广播）；"
+                            "others 仅用于除当前发起音箱/所在房间外的其他音箱。"
+                        ),
+                    },
+                    "target_room": {
+                        "type": "string",
+                        "description": "当 target_scope=\"room\" 时填写房间名称（如“书房”“主卧”）。",
+                    },
+                    "target_member": {
+                        "type": "string",
+                        "description": "当 target_scope=\"member\" 时填写家庭成员称呼或别名（如“爸爸”“妈妈”）。",
+                    },
+                    "confirm_quiet_hours": {
+                        "type": "boolean",
+                        "description": "仅当上一轮已提示当前处于夜间免打扰时段且用户明确确认仍要广播时传 true，否则不要传。",
+                    },
+                },
+                "required": ["message", "target_scope"],
+            },
+        ),
         LlmToolSchema(
             name="send_notification",
             description=_SEND_NOTIFICATION_DESCRIPTION,

@@ -11,6 +11,12 @@ export interface VoiceDeviceGrant {
   voiceDeviceId: string | null
   allowVoiceWakeWordAdd: boolean
   notifyMemberIds: string[]
+  areaId: string | null
+  roomLabel: string | null
+  isSharedDevice: boolean
+  allowSpeakerIntercom: boolean
+  allowReceiveIntercom: boolean
+  quietHoursMuted: boolean
   lastUsedAt: string | null
   revokedAt: string | null
   createdAt: string | null
@@ -50,6 +56,8 @@ export interface HouseholdMember {
   id: string
   username: string
   displayName?: string | null
+  aliases?: string[]
+  allowAppIntercom?: boolean
   role?: string
   isActive?: boolean
   /** 头像预设（sun / moon / leaf / mountain / house / cat / custom） */
@@ -87,6 +95,48 @@ export function setVoiceWakeWordPermission(grantId: string, allowed: boolean, co
   return apiPut<{ allowVoiceWakeWordAdd: boolean }>(
     `/agent/voice-devices/${encodeURIComponent(grantId)}/wake-word-permission`,
     { allowVoiceWakeWordAdd: allowed },
+    config,
+  )
+}
+
+/** 设置语音终端的房间位置与共享归属。 */
+export interface VoicePlacementInput {
+  areaId?: string | null
+  roomLabel?: string | null
+  isSharedDevice?: boolean
+}
+
+export interface VoicePlacementResult {
+  areaId: string | null
+  roomLabel: string | null
+  isSharedDevice: boolean
+}
+
+export function setVoicePlacement(grantId: string, payload: VoicePlacementInput, config?: AxiosRequestConfig) {
+  return apiPut<VoicePlacementResult>(`/agent/voice-devices/${encodeURIComponent(grantId)}/placement`, payload, config)
+}
+
+/** 设置语音终端的跨房传话权限。 */
+export interface VoiceIntercomPermissionsInput {
+  allowSpeakerIntercom?: boolean
+  allowReceiveIntercom?: boolean
+  quietHoursMuted?: boolean
+}
+
+export interface VoiceIntercomPermissionsResult {
+  allowSpeakerIntercom: boolean
+  allowReceiveIntercom: boolean
+  quietHoursMuted: boolean
+}
+
+export function setVoiceIntercomPermissions(
+  grantId: string,
+  payload: VoiceIntercomPermissionsInput,
+  config?: AxiosRequestConfig,
+) {
+  return apiPut<VoiceIntercomPermissionsResult>(
+    `/agent/voice-devices/${encodeURIComponent(grantId)}/intercom-permissions`,
+    payload,
     config,
   )
 }

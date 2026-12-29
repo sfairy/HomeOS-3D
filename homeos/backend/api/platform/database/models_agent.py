@@ -139,6 +139,10 @@ class AgentScheduledTask(Base):
     actor: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     #: 最后一次修改者快照（userId / username），仅用于审计展示；执行权限仍取创建者
     updated_by: Mapped[str] = mapped_column("updatedBy", Text, nullable=False, default="{}")
+    #: 服务端写入的任务元信息（来源/目标/提醒/传话），不对模型暴露且不从工具参数采信
+    meta: Mapped[str] = mapped_column(Text, nullable=False, default="{}", server_default="{}")
+    #: 任务领取租约（用于遗留 RUNNING 超过 2 分钟恢复）
+    running_since: Mapped[datetime | None] = mapped_column("runningSince", DateTime, nullable=True)
     last_run_at: Mapped[datetime | None] = mapped_column("lastRunAt", DateTime, nullable=True)
     next_run_at: Mapped[datetime | None] = mapped_column("nextRunAt", DateTime, nullable=True)
     last_status: Mapped[str] = mapped_column("lastStatus", String(16), nullable=False, default="")

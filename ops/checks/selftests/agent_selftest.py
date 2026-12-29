@@ -87,6 +87,14 @@ def _agent_media_wake_tools() -> None:
         "media_player.b": state("media_player.b", "paused"),
     }
     tools = media_tools(two, [area("living", "客厅", ["media_player.a", "media_player.b"])])
+    entity_id, error = asyncio.run(tools._room_media_entity("stop", {"area_id": "living"}, None))
+    check("stop 优先播放中的设备", error is None and entity_id == "media_player.a")
+
+    two_paused = {
+        "media_player.a": state("media_player.a", "paused"),
+        "media_player.b": state("media_player.b", "paused"),
+    }
+    tools = media_tools(two_paused, [area("living", "客厅", ["media_player.a", "media_player.b"])])
     _entity_id, error = asyncio.run(tools._room_media_entity("stop", {"area_id": "living"}, None))
     check("多台要求澄清", error is not None and error.get("clarification") is True)
 
@@ -521,6 +529,60 @@ def _model_connection() -> None:
         {"apiBase": "https://api.deepseek.com", "model": "m", "apiKey": "REDACTED_API_KEY"}
     )
     check("掩码密钥在同 base 时复用已存密钥", masked_spy.calls == 1 and masked_result["status"] == "endpoint")
+
+    # 前端 GET 回来的脱敏占位符是 ``••••••••``（CONFIG_MASK_PLACEHOLDER），必须按掩码识别，
+    # 不能当成真实密钥发到上游（非 ASCII 会在 httpx 编码请求头时抛 UnicodeEncodeError 冒成 500）。
+    bullet_result, bullet_spy = run_probe_with_spy(
+        {"apiBase": "https://api.deepseek.com", "model": "m", "apiKey": "••••••••"}
+    )
+    check("圆点脱敏占位符复用已存密钥", bullet_spy.calls == 1 and bullet_result["status"] == "endpoint")
+
+    # 非 ASCII 密钥会令 httpx 在编码 Authorization 头时抛 UnicodeEncodeError；端点必须判 invalidInput 且不发起探测。
+    invalid_key_result, invalid_key_spy = run_probe_with_spy(
+        {"apiBase": "https://api.deepseek.com", "model": "m", "apiKey": "sk-中文密钥"}
+    )
+    check(
+        "非 ASCII 密钥判 invalidInput 且不发起探测",
+        invalid_key_result["status"] == "invalidInput" and invalid_key_spy.calls == 0,
+    )
+    invalid_provider = agent_api.DeepseekLlmProvider({"apiKey": "sk-中文密钥", "model": "m"})
+    check("提供商层兜底非 ASCII 密钥", asyncio.run(invalid_provider.test_connection()) == "invalidInput")
+
+    from homeos.backend.api.platform.http.errors import BusinessException
+
+    try:
+        invalid_provider._build_request([], [], False)
+        conversation_blocked = False
+    except BusinessException:
+        conversation_blocked = True
+    check("对话请求拒绝非 ASCII 密钥并抛业务异常", conversation_blocked)
+
+    # test_connection 走普通 post 并读完响应体（不能对 stream() 响应直接 json()，否则 2xx 会抛 ResponseNotRead 冒成 500）。
+    import httpx
+
+    from homeos.backend.api.modules.agent.providers import implementations as impl
+
+    def _probe_with_transport(handler: Any) -> str:
+        original_client = impl.shared_http_client
+        impl.shared_http_client = lambda: httpx.AsyncClient(transport=httpx.MockTransport(handler))  # type: ignore[assignment]
+        try:
+            probe = impl.DeepseekLlmProvider({"apiKey": "sk-test", "baseUrl": "https://api.example.com", "model": "m"})
+            return asyncio.run(probe.test_connection())
+        finally:
+            impl.shared_http_client = original_client  # type: ignore[assignment]
+
+    def _ok(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"choices": [{"message": {"content": "OK"}}]})
+
+    def _unauthorized(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(401, json={"error": "invalid key"})
+
+    def _invalid_json(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, text="not-json")
+
+    check("200 成功响应返回 success", _probe_with_transport(_ok) == "success")
+    check("401 映射 authentication", _probe_with_transport(_unauthorized) == "authentication")
+    check("非法 JSON 映射 invalidResponse", _probe_with_transport(_invalid_json) == "invalidResponse")
 
 
     def main() -> int:
@@ -1014,6 +1076,17 @@ def _voice_device() -> None:
                 )
             )
             session.add(
+                User(
+                    id="m1",
+                    username="member",
+                    password="x",  # noqa: S106 - 自检库里的占位口令，不是真实凭据
+                    role="MEMBER",
+                    is_active=True,
+                    created_at=datetime.now(UTC).replace(tzinfo=None),
+                    updated_at=datetime.now(UTC).replace(tzinfo=None),
+                )
+            )
+            session.add(
                 VoiceDeviceGrant(
                     id="expired",
                     member_id="u1",
@@ -1033,7 +1106,7 @@ def _voice_device() -> None:
             )
             session.commit()
 
-        VoiceDeviceService(session_factory).create_pairing()
+        VoiceDeviceService(session_factory).create_pairing("m1")
 
         with session_factory() as session:
             ids = {row.id for row in session.scalars(select(VoiceDeviceGrant)).all()}

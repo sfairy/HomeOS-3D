@@ -326,9 +326,12 @@ async function saveConfig() {
     }
     const ok = await layout.saveLayoutSlice(['mediaConfig'], true)
     if (!ok) return
-    applyInMemoryAfterSave()
+    // 保存后的内存收敛与脱敏占位符不是新的布局修改，否则刚清掉的 dirty 又会被点亮
+    layout.runWithoutDirtyTracking(() => {
+      applyInMemoryAfterSave()
+      maskInMemoryTokens()
+    })
     readConfig()
-    maskInMemoryTokens()
     chrome.notify('媒体连接配置已保存', 'success')
     await load()
     schedulePollRefresh()

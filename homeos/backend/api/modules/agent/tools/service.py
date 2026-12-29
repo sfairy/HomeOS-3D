@@ -124,6 +124,14 @@ class HomeToolsService(
         """注入音箱授权服务（「发到手机」按音箱默认接收人 / 点名解析）。"""
         self._voice_devices = voice_devices
 
+    def bind_ha_media_announce(self, service: Any = None) -> None:
+        """注入 HA 媒体音箱广播服务（传话工具 / 调度器共用）。"""
+        self._ha_media_announce = service
+
+    def bind_voice_gateway(self, gateway: Any = None) -> None:
+        """注入语音网关服务（传话 / 提醒音箱播报与回执）。"""
+        self._voice_gateway = gateway
+
     def bind_wake_words(self, gateway: Any = None) -> None:
         """注入唤醒词网关（``manage_wake_words`` 用；未配置时回退本地镜像）。"""
         self._wake_words = gateway
@@ -345,6 +353,7 @@ class HomeToolsService(
             "manage_wake_words": lambda: self._manage_wake_words(args, actor),
             "query_camera": lambda: self._query_camera(_s(args.get("entity_id")), actor),
             "send_notification": lambda: self._send_notification(args, actor),
+            "announce_to_speakers": lambda: self._announce_to_speakers(args, actor),
             "manage_todo": lambda: self._manage_todo(args, actor),
             "manage_calendar": lambda: self._manage_calendar(args, actor),
             "manage_memory": lambda: self._manage_memory(args, actor),

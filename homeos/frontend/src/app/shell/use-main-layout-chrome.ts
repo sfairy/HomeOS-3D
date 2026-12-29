@@ -79,8 +79,12 @@ export function useMainLayoutChrome() {
   void readSettingsLockStatus()
     .then((status) => {
       if (!status) return
-      if (!layoutStore.layoutConfig.settingsLock) layoutStore.layoutConfig.settingsLock = { enabled: status.enabled }
-      else layoutStore.layoutConfig.settingsLock.enabled = status.enabled
+      // 服务端状态回填到布局副本不算用户编辑：不抑制 dirty 会让每次启动都误记成未保存修改，
+      // 刷新时被 beforeunload 写成草稿，下次进入又弹「恢复未保存的布局修改」。
+      layoutStore.runWithoutDirtyTracking(() => {
+        if (!layoutStore.layoutConfig.settingsLock) layoutStore.layoutConfig.settingsLock = { enabled: status.enabled }
+        else layoutStore.layoutConfig.settingsLock.enabled = status.enabled
+      })
       if (status.enabled && status.unlocked) chrome.isSettingsUnlocked = true
     })
     .catch(() => undefined)

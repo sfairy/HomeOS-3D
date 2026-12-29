@@ -19,6 +19,10 @@ class AgentActor:
     voice_grant_id: str | None = None
     #: 账号角色（``ADMIN`` / ``MEMBER``）：工具层据此判定「全屋广播」这类管理员动作。缺省 None 由调用方按 ADMIN 处理（单账号部署下的历史调用点）。
     role: str | None = None
+    #: 语音来源的真实设备 ID（``voice_context.speakerId``）；仅语音入口携带，用于跨房传话来源识别与定时任务 meta。
+    voice_device_id: str | None = None
+    #: 调用通道（web / voice / wecom / channels / mcp）；仅语音来源（带授权）才视为语音来源。
+    channel: str | None = None
 
     def to_auth_user(self) -> dict[str, object]:
         """转换为 ``assert_command_proxy_authorized`` 期望的用户字典（camelCase）。"""

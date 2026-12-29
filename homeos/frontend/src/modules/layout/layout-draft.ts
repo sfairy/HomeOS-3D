@@ -80,8 +80,8 @@ const EDITOR_ENTRY_PATH = '/studio/editor'
  *
  * 同文档重复弹的出处是 `loadConfig()` 被调多次（登录握手完成、设置页挂载、切换方案失败
  * 回退），每次都会走 `onAfterLoad`。`chrome.confirm()` 对「新弹窗覆盖旧弹窗」的处理是把
- * 旧的那次按 false 结算，关闭原因记为 `replaced`。只有用户点「丢弃草稿」才清草稿，
- * 被顶掉或直接关掉都把草稿留到下次再问。
+ * 旧的那次按 false 结算，关闭原因记为 `replaced`。用户点「丢弃草稿」或主动关闭弹窗
+ * （`cancel` / `dismiss`）都清掉草稿；只有被其它确认框顶掉（`replaced`）时才保留，等下次再问。
  */
 let draftPromptClaimed = false
 
@@ -237,8 +237,10 @@ export function createLayoutDraftState(deps: LayoutDraftStateDeps) {
       { confirmText: '恢复修改', cancelText: '丢弃草稿', type: 'warning' },
     )
     if (!confirmed) {
-      // 只有明确点「丢弃草稿」才清。关闭 / Esc / 遮罩，以及被其它确认框顶掉，都把草稿留到下次再问。
-      if (useChromeStore().lastConfirmReason === 'cancel') clearDraft()
+      // 明确点「丢弃草稿」或关闭弹窗（X / Esc / 遮罩）都算「不需要恢复」，必须清掉草稿，
+      // 否则用户每次刷新都会被同一份旧草稿反复拦一次。只有被其它确认框顶掉（replaced）
+      // 不是用户的选择，保留草稿等下次再问，避免误清。
+      if (useChromeStore().lastConfirmReason !== 'replaced') clearDraft()
       return false
     }
     applyDraft(draft)

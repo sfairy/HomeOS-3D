@@ -407,15 +407,20 @@ async function saveLayoutConfig() {
 
 onMounted(async () => {
   pauseGlobalPendingChanges()
-  ensureDoorbellList(layoutStore.layoutConfig.haConfig)
-  if (!layoutStore.layoutConfig.haConfig.doorbells) layoutStore.layoutConfig.haConfig.doorbells = []
+  // 打开面板时补齐结构 / 对齐系统配置属于自动初始化，不是用户编辑布局，不能标脏
+  layoutStore.runWithoutDirtyTracking(() => {
+    ensureDoorbellList(layoutStore.layoutConfig.haConfig)
+    if (!layoutStore.layoutConfig.haConfig.doorbells) layoutStore.layoutConfig.haConfig.doorbells = []
+  })
   try {
     const cfg = await loadSystemConfig()
     const circadianId = String(cfg?.circadian?.weatherEntityId || '').trim()
     const layoutId = String(layoutStore.layoutConfig.haConfig?.weatherEntityId || '').trim()
     const unified = resolveWeatherEntityId(layoutId, circadianId)
     if (unified && layoutId !== unified) {
-      applyWeatherEntityIdToLayout(layoutStore.layoutConfig, unified)
+      layoutStore.runWithoutDirtyTracking(() => {
+        applyWeatherEntityIdToLayout(layoutStore.layoutConfig, unified)
+      })
     }
   } catch {
     /* 天气实体对齐失败不阻塞绑定页 */

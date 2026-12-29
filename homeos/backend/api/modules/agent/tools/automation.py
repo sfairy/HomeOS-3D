@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 import logging
+import re
 from typing import Any
 
 from .host import HomeToolsHost, _error_message, _s
@@ -39,6 +40,10 @@ AUTOMATION_TOOL_NAMES = frozenset(
     }
 )
 
+MAX_INTERCOM_LENGTH = 80
+MAX_REMINDER_LENGTH = 150
+_CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
+
 #: 查询时序 / 诊断的默认与上限
 DEFAULT_TIMELINE_ROWS = 20
 MAX_TIMELINE_HOURS = 24 * 60
@@ -46,55 +51,77 @@ DEFAULT_LOG_ROWS = 20
 MAX_LOG_ROWS = 50
 
 
+def _is_intercom_action(args: dict[str, Any]) -> bool:
+    """识别定时传话参数（本项目 ``actionTool/actionArgs`` 模型下的等价形式）。"""
+    domain = _s(args.get("domain")).strip()
+    service = _s(args.get("service")).strip()
+    return (
+        (domain == "__aura_intercom__" and service == "announce_to_speakers")
+        or domain == "announce"
+        or service == "announce_to_speakers"
+    )
+
+
+def _service_data(args: dict[str, Any]) -> dict[str, Any]:
+    raw = args.get("service_data")
+    return dict(raw) if isinstance(raw, dict) else {}
+
+
+def _clean_control(raw: Any) -> str:
+    return _CONTROL_CHARS.sub("", raw).strip() if isinstance(raw, str) else ""
+
+
 def _scheduled_action(args: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str, Any], dict[str, Any] | None]:
-    """按参数决定计划任务要执行的动作：提醒消息 / 控制设备 / 激活场景 / 切换家庭模式。
-
-    schema 一直宣称支持 ``activate_scene`` / ``activate_home_mode``，实现却写死
-    ``control_device``，于是「每晚十点切到观影模式」这类请求要么被拒、要么被执行成
-    「控制某台设备」。这里按参数分流，动作白名单（``ALLOWED_ACTION_TOOLS``）与
-    执行器（``tools.execute``）都不变 —— 到期时走的还是同一套权限与高危拦截。
-
-    ``message`` 分支是提醒：到点由调度器调用 ``send_notification`` 推一条通知。它与
-    设备 / 场景 / 模式互斥，同时出现时明确报错，避免「提醒 + 关火」被悄悄降级成其中一个。
-
-    返回 ``(动作工具, 动作参数, 前置条件, 错误结果)``；错误结果非 ``None`` 时直接回给模型。
-    """
+    """按参数决定计划任务要执行的动作：提醒消息 / 控制设备 / 激活场景 / 切换家庭模式。"""
     scene = _s(args.get("scene")).strip()
     mode = _s(args.get("mode")).strip()
     entity_id = _s(args.get("entity_id")).strip()
     service = _s(args.get("service")).strip()
     message = _s(args.get("message")).strip()
-
-    kinds = [bool(scene), bool(mode), bool(entity_id and service), bool(message)]
-    # 只有「提醒消息」与其他动作互斥：设备/场景/模式同时给时按场景 > 模式 > 设备的既有优先级取最具体的那个
-    if message and sum(kinds) > 1:
-        return "", {}, {}, {"error": "一次只能指定一种动作：提醒消息、控制设备、激活场景或切换家庭模式"}
-
-    if message:
-        return "send_notification", _reminder_action_args(args, message), {}, None
-
+    domain = _s(args.get("domain")).strip()
+    service_data = _service_data(args)
+    # 定时任务不能携带 critical 优先级（避免模型借此在到点时绕过免打扰 / 触发告警音）。
+    for priority_key in ("priority", "_priority"):
+        if str(service_data.get(priority_key) or "").strip().lower() == "critical":
+            service_data[priority_key] = "normal"
+    is_reminder = (
+        bool(message)
+        or (domain == "__aura_reminder__" and service in ("send_reminder", "send_notification", ""))
+        or bool(service_data.get("message") and domain == "__aura_reminder__")
+    )
+    if _is_intercom_action(args):
+        # 传话由 _schedule_task 单独校验；这里不落设备动作
+        return "announce_to_speakers", {"message": _clean_control(service_data.get("message"))}, {}, None
+    if is_reminder:
+        reminder_message = message or _s(service_data.get("message"))
+        if not reminder_message:
+            return "", {}, {}, {"error": "提醒内容不能为空"}
+        return "send_notification", _reminder_action_args(args, reminder_message, service_data), {}, None
     if scene:
         action_args: dict[str, Any] = {"scene": scene}
-        # 场景实体 ID 与场景名可能同时给（快路径解析出来的就是一对）
         if entity_id:
             action_args["entity_id"] = entity_id
         return "activate_scene", action_args, {}, None
-
     if mode:
         return "activate_home_mode", {"name": mode}, {}, None
-
     if not entity_id or not service:
         return "", {}, {}, {"error": "需要 message，或 entity_id 与 service，或 scene / mode 之一"}
-    return _device_action(args, entity_id, service)
+    return _device_action(args, entity_id, service, service_data)
 
 
-def _reminder_action_args(args: dict[str, Any], message: str) -> dict[str, Any]:
-    """提醒动作参数：标题与渠道子集都是可选的，到点强制绕过免打扰。"""
-    action_args: dict[str, Any] = {"message": message[:500], "bypass_dnd": True}
-    title = _s(args.get("title")).strip()
+def _reminder_action_args(
+    args: dict[str, Any], message: str, service_data: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """提醒动作参数：标题与渠道子集可选，到点绕过免打扰；priority 强制 normal、正文 ≤150 字。"""
+    data = service_data if isinstance(service_data, dict) else {}
+    clean_message = _s(message).strip()[:MAX_REMINDER_LENGTH]
+    action_args: dict[str, Any] = {"message": clean_message, "bypass_dnd": True, "priority": "normal"}
+    title = _s(args.get("title") or data.get("title")).strip()
     if title:
         action_args["title"] = title[:120]
     raw_channels = args.get("channels")
+    if not isinstance(raw_channels, list):
+        raw_channels = data.get("channels")
     if isinstance(raw_channels, list):
         channels = [str(item).strip().lower() for item in raw_channels if str(item).strip()]
         if channels:
@@ -103,13 +130,17 @@ def _reminder_action_args(args: dict[str, Any], message: str) -> dict[str, Any]:
 
 
 def _device_action(
-    args: dict[str, Any], entity_id: str, service: str
+    args: dict[str, Any],
+    entity_id: str,
+    service: str,
+    service_data: dict[str, Any] | None = None,
 ) -> tuple[str, dict[str, Any], dict[str, Any], dict[str, Any] | None]:
     """设备控制动作参数 + 前置状态（场景 / 家庭模式没有单实体目标态）。"""
     domain = _s(args.get("domain")).strip() or entity_id.split(".", 1)[0]
     action_args: dict[str, Any] = {"domain": domain, "service": service, "entity_id": entity_id}
-    if isinstance(args.get("service_data"), dict):
-        action_args["service_data"] = args.get("service_data")
+    data = service_data if isinstance(service_data, dict) else args.get("service_data")
+    if isinstance(data, dict):
+        action_args["service_data"] = data
     expected = _s(args.get("expected_state")).strip()
     precondition = {"entityId": entity_id, "expectedState": expected} if expected else {}
     return "control_device", action_args, precondition, None
@@ -124,6 +155,9 @@ def _action_label(action_tool: str, action_args: dict[str, Any]) -> str:
     if action_tool == "send_notification":
         reminder = _s(action_args.get("message"))
         return f"提醒：{reminder[:20]}"
+    if action_tool == "announce_to_speakers":
+        message = _s(action_args.get("message"))
+        return f"传话：{message[:20]}"
     return f"{action_args.get('entity_id')} {action_args.get('service')}"
 
 
@@ -335,6 +369,10 @@ class HomeToolsAutomationMixin(HomeToolsHost):
         guard = self._requires_actor(actor)
         if guard is not None:
             return guard
+        is_intercom = _is_intercom_action(args)
+        meta = await self._scheduled_meta(args, actor, is_intercom)
+        if isinstance(meta, dict) and meta.get("__error__"):
+            return meta["__error__"]
         action_tool, action_args, precondition, error = _scheduled_action(args)
         if error is not None:
             return error
@@ -353,10 +391,198 @@ class HomeToolsAutomationMixin(HomeToolsHost):
             "actionTool": action_tool,
             "actionArgs": action_args,
             "precondition": precondition,
+            "meta": meta,
         }
         if not payload["name"]:
             payload["name"] = _action_label(action_tool, action_args)
         return await scheduler.create_task(payload, actor)
+
+    async def _scheduled_meta(self, args: dict[str, Any], actor: Any, is_intercom: bool) -> dict[str, Any]:
+        """服务端写入的定时任务元信息（不从模型传入的 meta 采信）。"""
+        origin_channel = str(getattr(actor, "channel", "") or "").strip() or "web"
+        is_voice = origin_channel == "voice" and bool(getattr(actor, "voice_grant_id", None))
+        voice_device_id = str(getattr(actor, "voice_device_id", "") or "").strip() or None
+        voice_grant_id = str(getattr(actor, "voice_grant_id", "") or "").strip() or None
+        service_data = _service_data(args)
+        notify_scope_raw = _s(args.get("target_scope") or service_data.get("notify_scope") or "").strip().upper()
+        notify_scope = "ALL" if notify_scope_raw == "ALL" else "SELF"
+        role = str(getattr(actor, "role", "") or "ADMIN").upper()
+        if notify_scope == "ALL" and role != "ADMIN":
+            return {
+                "__error__": {
+                    "success": False,
+                    "blocked": True,
+                    "message": "权限不足：全屋广播仅限管理员账号操作。",
+                }
+            }
+        if notify_scope == "SELF" and not str(getattr(actor, "user_id", "") or "").strip() and getattr(actor, "role", None):
+            return {
+                "__error__": {
+                    "success": False,
+                    "blocked": True,
+                    "message": "此通道没有绑定可接收个人通知的账号。",
+                }
+            }
+        base: dict[str, Any] = {
+            "originChannel": origin_channel,
+            "notifyScope": notify_scope,
+            "excludeChannel": None,
+            "excludeChatId": None,
+        }
+        if is_voice:
+            base["originVoiceDeviceId"] = voice_device_id
+            base["originVoiceGrantId"] = voice_grant_id
+        notify_on_complete = args.get("notify_on_complete")
+        if notify_on_complete is None:
+            notify_on_complete = service_data.get("notify_on_complete")
+        if notify_on_complete is True:
+            base["notifyOnComplete"] = True
+
+        if is_intercom:
+            if self._voice_devices is None and self._ha_media_announce is None:
+                return {"__error__": {"success": False, "message": "音箱传话服务当前未就绪。"}}
+            if origin_channel == "voice":
+                if not voice_grant_id or self._voice_devices is None:
+                    return {
+                        "__error__": {
+                            "success": False,
+                            "blocked": True,
+                            "message": "无法确认当前音箱身份，无法设置定时跨房传话。",
+                        }
+                    }
+                try:
+                    await asyncio.to_thread(self._voice_devices.require_intercom_permission, voice_grant_id)
+                except Exception as exc:
+                    return {
+                        "__error__": {
+                            "success": False,
+                            "blocked": True,
+                            "message": str(getattr(exc, "message", None) or exc or "这台音箱未获得跨房传话的权限。"),
+                        }
+                    }
+            else:
+                allowed, denied_message, _sender = await self._check_app_intercom_permission(actor)
+                if not allowed:
+                    return {"__error__": {"success": False, "blocked": True, "message": denied_message}}
+            raw_msg = service_data.get("message")
+            if not isinstance(raw_msg, str) or not raw_msg.strip():
+                raw_msg = args.get("title")
+            message = _clean_control(raw_msg)
+            if not message:
+                return {"__error__": {"success": False, "message": "定时传话内容不能为空。"}}
+            if len(message) > MAX_INTERCOM_LENGTH:
+                return {
+                    "__error__": {
+                        "success": False,
+                        "message": f"传话内容过长（{len(message)} 字），请精简到 {MAX_INTERCOM_LENGTH} 字以内。",
+                    }
+                }
+            raw_scope = str(
+                service_data.get("target_scope")
+                or service_data.get("intercom_scope")
+                or service_data.get("intercomScope")
+                or "others"
+            ).strip().lower()
+            intercom_scope = raw_scope if raw_scope in ("room", "member", "all") else "others"
+            raw_room = (
+                service_data.get("target_room")
+                if service_data.get("target_room") is not None
+                else service_data.get("intercom_room")
+                if service_data.get("intercom_room") is not None
+                else service_data.get("intercomRoom")
+            )
+            raw_member = (
+                service_data.get("target_member")
+                if service_data.get("target_member") is not None
+                else service_data.get("intercom_member")
+                if service_data.get("intercom_member") is not None
+                else service_data.get("intercomMember")
+            )
+            intercom_room = raw_room.strip() if isinstance(raw_room, str) and raw_room.strip() else None
+            intercom_member = raw_member.strip() if isinstance(raw_member, str) and raw_member.strip() else None
+            areas = await self._load_area_list()
+            origin_area_id: str | None = None
+            if voice_grant_id and self._voice_devices is not None:
+                try:
+                    origin_grant = await asyncio.to_thread(self._voice_devices.find_active_grant_by_id, voice_grant_id)
+                except Exception:
+                    origin_grant = None
+                if origin_grant:
+                    origin_area_id = origin_grant.get("areaId")
+            voice_scope = "others" if intercom_scope == "all" else intercom_scope
+            resolution: dict[str, Any]
+            if self._voice_devices is not None:
+                try:
+                    resolution = await asyncio.to_thread(
+                        self._voice_devices.resolve_announce_targets,
+                        {
+                            "originVoiceDeviceId": voice_device_id if is_voice else None,
+                            "targetScope": voice_scope,
+                            "targetRoom": intercom_room,
+                            "targetMember": intercom_member,
+                            "areas": areas,
+                        },
+                    )
+                except Exception as exc:
+                    resolution = {"status": "not_found", "reason": str(getattr(exc, "message", None) or exc)}
+            else:
+                resolution = {"status": "not_found", "reason": "未找到可用的语音音箱。"}
+            ha_targets: list[dict[str, Any]] = []
+            if self._ha_media_announce is not None:
+                try:
+                    ha_targets = await self._ha_media_announce.resolve_targets(
+                        {
+                            "targetScope": intercom_scope,
+                            "targetRoom": intercom_room,
+                            "originAreaId": origin_area_id,
+                            "areas": areas,
+                        }
+                    )
+                except Exception as exc:
+                    logger.warning("解析 HA 定时传话目标失败: %s", exc)
+                    ha_targets = []
+            if resolution.get("status") == "ambiguous":
+                return {
+                    "__error__": {
+                        "success": False,
+                        "needsConfirmation": True,
+                        "candidates": resolution.get("candidates") or [],
+                        "message": resolution.get("reason") or "匹配到多位成员，请确认要通知哪一位？",
+                    }
+                }
+            if resolution.get("status") != "ok" and not ha_targets:
+                return {
+                    "__error__": {
+                        "success": False,
+                        "message": str(resolution.get("reason") or "未找到可接收传话的音箱。"),
+                    }
+                }
+            return {
+                **base,
+                "originVoiceDeviceId": voice_device_id if is_voice else base.get("originVoiceDeviceId"),
+                "originVoiceGrantId": voice_grant_id if is_voice else base.get("originVoiceGrantId"),
+                "intercomScope": intercom_scope,
+                "intercomRoom": intercom_room,
+                "intercomMember": intercom_member,
+                "message": message,
+                "priority": "normal",
+            }
+
+        # 非传话：识别提醒任务（顶层 message 或 __aura_reminder__）
+        domain = _s(args.get("domain")).strip()
+        service = _s(args.get("service")).strip()
+        is_reminder = bool(_s(args.get("message")).strip()) or (
+            domain == "__aura_reminder__" and service in ("send_reminder", "send_notification", "")
+        )
+        if is_reminder:
+            base["priority"] = "normal"
+            if origin_channel == "voice" and voice_device_id:
+                base["originVoiceDeviceId"] = voice_device_id
+                base["speakOnTrigger"] = True
+                if voice_grant_id:
+                    base["originVoiceGrantId"] = voice_grant_id
+            return base
+        return base
 
     async def _list_scheduled_tasks(self) -> dict[str, Any]:
         scheduler = self._scheduler

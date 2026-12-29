@@ -116,7 +116,12 @@ export function useSecurityModes() {
   const securityModeLinks = computed(() => {
     const layoutConfig = layoutStore.layoutConfig
     if (!layoutConfig.securityModeLinks || typeof layoutConfig.securityModeLinks !== 'object') {
-      layoutConfig.securityModeLinks = { armed_away: '', armed_home: '', armed_night: '', disarmed: '' }
+      // 渲染期补默认字段不算用户编辑
+      layoutStore.runWithoutDirtyTracking(() => {
+        if (!layoutConfig.securityModeLinks || typeof layoutConfig.securityModeLinks !== 'object') {
+          layoutConfig.securityModeLinks = { armed_away: '', armed_home: '', armed_night: '', disarmed: '' }
+        }
+      })
     }
     return layoutConfig.securityModeLinks
   })

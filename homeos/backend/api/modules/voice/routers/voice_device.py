@@ -22,6 +22,7 @@ from pydantic import BaseModel, ConfigDict
 
 from ..voice_device import VoiceDeviceError, WakeWordError
 from ..voice_device.wake_word_flow import VoiceWakeWordFlow
+from ..voice_gateway import VoiceGatewayError
 from ...license import features as feature_codes
 from ....dependencies import license_feature, owner_only_user
 from ....platform.http.errors import BusinessException, ErrorCode
@@ -140,6 +141,22 @@ class NotifyMembersRequest(BaseModel):
     memberIds: Any = None
 
 
+class PlacementRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    areaId: Any = None
+    roomLabel: Any = None
+    isSharedDevice: Any = None
+
+
+class IntercomPermissionsRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    allowSpeakerIntercom: Any = None
+    allowReceiveIntercom: Any = None
+    quietHoursMuted: Any = None
+
+
 class WakeWordsRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -157,6 +174,16 @@ class BoardWakeWordsRequest(BaseModel):
     word: Any = None
     words: Any = None
     rebootDelayMs: Any = None
+
+
+class VoiceGatewayPollRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    id: Any = None
+    state: Any = None
+    receipt: Any = None
+    receipts: Any = None
+    longPollMs: Any = 0
 
 
 # ── 管理端
@@ -207,6 +234,36 @@ async def set_notify_members(
 ):
     try:
         return await asyncio.to_thread(_devices(request).set_notify_members, grant_id, payload.memberIds)
+    except VoiceDeviceError as error:
+        _raise(error)
+
+
+@router.put("/voice-devices/{grant_id}/placement")
+async def set_voice_device_placement(
+    grant_id: str,
+    payload: PlacementRequest,
+    request: Request,
+    _owner: Any = Depends(owner_only_user),
+):
+    """设置音箱房间位置与共享归属（只写入请求里出现的字段）。"""
+    body = payload.model_dump(exclude_unset=True)
+    try:
+        return await asyncio.to_thread(_devices(request).set_placement, grant_id, body)
+    except VoiceDeviceError as error:
+        _raise(error)
+
+
+@router.put("/voice-devices/{grant_id}/intercom-permissions")
+async def set_voice_device_intercom_permissions(
+    grant_id: str,
+    payload: IntercomPermissionsRequest,
+    request: Request,
+    _owner: Any = Depends(owner_only_user),
+):
+    """设置跨房传话权限：允许发起 / 允许接收 / 夜间勿扰静音。"""
+    body = payload.model_dump(exclude_unset=True)
+    try:
+        return await asyncio.to_thread(_devices(request).set_intercom_permissions, grant_id, body)
     except VoiceDeviceError as error:
         _raise(error)
 
@@ -384,6 +441,9 @@ async def _run_voice_turn(payload: dict[str, Any], request: Request, grant: dict
         username=str(grant.get("memberName") or ""),
         role=str(grant.get("role") or "") or None,
         restrictions=restrictions if isinstance(restrictions, list) else None,
+        voice_grant_id=str(grant["id"]),
+        voice_device_id=str(voice.get("speakerId") or grant.get("voiceDeviceId") or "") or None,
+        channel="voice",
     )
     session_id = voice_session_key(str(grant["id"]), str(grant["memberId"]), str(voice["conversationId"]))
     result = await request.app.state.agent_service.chat(
@@ -419,6 +479,31 @@ def mark_voice_turn(request: Request, grant_id: str, conversation_id: str, turn_
     if len(current) > 512:
         for key in list(current)[:128]:
             current.pop(key, None)
+
+
+
+
+# ── 语音网关 poll（设备凭证 Bearer，不走登录 Cookie）
+@router.post("/voice-gateway/poll")
+async def voice_gateway_poll(request: Request, payload: VoiceGatewayPollRequest):
+    """语音网关长轮询：上报状态/回执并领取待下发的控制命令与 announce 指令。"""
+    gateway = getattr(request.app.state, "voice_gateway", None)
+    if gateway is None:
+        raise BusinessException(ErrorCode.SERVICE_UNAVAILABLE, "语音网关服务未启用")
+    auth = str(request.headers.get("authorization") or "").strip()
+    try:
+        return await gateway.poll(
+            payload.id,
+            auth,
+            payload.state,
+            payload.receipt,
+            payload.receipts,
+            long_poll_ms=payload.longPollMs,
+        )
+    except VoiceGatewayError as error:
+        status = int(getattr(error, "status", 400) or 400)
+        code = _STATUS_TO_CODE.get(status, ErrorCode.VALIDATION_FAILED)
+        raise BusinessException(code, str(error.message or ""), status) from error
 
 
 __all__ = [

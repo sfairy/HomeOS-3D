@@ -464,6 +464,8 @@ async def apply_device_allowlist(agent_config: Any, actor: AgentActor | None) ->
         username=actor.username,
         voice_grant_id=actor.voice_grant_id,
         role=actor.role,
+        voice_device_id=actor.voice_device_id,
+        channel=actor.channel,
     )
 
 

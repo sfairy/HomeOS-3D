@@ -63,6 +63,79 @@ def compute_cache_key(
     return hashlib.sha256(material.encode("utf-8")).hexdigest()
 
 
+_MPEG1_LAYER3_BITRATES = (
+    0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0,
+)
+_MPEG2_LAYER3_BITRATES = (
+    0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0,
+)
+_MPEG_SAMPLE_RATES = {
+    3: (44100, 48000, 32000),  # MPEG 1
+    2: (22050, 24000, 16000),  # MPEG 2
+    0: (11025, 12000, 8000),  # MPEG 2.5
+}
+
+
+def estimate_mp3_duration_ms(buffer: bytes, fallback_text_length: int = 0) -> int:
+    """估算 mp3 时长（毫秒）：解析 MPEG Layer III 帧头，失败回退按体积/字数估算。
+
+    跳过 ID3v2 标签；只统计完整帧（Layer III、合法码率/采样率），有效帧少于 3 或总时长
+    不足 500ms 时回退。回退公式：``max(2500, round(len/6), chars*260)``。
+    """
+    size = len(buffer) if buffer else 0
+    fallback = max(2500, round(size / 6), max(0, int(fallback_text_length)) * 260)
+    if size < 4:
+        return fallback
+    offset = 0
+    if buffer[:3] == b"ID3" and size >= 10:
+        tag_size = (
+            ((buffer[6] & 0x7F) << 21)
+            | ((buffer[7] & 0x7F) << 14)
+            | ((buffer[8] & 0x7F) << 7)
+            | (buffer[9] & 0x7F)
+        )
+        offset = 10 + tag_size
+        if buffer[5] & 0x10:
+            offset += 10
+    valid_frames = 0
+    total_ms = 0.0
+    cursor = offset
+    while cursor + 4 <= size:
+        b0 = buffer[cursor]
+        b1 = buffer[cursor + 1]
+        b2 = buffer[cursor + 2]
+        if b0 != 0xFF or (b1 & 0xE0) != 0xE0:
+            cursor += 1
+            continue
+        version_bits = (b1 >> 3) & 0x03
+        layer_bits = (b1 >> 1) & 0x03
+        bitrate_idx = (b2 >> 4) & 0x0F
+        sample_rate_idx = (b2 >> 2) & 0x03
+        if (
+            version_bits == 1
+            or layer_bits != 1
+            or not 1 <= bitrate_idx <= 14
+            or sample_rate_idx >= 3
+        ):
+            cursor += 1
+            continue
+        padding = (b2 >> 1) & 0x01
+        is_mpeg1 = version_bits == 3
+        bitrate = (_MPEG1_LAYER3_BITRATES if is_mpeg1 else _MPEG2_LAYER3_BITRATES)[bitrate_idx]
+        sample_rate = _MPEG_SAMPLE_RATES[version_bits][sample_rate_idx]
+        samples_per_frame = 1152 if is_mpeg1 else 576
+        frame_length = (samples_per_frame // 8 * bitrate * 1000) // sample_rate + padding
+        if frame_length <= 4 or cursor + frame_length > size:
+            cursor += 1
+            continue
+        valid_frames += 1
+        total_ms += samples_per_frame * 1000.0 / sample_rate
+        cursor += frame_length
+    if valid_frames >= 3 and total_ms >= 500:
+        return round(total_ms)
+    return fallback
+
+
 class TtsCacheService:
     """磁盘缓存；``root`` 为空时退化为纯内存（单元测试 / 无数据目录的场景）。"""
 

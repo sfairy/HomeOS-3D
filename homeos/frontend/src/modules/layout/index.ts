@@ -163,7 +163,8 @@ export function resolveDoorbellRoutes(hc: HaConfig): DoorbellConfig[] {
  * @returns 去空后的摄像头实体 id 列表
  */
 export function collectDoorbellCameraIds(hc: HaConfig): string[] {
-  return ensureDoorbellList(hc)
+  // 只读查询不要顺手补写 hc.doorbells：它会在 computed / 渲染期被调用，把布局误标成已修改
+  return (Array.isArray(hc.doorbells) ? hc.doorbells : [])
     .map((d) => String(d.cameraEntityId || '').trim())
     .filter(Boolean)
 }
@@ -204,9 +205,11 @@ export function clearDoorbellCamera(hc: HaConfig, cam: string): void {
  * @returns 摄像头实体 id，无则空串
  */
 export function primaryDoorbellCameraId(hc: HaConfig): string {
+  // 只读查询：不要通过 ensureDoorbellList 写入空数组，避免渲染期把布局标脏
+  const all = Array.isArray(hc.doorbells) ? hc.doorbells : []
   return (
     resolveDoorbellRoutes(hc).find((d) => d.cameraEntityId)?.cameraEntityId ||
-    ensureDoorbellList(hc).find((d) => d.cameraEntityId)?.cameraEntityId ||
+    all.find((d) => d.cameraEntityId)?.cameraEntityId ||
     ''
   )
 }

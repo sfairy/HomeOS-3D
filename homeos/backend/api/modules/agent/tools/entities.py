@@ -696,7 +696,7 @@ class HomeToolsEntitiesMixin(HomeToolsHost):
             return "", {"error": "action 需要 entity_id，或用 area_id / area_name 指定房间"}
         states = _ROOM_MEDIA_STATES.get(action, frozenset())
         restrictions = self._read_restrictions(actor)
-        eligible: list[tuple[str, str]] = []
+        eligible: list[tuple[str, dict[str, Any]]] = []
         for ref in getattr(area, "entities", None) or []:
             entity_id = _s(getattr(ref, "entity_id", ""))
             if not entity_id.startswith("media_player."):
@@ -710,19 +710,143 @@ class HomeToolsEntitiesMixin(HomeToolsHost):
             if _s(attributes.get("media_content_type")).lower() in _ROOM_MEDIA_VIDEO_TYPES:
                 continue
             if _s(entity.get("state")).lower() in states:
-                eligible.append((entity_id, _s(attributes.get("friendly_name")) or entity_id))
+                eligible.append((entity_id, entity))
         room = _s(getattr(area, "name", "")) or _s(getattr(area, "id", ""))
         if not eligible:
             verb = "已暂停" if action == "play" else "正在播放"
             return "", {"success": False, "message": f"「{room}」没有检测到{verb}的音乐设备。"}
+        if len(eligible) > 1 and action == "stop":
+            active = [
+                item
+                for item in eligible
+                if _s(item[1].get("state")).lower() in ("playing", "buffering")
+            ]
+            if active:
+                eligible = active
         if len(eligible) > 1:
-            names = "、".join(name for _entity_id, name in eligible[:5])
+            speaker_default = self._speaker_default(area_id=_s(getattr(area, "id", "")))
+            if speaker_default is not None:
+                default_entity = _s(speaker_default.get("entityId"))
+                if default_entity:
+                    direct = [item for item in eligible if item[0] == default_entity]
+                    if len(direct) == 1:
+                        eligible = direct
+                else:
+                    ma_queue_id = _s(speaker_default.get("maPlayerId")).strip()
+                    if ma_queue_id:
+                        ma_matches = [
+                            item
+                            for item in eligible
+                            if self._is_music_assistant_entity(item[1])
+                            and _s((object_field(item[1], "attributes") or {}).get("active_queue")).strip()
+                            == ma_queue_id
+                        ]
+                        if len(ma_matches) == 1:
+                            eligible = ma_matches
+        if len(eligible) > 1:
+            eligible = self._deduplicate_ma_speaker_pairs(eligible)
+        if len(eligible) > 1:
+            names = self._format_media_clarification_names(eligible)
             return "", {
                 "success": False,
                 "clarification": True,
-                "message": f"「{room}」有多个音乐设备，请指定要控制哪一个：{names}。",
+                "message": f"「{room}」有多个音乐设备，请指定要控制哪一个：{'、'.join(names[:5])}。",
             }
         return eligible[0][0], None
+
+    def _speaker_default(self, *, area_id: str) -> dict[str, Any] | None:
+        """读取房间默认音箱配置；画像服务不可用或读取失败时返回 ``None``。"""
+        if not area_id:
+            return None
+        profiles = self._device_profiles
+        lister = getattr(profiles, "defaults", None)
+        if not callable(lister):
+            return None
+        try:
+            rows = lister(area_id)
+        except Exception as exc:
+            logger.debug("读取房间默认设备失败: %s", exc)
+            return None
+        if not isinstance(rows, list):
+            return None
+        return next(
+            (
+                row
+                for row in rows
+                if isinstance(row, dict)
+                and _s(row.get("areaId")) == area_id
+                and _s(row.get("kind")) == "speaker"
+            ),
+            None,
+        )
+
+    @staticmethod
+    def _is_music_assistant_entity(entity: dict[str, Any] | None) -> bool:
+        if not isinstance(entity, dict):
+            return False
+        attributes = object_field(entity, "attributes") or {}
+        return attributes.get("app_id") == "music_assistant" or bool(attributes.get("mass_player_type"))
+
+    @classmethod
+    def _deduplicate_ma_speaker_pairs(
+        cls,
+        entities: list[tuple[str, dict[str, Any]]],
+    ) -> list[tuple[str, dict[str, Any]]]:
+        """同名 MA / 原生双实体折叠：恰好两台且一台是 MA 时保留 MA 实体。"""
+        import re
+
+        def normalize_name(entity: dict[str, Any]) -> str:
+            attrs = object_field(entity, "attributes") or {}
+            raw = _s(attrs.get("friendly_name")).strip().lower()
+            return re.sub(r"[\s_-]+", "", raw)
+
+        groups: dict[str, list[tuple[str, dict[str, Any]]]] = {}
+        for item in entities:
+            key = normalize_name(item[1])
+            if key:
+                groups.setdefault(key, []).append(item)
+        collapsed: dict[str, tuple[str, dict[str, Any]]] = {}
+        for key, group in groups.items():
+            if len(group) != 2:
+                continue
+            ma_entities = [item for item in group if cls._is_music_assistant_entity(item[1])]
+            if len(ma_entities) == 1:
+                collapsed[key] = ma_entities[0]
+        if not collapsed:
+            return entities
+        emitted: set[str] = set()
+        result: list[tuple[str, dict[str, Any]]] = []
+        for item in entities:
+            key = normalize_name(item[1])
+            preferred = collapsed.get(key) if key else None
+            if preferred is not None:
+                if key not in emitted:
+                    result.append(preferred)
+                    emitted.add(key)
+            else:
+                result.append(item)
+        return result
+
+    @classmethod
+    def _format_media_clarification_names(
+        cls,
+        entities: list[tuple[str, dict[str, Any]]],
+    ) -> list[str]:
+        """澄清文案：``friendly_name`` 重复时追加 ``(entity_id)``。"""
+        base_names: list[str] = []
+        for entity_id, entity in entities:
+            attrs = object_field(entity, "attributes") or {}
+            base_names.append(_s(attrs.get("friendly_name")).strip() or entity_id)
+        counts: dict[str, int] = {}
+        for name in base_names:
+            counts[name] = counts.get(name, 0) + 1
+        labels: list[str] = []
+        for (entity_id, _entity), base_name in zip(entities, base_names, strict=True):
+            if counts.get(base_name, 0) > 1 and base_name != entity_id:
+                labels.append(f"{base_name} ({entity_id})")
+            else:
+                labels.append(base_name)
+        return labels
 
     def _tv_app_entity(self, app: str, area_id: str) -> str:
         """按房间 + 应用选电视实体；只有唯一候选时返回，其余交给用户指定。"""

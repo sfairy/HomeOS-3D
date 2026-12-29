@@ -71,6 +71,7 @@ from .models_license import LicenseState  # noqa: F401  # pyright: ignore[report
 from .models_notifications import (  # noqa: F401  # pyright: ignore[reportUnusedImport]
     AlertRule,
     Notification,
+    SpeakerIntercomAudit,
     VoiceDeviceGrant,
     WebPushSubscription,
 )
@@ -111,10 +112,16 @@ class User(Base):
         "emailVerifiedAt", DateTime(timezone=True), nullable=True
     )
     password: Mapped[str] = mapped_column(String(512), nullable=False)
-    #: 账号角色：``ADMIN``（唯一管理员，可改系统级配置）/ ``MEMBER``（普通成员）。当前仍是单账号部署（注册即管理员，没有建号入口），这一列只为把「谁能改系统级配置」这条边界先立起来：``dependencies.OwnerOnlyUser`` 按它判定，后续加成员时鉴权层零改动。
+    #: 账号角色：``ADMIN``（唯一可登录账号，可改系统级配置）/ ``MEMBER``（家庭成员档案，仅作语音终端归属、传话点名与推送收件人，不可登录）。本项目是单用户登录授权：注册即创建唯一 ADMIN；成员管理只创建 MEMBER 档案，登录与会话解析都只放行 ADMIN。
     role: Mapped[str] = mapped_column(String(16), nullable=False, default="ADMIN", server_default="ADMIN")
     #: 显示名（成员列表 / 推送收件人展示用）；空时回退 ``username``。
     display_name: Mapped[str | None] = mapped_column("displayName", String(64), nullable=True)
+    #: 成员称呼别名（JSON 字符串数组，最多 10 个、每个 1–20 字）；仅用于传话成员点名与成员展示。
+    aliases: Mapped[str | None] = mapped_column(Text, nullable=True)
+    #: 是否允许通过 App/网页发起音箱广播（管理员恒为 1，不可关闭）。
+    allow_app_intercom: Mapped[bool] = mapped_column(
+        "allowAppIntercom", Boolean, nullable=False, default=True, server_default=text("1")
+    )
     #: 头像预设（无头像 UI 时恒为空；保留列以对齐参考实现的契约）。
     avatar_preset: Mapped[str | None] = mapped_column("avatarPreset", String(32), nullable=True)
     #: 自定义头像（JPEG data URI，256×256，≤128KB）。``avatarPreset == 'custom'`` 时有值。

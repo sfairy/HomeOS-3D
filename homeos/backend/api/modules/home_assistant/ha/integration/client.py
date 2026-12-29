@@ -732,6 +732,7 @@ class HAClient:
         entity_id: str,
         data: dict[str, Any],
         return_response: bool = False,
+        timeout_ms: int | None = None,
     ) -> Any:
         """调用 HA 服务（开灯、设温度、执行脚本等）。
 
@@ -769,7 +770,10 @@ class HAClient:
         suffix = "?return_response" if return_response or (domain, service) in RESPONSE_SERVICES else ""
         url = f"{self.base_url}/api/services/{domain}/{service}{suffix}"
         extended = extended_service_timeout(domain, service, data)
-        timeout: float = extended if extended is not None else self.timeout
+        if timeout_ms is not None and timeout_ms > 0:
+            timeout: float = max(timeout_ms / 1000.0, 1.0)
+        else:
+            timeout = extended if extended is not None else self.timeout
         # 重试循环里 ``result`` 只在成功分支赋值；用显式标记让「循环结束但没赋值」成为可判定的失败路径（静态检查也能看到），而不是疑似未绑定变量。
         result: Any = None
         assigned = False

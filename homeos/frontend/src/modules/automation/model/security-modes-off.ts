@@ -45,7 +45,10 @@ export function useWholeHomeOffSection() {
     (v) => {
       if (!v || typeof v !== 'object') {
         pauseGlobalPendingChanges()
-        layoutStore.layoutConfig.wholeHomeOff = createDefaultWholeHomeOff()
+        // 缺省字段补默认值属于结构修复，不能算用户改了布局
+        layoutStore.runWithoutDirtyTracking(() => {
+          layoutStore.layoutConfig.wholeHomeOff = createDefaultWholeHomeOff()
+        })
         syncGlobalLayoutPendingSnapshot(layoutStore.layoutConfig)
         resumeGlobalPendingChanges()
       }

@@ -31,6 +31,7 @@ export const useLayoutStore = defineStore('layout', () => {
     isConfigLoaded,
     isConfigLoading,
     setSuppressDirtyTracking,
+    runWithoutDirtyTracking,
     resetCoreState,
   } = core
 
@@ -117,7 +118,11 @@ export const useLayoutStore = defineStore('layout', () => {
   })
 
   // 布局加载/保存切片：loadConfig（防抖 + 竞态保护 + 默认值合并）、saveConfig（HA URL 校验 + 并发 coalesce）
-  const { loadConfig, saveConfig, saveLayoutSlice } = createLayoutPersistence({
+  const {
+    loadConfig,
+    saveConfig,
+    saveLayoutSlice: saveLayoutSliceRaw,
+  } = createLayoutPersistence({
     layoutConfig,
     layoutDirty,
     activeProfileId,
@@ -125,6 +130,7 @@ export const useLayoutStore = defineStore('layout', () => {
     isConfigLoading,
     notify,
     setSuppressDirtyTracking,
+    runWithoutDirtyTracking,
     preserveUnsavedDraft: saveDraft,
     resolveFallbackProfile: async (failedProfile: string) => {
       const { profileId } = await resolveActiveProfileId(undefined)
@@ -222,8 +228,11 @@ export const useLayoutStore = defineStore('layout', () => {
     try {
       const { data } = await verifySettingsPin(pin)
       const enabled = Boolean((data as { enabled?: unknown } | null)?.enabled)
-      if (layoutConfig.settingsLock) layoutConfig.settingsLock.enabled = enabled
-      else layoutConfig.settingsLock = { enabled }
+      // settingsLock.enabled 是服务端状态的本地镜像（供路由守卫读取），不是用户改过的布局字段
+      runWithoutDirtyTracking(() => {
+        if (layoutConfig.settingsLock) layoutConfig.settingsLock.enabled = enabled
+        else layoutConfig.settingsLock = { enabled }
+      })
       isSettingsUnlocked.value = true
       // 服务端刚签发了凭证：把这个事实写进缓存，后续导航不必再问一遍。
       rememberSettingsLockStatus({ enabled, unlocked: true })
@@ -253,6 +262,13 @@ export const useLayoutStore = defineStore('layout', () => {
    */
   async function saveConfigAndClearDraft(silent = false): Promise<boolean> {
     const ok = await saveConfig(silent)
+    if (ok && !layoutDirty.value) clearDraft()
+    return ok
+  }
+
+  /** 只保存指定切片，成功后按「是否还有整份未保存改动」决定是否清掉本地草稿。 */
+  async function saveLayoutSlice(keys: string[], silent = true): Promise<boolean> {
+    const ok = await saveLayoutSliceRaw(keys, silent)
     if (ok && !layoutDirty.value) clearDraft()
     return ok
   }
@@ -336,6 +352,7 @@ export const useLayoutStore = defineStore('layout', () => {
     togglePlacementEntity,
     cancelExitEditMode,
     setSuppressDirtyTracking,
+    runWithoutDirtyTracking,
     resetForAuthChange,
   }
 })

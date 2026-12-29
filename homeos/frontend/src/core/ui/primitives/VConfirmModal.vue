@@ -181,7 +181,8 @@ onUnmounted(() => {
   window.removeEventListener('keydown', onKeyDown)
 })
 
-// Esc 视为关闭而非点取消：布局草稿这类「取消=丢弃」的确认框，关闭时应保留草稿。
+// Esc 视为关闭（dismiss）；布局草稿恢复确认框会把用户主动关闭同样当作「不恢复」清掉草稿，
+// 仅被其它确认框顶掉（replaced）时保留。
 useEscLayer(trapActive, () => chrome.resolveConfirm(false, 'dismiss'))
 
 // 弹窗打开时锁定 body 滚动（引用计数，与同一时刻的其它浮层共享锁）

@@ -534,11 +534,14 @@ async def _build_ui_and_system_services(app: FastAPI, startup: _StartupContext) 
     # 智能音箱域：配对授权 + 唤醒词网关 + 语音端「添加唤醒词」确认流。
     from ..modules.voice.voice_device import VoiceDeviceService, WakeWordGateway
     from ..modules.voice.voice_device.wake_word_flow import VoiceWakeWordFlow
+    from ..modules.voice.voice_gateway import VoiceGatewayService
 
     voice_devices = VoiceDeviceService(app.state.database.session_factory)
     wake_word_gateway = WakeWordGateway(app_config)
+    voice_gateway = VoiceGatewayService(app_settings.data_dir, app_config)
     app.state.voice_devices = voice_devices
     app.state.wake_word_gateway = wake_word_gateway
+    app.state.voice_gateway = voice_gateway
     app.state.voice_wake_word_flow = VoiceWakeWordFlow(voice_devices, wake_word_gateway)
     app.state.voice_current_turns = {}
 

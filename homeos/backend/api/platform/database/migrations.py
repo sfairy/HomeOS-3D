@@ -569,6 +569,68 @@ def _project_draft_reference_indexes(connection: sqlite3.Connection, _context: M
     connection.execute("INSERT OR IGNORE INTO project_draft_ref_index_state (id) VALUES (1)")
 
 
+#: 21 号：成员别名/App 广播权限、语音终端位置与跨房传话权限、传话审计表、任务服务端 meta 与运行租约。
+_USER_INTERCOM_COLUMNS: tuple[tuple[str, str], ...] = (
+    ("aliases", "TEXT"),
+    ("allowAppIntercom", "BOOLEAN NOT NULL DEFAULT 1"),
+)
+
+_VOICE_INTERCOM_COLUMNS: tuple[tuple[str, str], ...] = (
+    ("areaId", "VARCHAR(96)"),
+    ("roomLabel", "VARCHAR(32)"),
+    ("isSharedDevice", "BOOLEAN NOT NULL DEFAULT 0"),
+    ("allowSpeakerIntercom", "BOOLEAN NOT NULL DEFAULT 0"),
+    ("allowReceiveIntercom", "BOOLEAN NOT NULL DEFAULT 1"),
+    ("quietHoursMuted", "BOOLEAN NOT NULL DEFAULT 0"),
+)
+
+_SPEAKER_INTERCOM_AUDIT_SQL = (
+    """
+    CREATE TABLE IF NOT EXISTS speaker_intercom_audits (
+        id VARCHAR(36) NOT NULL PRIMARY KEY,
+        originVoiceDeviceId VARCHAR(96),
+        originMemberId VARCHAR(36),
+        originChannel VARCHAR(32) NOT NULL DEFAULT 'web',
+        targetScope VARCHAR(16) NOT NULL DEFAULT 'others',
+        targetSummary VARCHAR(128),
+        resolvedDeviceIds TEXT,
+        outcome VARCHAR(32) NOT NULL DEFAULT 'failed',
+        textDigest VARCHAR(96) NOT NULL DEFAULT '',
+        createdAt DATETIME NOT NULL
+    )
+    """,
+    (
+        "CREATE INDEX IF NOT EXISTS speaker_intercom_audits_createdAt_idx "
+        "ON speaker_intercom_audits (createdAt)"
+    ),
+)
+
+_SCHEDULED_TASK_INTERCOM_COLUMNS: tuple[tuple[str, str], ...] = (
+    ("meta", "TEXT NOT NULL DEFAULT '{}'"),
+    ("runningSince", "DATETIME"),
+)
+
+
+def _add_missing_columns(
+    connection: sqlite3.Connection, table: str, columns: tuple[tuple[str, str], ...]
+) -> None:
+    if not _table_exists(connection, table):
+        return
+    existing = {row[1] for row in connection.execute(f"PRAGMA table_info({table})")}
+    for column, definition in columns:
+        if column not in existing:
+            connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+
+
+def _speaker_intercom_alignment(connection: sqlite3.Connection, _context: MigrationContext) -> None:
+    """21 号：音箱广播与传话对齐所需列与审计表（幂等）。"""
+    _add_missing_columns(connection, "users", _USER_INTERCOM_COLUMNS)
+    _add_missing_columns(connection, "voice_device_grants", _VOICE_INTERCOM_COLUMNS)
+    for statement in _SPEAKER_INTERCOM_AUDIT_SQL:
+        connection.execute(statement)
+    _add_missing_columns(connection, "agent_scheduled_tasks", _SCHEDULED_TASK_INTERCOM_COLUMNS)
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     Migration(BASELINE_VERSION, BASELINE_NAME, BASELINE_CHECKSUM, noop_migration),
     Migration(2, "agent-timeline-open-index", "h0002-timeline-open-index", _timeline_open_index),
@@ -599,6 +661,12 @@ MIGRATIONS: tuple[Migration, ...] = (
         "draft-binding-ref-identity-index",
         "h0020-draft-binding-ref-identity-index",
         _project_draft_reference_indexes,
+    ),
+    Migration(
+        21,
+        "speaker-intercom-alignment",
+        "h0021-speaker-intercom-alignment",
+        _speaker_intercom_alignment,
     ),
 )
 

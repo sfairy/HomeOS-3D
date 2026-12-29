@@ -139,6 +139,43 @@ class VoiceDeviceGrant(Base):
     )
     #: 「发到手机」未点名时的默认接收人（JSON 字符串数组；空 = 发言人本人）。
     notify_member_ids: Mapped[str | None] = mapped_column("notifyMemberIds", Text, nullable=True)
+    #: 房间位置（所属区域 ID / 自定义房间名，≤96 / ≤32 字符）。
+    area_id: Mapped[str | None] = mapped_column("areaId", String(96), nullable=True)
+    room_label: Mapped[str | None] = mapped_column("roomLabel", String(32), nullable=True)
+    #: 是否为公共/共享音箱（不归属具体成员，不参与成员点名）。
+    is_shared_device: Mapped[bool] = mapped_column(
+        "isSharedDevice", Boolean, nullable=False, default=False, server_default=text("0")
+    )
+    #: 跨房传话权限：允许发起（默认关闭）、允许接收（默认开启）、夜间免打扰静音（默认关闭）。
+    allow_speaker_intercom: Mapped[bool] = mapped_column(
+        "allowSpeakerIntercom", Boolean, nullable=False, default=False, server_default=text("0")
+    )
+    allow_receive_intercom: Mapped[bool] = mapped_column(
+        "allowReceiveIntercom", Boolean, nullable=False, default=True, server_default=text("1")
+    )
+    quiet_hours_muted: Mapped[bool] = mapped_column(
+        "quietHoursMuted", Boolean, nullable=False, default=False, server_default=text("0")
+    )
     last_used_at: Mapped[datetime | None] = mapped_column("lastUsedAt", DateTime, nullable=True)
     revoked_at: Mapped[datetime | None] = mapped_column("revokedAt", DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column("createdAt", DateTime, nullable=False, default=utc_now)
+
+
+class SpeakerIntercomAudit(Base):
+    """音箱跨房传话审计：每次传话尝试的来源、目标摘要与结果。"""
+
+    __tablename__ = "speaker_intercom_audits"
+    __table_args__ = (Index("speaker_intercom_audits_createdAt_idx", "createdAt"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    origin_voice_device_id: Mapped[str | None] = mapped_column("originVoiceDeviceId", String(96), nullable=True)
+    origin_member_id: Mapped[str | None] = mapped_column("originMemberId", String(36), nullable=True)
+    origin_channel: Mapped[str] = mapped_column("originChannel", String(32), nullable=False, default="web")
+    target_scope: Mapped[str] = mapped_column("targetScope", String(16), nullable=False, default="others")
+    target_summary: Mapped[str | None] = mapped_column("targetSummary", String(128), nullable=True)
+    #: 解析到的目标设备 ID 列表（JSON 字符串数组）。
+    resolved_device_ids: Mapped[str | None] = mapped_column("resolvedDeviceIds", Text, nullable=True)
+    outcome: Mapped[str] = mapped_column(String(32), nullable=False, default="failed")
+    #: ``正文前16字#sha256(正文)前12位``，不落明文正文。
+    text_digest: Mapped[str] = mapped_column("textDigest", String(96), nullable=False, default="")
     created_at: Mapped[datetime] = mapped_column("createdAt", DateTime, nullable=False, default=utc_now)

@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from datetime import date, datetime, timedelta
@@ -153,10 +154,12 @@ class HomeEnvironmentContextService:
         state_store: Any = None,
         app_config: Any = None,
         command_proxy: Any = None,
+        session_factory: Any = None,
     ) -> None:
         self._state_store = state_store
         self._app_config = app_config
         self._command_proxy = command_proxy
+        self._session_factory = session_factory
         # (entity_id, 取的时刻, 预报列表)；失败时列表为空并只缓存 1 分钟
         self._forecast_cache: tuple[str, float, list[dict[str, Any]]] = ("", 0.0, [])
         self._forecast_cache_ttl = 0.0
@@ -492,10 +495,61 @@ class HomeEnvironmentContextService:
             lines = self._time_lines(lang, moment, tz_label)
             lines.append("")
             lines.extend(self._weather_lines(lang, entity, forecast, moment.date()))
+            member_line = await self._member_names_line(english)
+            if member_line:
+                lines.append(member_line)
             return "\n".join(line for line in lines if line is not None)
         except Exception:
             logger.debug("生成家庭环境上下文失败", exc_info=True)
             return ""
+
+    def _member_names_sync(self) -> str:
+        from sqlalchemy import select
+
+        from ...auth.user_aliases import parse_user_aliases
+        from ....platform.database.models import User
+
+        if self._session_factory is None:
+            return ""
+        with self._session_factory() as session:
+            rows = list(
+                session.scalars(
+                    select(User).where(User.is_active.is_(True)).order_by(User.created_at.asc())
+                ).all()
+            )
+        names: list[str] = []
+        for user in rows:
+            name = str(getattr(user, "display_name", None) or getattr(user, "username", None) or "").strip()
+            if not name:
+                continue
+            aliases = [
+                alias
+                for alias in parse_user_aliases(getattr(user, "aliases", None))
+                if alias.strip() and alias.strip().lower() != name.lower()
+            ]
+            label = f"{name}（别名：{'、'.join(aliases)}）" if aliases else name
+            if label not in names:
+                names.append(label)
+        return "、".join(names)
+
+    async def _member_names_line(self, english: bool = False) -> str:
+        """启用成员的称呼列表（displayName / username，并附称呼别名）。"""
+        try:
+            names = await asyncio.to_thread(self._member_names_sync)
+        except Exception as exc:
+            logger.debug("读取家庭成员称呼失败: %s", exc)
+            return ""
+        if not names:
+            return ""
+        if english:
+            return (
+                "- Family member names (for indoor intercom/broadcast, prefer announce_to_speakers "
+                f"target_member; when explicitly sending to a phone, use send_notification target_recipient): {names}."
+            )
+        return (
+            "- 家庭成员称呼（在家中叫人/传话时优先填入 announce_to_speakers 的 target_member；"
+            f"明确要求发手机通知时填入 send_notification 的 target_recipient）：{names}。"
+        )
 
     @staticmethod
     def _timezone_label(tz_name: str, english: bool = False) -> str:

@@ -117,7 +117,10 @@ export function useAccessPanel() {
     if (!status) return
     lockEnabled.value = Boolean(status.enabled)
     hasPin.value = Boolean(status.hasPin)
-    ensureLock().enabled = Boolean(status.enabled)
+    // 设置锁由服务端独立持久化，布局里的 enabled 只是供路由守卫读取的镜像，不算布局编辑
+    layoutStore.runWithoutDirtyTracking(() => {
+      ensureLock().enabled = Boolean(status.enabled)
+    })
   }
 
   async function loadRestrictions() {
@@ -149,7 +152,6 @@ export function useAccessPanel() {
   }
 
   async function toggleSettingsLock() {
-    const lock = ensureLock()
     const next = !lockEnabled.value
     if (next && !hasPin.value && !canEnableLock.value) {
       chrome.notify('请先设置 4–6 位访问 PIN 再开启设置锁', 'warning')
@@ -166,7 +168,9 @@ export function useAccessPanel() {
         await apiPut('/settings-lock/pin', hasPin.value ? { pin, oldPin: currentPin } : { pin })
       }
       await apiPut('/settings-lock/enabled', { enabled: next })
-      lock.enabled = next
+      layoutStore.runWithoutDirtyTracking(() => {
+        ensureLock().enabled = next
+      })
       lockEnabled.value = next
       pinValue.value = ''
       oldPinValue.value = ''

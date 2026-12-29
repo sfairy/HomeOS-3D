@@ -96,6 +96,7 @@ MODULES: tuple[str, ...] = (
     "media_selftest",
     "transport_selftest",
     "maintenance_selftest",
+    "upstream_1931_selftest",
 )
 
 

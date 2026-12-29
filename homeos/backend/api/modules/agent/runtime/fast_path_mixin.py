@@ -39,6 +39,7 @@ from .service_shared import (
     now_ms,
     truncate_tool_result,
 )
+from ..audit_outcome import OUTCOME_FAILED
 
 if TYPE_CHECKING:
 
@@ -484,25 +485,32 @@ class AgentFastPathMixin(_AgentFastPathHost):
             target = audit_target(name, args)
             actor = ctx.actor
             who = str(actor.username or actor.user_id or "未绑定身份") if actor else "未绑定身份"
+            context: dict[str, Any] = {
+                "entry": entry,
+                "tool": name,
+                "target": target,
+                "user": who,
+                "ok": outcome == OUTCOME_SUCCESS,
+                "blocked": outcome == OUTCOME_BLOCKED,
+                "outcome": outcome,
+                "elapsedMs": elapsed_ms,
+                # 同一轮对话的因果链 id：与实证 / 时序表可对齐
+                "contextId": ctx.context_id,
+                # 凭证字段已打码；其余参数保留，便于复盘误控
+                "arguments": self._redact(args or {}),
+            }
+            # 仅真正失败且非「已下发未确认」时记录错误：上游 1.9.31 修复把
+            # sentWithoutConfirmation 的成功步骤误写成失败步骤的问题。
+            if outcome == OUTCOME_FAILED and isinstance(result, dict):
+                error_text = str(result.get("error") or result.get("reason") or result.get("message") or "").strip()
+                if error_text:
+                    context["error"] = error_text[:500]
             self._audit_log.append(
                 level,
                 "智能管家",
                 "设备操作",
                 f"{label} · {target or name} · {status}（{elapsed_ms}ms）",
-                context={
-                    "entry": entry,
-                    "tool": name,
-                    "target": target,
-                    "user": who,
-                    "ok": outcome == OUTCOME_SUCCESS,
-                    "blocked": outcome == OUTCOME_BLOCKED,
-                    "outcome": outcome,
-                    "elapsedMs": elapsed_ms,
-                    # 同一轮对话的因果链 id：与实证 / 时序表可对齐
-                    "contextId": ctx.context_id,
-                    # 凭证字段已打码；其余参数保留，便于复盘误控
-                    "arguments": self._redact(args or {}),
-                },
+                context=context,
             )
         except Exception:
             logger.warning("智能管家审计写入失败", exc_info=True)

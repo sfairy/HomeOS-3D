@@ -55,11 +55,16 @@ class HomeToolsHost:
     _media_service: Any = None
     _device_profiles: Any = None
     _wake_words: Any = None
+    _ha_media_announce: Any = None
+    _voice_gateway: Any = None
+    _voice_devices: Any = None
 
     _activate_home_mode: Any = None
     _activate_scene: Any = None
     _assert_actor_may_control: Any = None
     _cancel_scheduled_task: Any = None
+    _check_app_intercom_permission: Any = None
+    _load_area_list: Any = None
     _special_control: Any = None
     _climate_command_error: Any = None
     _ensure_climate_on: Any = None

@@ -54,6 +54,7 @@ from ..modules.studio.routers.materials import router as materials_router
 from ..modules.studio.routers.studio3d import router as studio3d_router
 from ..modules.system.routers.core import router as system_core_router
 from ..modules.system.routers.ops import router as system_ops_router
+from ..modules.voice.ha_broadcast.router import router as ha_broadcast_router
 from ..modules.voice.routers.voice_control import router as voice_router
 from ..modules.voice.routers.voice_device import router as voice_device_router
 from ..modules.water.routers.water_safety import router as water_router
@@ -102,6 +103,7 @@ def register_homeos_routers(app: FastAPI) -> None:
     app.include_router(ui_config_router, prefix=API_PREFIX)
     app.include_router(voice_router, prefix=API_PREFIX)
     app.include_router(voice_device_router, prefix=API_PREFIX)
+    app.include_router(ha_broadcast_router, prefix=API_PREFIX)
     app.include_router(advisor_usage_router, prefix=API_PREFIX)
     app.include_router(ws_proxy_router, prefix=API_PREFIX)
     app.include_router(go2rtc_router, prefix=API_PREFIX)

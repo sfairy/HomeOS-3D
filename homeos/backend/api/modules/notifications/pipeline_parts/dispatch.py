@@ -27,6 +27,7 @@ from .pipeline_format import (
     _truncate,
 )
 from ..config_loader import NotificationDeduplicator
+from ..recipients import normalize_household_recipients
 from ...security.alerts.channels import resolve_lan_channels
 from ...security.alerts.dnd import is_dnd_active_now
 from ...security.alerts.sources import is_life_safety_notification
@@ -103,6 +104,11 @@ class NotificationDispatchHelper:
         opts: dict[str, Any] | None = None,
     ) -> dict[str, Any] | None:
         opts = opts or {}
+        if "targetUserIds" in opts:
+            resolved_ids = await normalize_household_recipients(
+                self._session_factory, opts.get("targetUserIds")
+            )
+            opts = {**opts, "targetUserIds": resolved_ids}
         cfg = await self._cfg_snapshot()
         if cfg.get("globalNotifyEnabled") is False:
             return None

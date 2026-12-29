@@ -17,16 +17,19 @@
 from __future__ import annotations
 
 from .aliyun import AliyunTtsError, AliyunTtsProvider
-from .service import TtsService, TtsSynthesisError, TtsUrlResult
+from .service import TtsService, TtsSynthesisError, TtsSynthesizedAudio, TtsUrlResult
 from .text_normalizer import build_ssml, escape_xml, normalize_for_speech
+from .tts import estimate_mp3_duration_ms
 
 __all__ = [
     "AliyunTtsError",
     "AliyunTtsProvider",
     "TtsService",
     "TtsSynthesisError",
+    "TtsSynthesizedAudio",
     "TtsUrlResult",
     "build_ssml",
     "escape_xml",
+    "estimate_mp3_duration_ms",
     "normalize_for_speech",
 ]

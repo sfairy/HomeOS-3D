@@ -465,7 +465,10 @@ function useSetupWizard(envMap = useEnvSensorMap(), envStep = useSetupWizardEnvS
     try {
       await envMap.load()
       envMap.syncRoomEntries()
-      ensureDoorbellList(layoutStore.layoutConfig.haConfig)
+      // 初始化补齐结构不是用户编辑布局
+      layoutStore.runWithoutDirtyTracking(() => {
+        ensureDoorbellList(layoutStore.layoutConfig.haConfig)
+      })
       await refreshStatus()
       // 初始化完成后同步快照，将当前状态设为新基线
       syncGlobalLayoutPendingSnapshot(layoutStore.layoutConfig)
@@ -537,7 +540,12 @@ function useSetupWizardDoorbells() {
   const doorbellList = computed({
     get(): DoorbellConfig[] {
       const hc = layoutStore.layoutConfig.haConfig
-      if (!hc.doorbells) hc.doorbells = []
+      if (!hc.doorbells) {
+        // 读取时补空数组属于结构修复，不是用户编辑
+        layoutStore.runWithoutDirtyTracking(() => {
+          if (!hc.doorbells) hc.doorbells = []
+        })
+      }
       return hc.doorbells
     },
     set(v: DoorbellConfig[]) {

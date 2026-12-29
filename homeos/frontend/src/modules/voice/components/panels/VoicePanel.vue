@@ -90,6 +90,8 @@
         "
       />
 
+      <HaBroadcastSpeakersSection v-if="voiceSection === 'output'" />
+
       <SpeakersSection v-if="voiceSection === 'speakers'" />
 
       <SttSection
@@ -137,6 +139,7 @@ import TtsSection from '@/modules/voice/components/panels/TtsSection.vue'
 import SttSection from '@/modules/voice/components/panels/SttSection.vue'
 import CommandsSection from '@/modules/voice/components/panels/CommandsSection.vue'
 import SpeakersSection from '@/modules/voice/components/panels/SpeakersSection.vue'
+import HaBroadcastSpeakersSection from '@/modules/voice/components/panels/HaBroadcastSpeakersSection.vue'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
 import { getEntityDisplayName, domainIndexToArray } from '@/modules/entities/model/derived'
 import { useChromeStore } from '../../../../core/state/chrome-store'

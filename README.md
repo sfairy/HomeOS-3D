@@ -270,6 +270,29 @@ bfcache 交接在 `core/page-cache-lifecycle.ts`：`pagehide(persisted)` / `free
 
 `/api/v1/agent/voice-devices/pair|renew|unlink` 与 `/agent/voice-chat` 在 CSRF 豁免表里（`platform/security/csrf.py`），它们用 Bearer 凭证鉴权。
 
+### 4.2 HA 音箱广播
+
+「设置 → 语音 → 播报输出 → HA 媒体音箱广播」把 Home Assistant 的 `media_player`（含 Music Assistant）当作广播喇叭：
+
+- 面板可配置局域网音频直链（`AURA_LAN_URL` / `LAN_BASE_URL`，或自动探测本机地址与 `PORT`，默认 8125），并显示实际生效地址与局域网可达性告警；
+- 每台音箱可配置区域、白天/夜间音量（0.1–1.0，步长 0.05）、夜间勿扰静音与播报后恢复原音量/原播放状态；
+- 支持试听接口（`/agent/ha-broadcast-speakers/{entity_id}/test`）；TTS 音频缓存落盘，MP3 时长用于估算播报耗时。
+
+### 4.3 跨房传话与定时传话
+
+- Agent 工具 `announce_to_speakers` 支持 `others` / `all` / `room` / `member` 目标，限制 80 字，频控 6 次/分钟；23:30–07:00 夜间免打扰需二次确认，部分过滤或全部拦截都会写入 `speaker_intercom_audits` 审计；
+- 推送到语音网关的 announce 队列（单网关 32 条、单次 poll 下发 5 条、TTL 30s、`critical` 可抢占最旧 `normal`）与长轮询（最长 25s）协议见 `modules/voice/voice_gateway/`；
+- 未送达时仅对非共享音箱降级推送到成员手机；`schedule_task` 可创建定时传话，到点重新解析目标并执行，提醒任务在音箱入队失败/超时会自动降级手机推送；
+- 语音终端可配置房间位置、共享归属与传话权限（允许发起/接收、夜间静音）。
+
+### 4.4 成员别名与 App 广播权限
+
+「设置 → 系统 → 访问控制 → 家庭成员管理」可创建/改名/启停/删除家庭成员档案（本项目为单用户登录授权，成员仅用于音箱归属、传话点名与推送收件人，**不能登录**），并为每位成员配置最多 10 个称呼别名（每个 1–20 字）与「允许 App 广播」开关（管理员不可关闭）。别名仅用于传话点名，通知点名仍按显示名/用户名匹配。停用或删除成员会撤销其音箱授权。
+
+### 4.5 AIGC 地区限制头
+
+请求携带 `x-aura-aigc-restricted: 1` 时，`GET /agent/ping`、`POST /agent/chat`、`POST /agent/chat/stream`、`POST /agent/model/test`、`POST /agent/tts/preview`、`GET /agent/tts/audio/{filename}` 一律返回 403 `当前地区版本暂不支持此功能`，且不触发任何 LLM/TTS 上游请求。
+
 ## 5. 3D Studio 与模型库
 
 创作页与展示页共用 `buildStudioScene`。根应用只 `import '@/studio'`，不直达 `@/studio/**` 内部实现。

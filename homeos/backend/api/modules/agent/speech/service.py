@@ -39,6 +39,7 @@ from .tts import (
     TtsOptions,
     build_tts_options,
     compute_cache_key,
+    estimate_mp3_duration_ms,
     load_signing_secret,
 )
 from ....platform.runtime.background import spawn_background
@@ -77,6 +78,26 @@ class TtsUrlResult:
 
     def to_dict(self) -> dict[str, Any]:
         return {"ok": True, "ttsUrl": self.tts_url, "cacheKey": self.cache_key, "exp": self.exp}
+
+
+@dataclass(frozen=True)
+class TtsSynthesizedAudio:
+    """服务端直接合成并落缓存后的结果（供 HA 音箱广播等非浏览器链路使用）。"""
+
+    tts_url: str
+    cache_key: str
+    exp: int
+    byte_length: int
+    estimated_duration_ms: int
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "ttsUrl": self.tts_url,
+            "cacheKey": self.cache_key,
+            "exp": self.exp,
+            "byteLength": self.byte_length,
+            "estimatedDurationMs": self.estimated_duration_ms,
+        }
 
 
 def _sign(secret: str, cache_key: str, exp: int) -> str:
@@ -239,6 +260,63 @@ class TtsService:
             exp=exp,
         )
 
+    async def synthesize_to_cache(
+        self, raw_text: Any, override: TtsOptions | None = None
+    ) -> TtsSynthesizedAudio | None:
+        """服务端合成并落缓存，不依赖浏览器稍后 GET 音频。
+
+        返回 ``None`` 表示当前 TTS 未启用、熔断中或文本为空；合成失败/空音频抛
+        :class:`TtsSynthesisError`。缓存命中时直接续命读取，不重复请求上游。
+        """
+        options = override or self.options()
+        if not options.enabled or self.circuit_open():
+            return None
+        text = normalize_for_speech(raw_text)
+        if not text:
+            return None
+        text = text[:MAX_INPUT_CHARS]
+        voice = _resolve_voice(options)
+        cache_key = compute_cache_key(options.cache_engine(), voice, options.rate, options.pitch, text, "mp3")
+        exp = int(time.time() * 1000) + URL_TTL_MS
+        sign = _sign(self._secret, cache_key, exp)
+        await asyncio.to_thread(
+            self._cache.write_pending,
+            cache_key,
+            {
+                "engine": options.engine,
+                "voice": voice,
+                "rate": options.rate,
+                "pitch": options.pitch,
+                "model": options.model,
+                "apiBase": options.api_base,
+                "lang": options.lang,
+                "workspaceId": options.workspace_id,
+                "text": text,
+            },
+        )
+        audio = await asyncio.to_thread(self.cached_audio, cache_key)
+        if not audio:
+            if self.circuit_open():
+                return None
+            try:
+                audio = await self._synthesize(options, text)
+            except Exception as exc:
+                self.record_failure(str(exc))
+                raise TtsSynthesisError(str(exc)) from exc
+            if not audio:
+                self.record_failure("空音频")
+                raise TtsSynthesisError("空音频")
+            self.record_success()
+            await asyncio.to_thread(self._cache.save, cache_key, audio)
+        await asyncio.to_thread(self._cache.discard_pending, cache_key)
+        return TtsSynthesizedAudio(
+            tts_url=f"{self._url_prefix}/tts/audio/{cache_key}{AUDIO_SUFFIX}?exp={exp}&sign={sign}",
+            cache_key=cache_key,
+            exp=exp,
+            byte_length=len(audio),
+            estimated_duration_ms=estimate_mp3_duration_ms(audio, len(text)),
+        )
+
     def verify(self, cache_key: str, exp_raw: Any, sign: str) -> bool:
         """校验签名与有效期（``hmac.compare_digest`` 防时序侧信道）。"""
         if not cache_key or not sign:
@@ -346,5 +424,6 @@ __all__ = [
     "URL_TTL_MS",
     "TtsService",
     "TtsSynthesisError",
+    "TtsSynthesizedAudio",
     "TtsUrlResult",
 ]

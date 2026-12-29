@@ -227,6 +227,19 @@ async def _build_agent_domain(app: FastAPI, startup: _StartupContext) -> None:
     # TTS 缓存清理是常驻后台任务：启动即扫一遍过期音频，之后定期执行（停机由 TtsService.stop 收）
     await _start_services(agent_tts.start())
 
+    # HA 媒体音箱广播：配置文件与数据库同 data_dir，播报复用当前 TTS 选项与命令代理。
+    from ..modules.voice.ha_broadcast import HaMediaAnnounceService
+
+    ha_media_announce = HaMediaAnnounceService(
+        state_store=getattr(app.state, "state_store", None),
+        command_proxy=getattr(app.state, "command_proxy", None),
+        tts_service=agent_tts,
+        data_dir=getattr(startup.app_settings, "data_dir", None),
+        device_profiles=getattr(app.state, "device_profiles", None),
+        entity_area=getattr(app.state, "entity_area", None),
+    )
+    app.state.ha_media_announce = ha_media_announce
+
     agent_service = AgentService(
         llm_provider,
         home_tools,
@@ -326,6 +339,7 @@ def _build_agent_automation(
         startup.state_store,
         app_config,
         command_proxy=app.state.command_proxy,
+        session_factory=app.state.database.session_factory,
     )
     app.state.agent_env_context = env_context
 
@@ -478,6 +492,12 @@ async def _build_channels_and_notification(app: FastAPI, startup: _StartupContex
         voice_devices = getattr(app.state, "voice_devices", None)
         if voice_devices is not None:
             home_tools.bind_voice_devices(voice_devices)
+        ha_media_announce = getattr(app.state, "ha_media_announce", None)
+        if ha_media_announce is not None:
+            home_tools.bind_ha_media_announce(ha_media_announce)
+        voice_gateway = getattr(app.state, "voice_gateway", None)
+        if voice_gateway is not None:
+            home_tools.bind_voice_gateway(voice_gateway)
         # 唤醒词网关：`manage_wake_words` 读写共享词表；未配置时工具回退本机镜像。
         wake_word_gateway = getattr(app.state, "wake_word_gateway", None)
         if wake_word_gateway is not None:
@@ -504,6 +524,18 @@ async def _build_channels_and_notification(app: FastAPI, startup: _StartupContex
     agent_scheduler = getattr(app.state, "agent_scheduler", None)
     if agent_scheduler is not None:
         agent_scheduler.bind_notification(notification)
+        voice_devices_state = getattr(app.state, "voice_devices", None)
+        if voice_devices_state is not None:
+            agent_scheduler.bind_voice_devices(voice_devices_state)
+        voice_gateway_state = getattr(app.state, "voice_gateway", None)
+        if voice_gateway_state is not None:
+            agent_scheduler.bind_voice_gateway(voice_gateway_state)
+        ha_announce_state = getattr(app.state, "ha_media_announce", None)
+        if ha_announce_state is not None:
+            agent_scheduler.bind_ha_media_announce(ha_announce_state)
+        area_service_state = getattr(app.state, "entity_area", None)
+        if area_service_state is not None:
+            agent_scheduler.bind_area_service(area_service_state)
         await _start_services(agent_scheduler.start())
     agent_watchdog = getattr(app.state, "agent_watchdog", None)
     if agent_watchdog is not None:

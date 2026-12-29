@@ -145,6 +145,7 @@ class ChannelsService:
             username=user.username,
             restrictions=resolve_restrictions(prefs),
             role=str(getattr(user, "role", "") or "") or None,
+            channel=channel,
         )
 
     async def _find_user(self, user_id: str) -> Any:

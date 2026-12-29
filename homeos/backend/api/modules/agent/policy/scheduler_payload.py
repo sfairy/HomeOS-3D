@@ -82,6 +82,8 @@ def apply_task_fields(row: AgentScheduledTask, payload: dict[str, Any]) -> dict[
         row.action_args = json_dump(payload.get("actionArgs"))
     if "precondition" in payload:
         row.precondition = json_dump(payload.get("precondition"))
+    if "meta" in payload:
+        row.meta = json_dump(payload.get("meta") or {})
     if "scheduleType" in payload:
         row.schedule_type = "RECURRING" if str(payload.get("scheduleType") or "").upper() == "RECURRING" else "ONCE"
     return None

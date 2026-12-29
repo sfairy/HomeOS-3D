@@ -103,6 +103,8 @@ interface LayoutPersistenceDeps {
   notify: (message: string, type?: NotifyType, duration?: number) => void
   /** 临时抑制 dirty 跟踪的回调 */
   setSuppressDirtyTracking: (v: boolean) => void
+  /** 在回调内抑制 dirty 跟踪，并保持到下一个 tick 的深 watch 冲刷结束 */
+  runWithoutDirtyTracking?: (fn: () => void) => void
   /** 加载完成后的可选回调 */
   onAfterLoad?: () => void | Promise<void>
   /**
@@ -233,12 +235,26 @@ export function createLayoutPersistence({
   isConfigLoading,
   notify,
   setSuppressDirtyTracking,
+  runWithoutDirtyTracking,
   onAfterLoad,
   preserveUnsavedDraft,
   resolveFallbackProfile,
   onProfileFallback,
   api = { fetchProject, saveProject, setActiveProject },
 }: LayoutPersistenceDeps) {
+  /** 抑制程序化写入被深 watch 记成脏改动；回调同步执行，抑制保留到下一个 tick。 */
+  const suppressDirtyDuring = (fn: () => void) => {
+    if (runWithoutDirtyTracking) {
+      runWithoutDirtyTracking(fn)
+      return
+    }
+    setSuppressDirtyTracking(true)
+    try {
+      fn()
+    } finally {
+      void nextTick(() => setSuppressDirtyTracking(false))
+    }
+  }
   // loadConfig 的防抖定时器（200ms）
   let loadConfigDebounceTimer: ReturnType<typeof setTimeout> | null = null
   // 防抖窗口内的等待者：定时器重排时要一起带走，否则前一个调用者的 Promise 永远不 settle
@@ -720,15 +736,15 @@ export function createLayoutPersistence({
     for (const key of keys) {
       if (key in live) base[key] = live[key]
     }
-    setSuppressDirtyTracking(true)
-    Object.assign(layoutConfig, base)
-    setSuppressDirtyTracking(false)
+    suppressDirtyDuring(() => {
+      Object.assign(layoutConfig, base)
+    })
     const ok = await saveConfig(silent)
-    setSuppressDirtyTracking(true)
-    for (const key of Object.keys(live)) {
-      if (!keys.includes(key)) layoutConfig[key] = live[key]
-    }
-    setSuppressDirtyTracking(false)
+    suppressDirtyDuring(() => {
+      for (const key of Object.keys(live)) {
+        if (!keys.includes(key)) layoutConfig[key] = live[key]
+      }
+    })
     if (ok) {
       committedLayout = clonePlain({
         ...(committedLayout || {}),

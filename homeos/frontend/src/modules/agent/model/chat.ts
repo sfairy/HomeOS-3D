@@ -389,6 +389,7 @@ const TOOL_LABELS: Record<string, string> = {
   cancel_scheduled_task: '取消计划',
   manage_user_policy: '用户规则',
   send_notification: '发送通知',
+  announce_to_speakers: '音箱传话',
   manage_todo: '待办清单',
   manage_calendar: '日历事件',
   manage_memory: '长期记忆',

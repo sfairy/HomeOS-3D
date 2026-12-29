@@ -196,6 +196,7 @@ class HomeOSFacadeMixin:
         service_data: dict[str, Any] | None = None,
         return_response: bool | None = None,
         request_id: str | None = None,
+        timeout_ms: int | None = None,
     ) -> Any:
         del request_id  # 请求 id 由连接器内部管理（REST 语义无对应概念）
         connection = await asyncio.to_thread(self._active_connection)
@@ -219,8 +220,12 @@ class HomeOSFacadeMixin:
                     raise BusinessException(ErrorCode.CONFLICT, "实体目录已变化，请重新操作。")
             client.after_control_wait = lambda: self._assert_control_catalog(catalog, entity)
         timeout_seconds = float(
-            extended_service_timeout(domain, service, data)
-            or max(float(getattr(self._host.settings, "ha_request_timeout_seconds", 10) or 10), 1.0)
+            timeout_ms / 1000.0
+            if timeout_ms is not None and timeout_ms > 0
+            else (
+                extended_service_timeout(domain, service, data)
+                or max(float(getattr(self._host.settings, "ha_request_timeout_seconds", 10) or 10), 1.0)
+            )
         )
         deadline = ControlDeadline(time.monotonic() + timeout_seconds)
         client.control_deadline = deadline
@@ -232,6 +237,7 @@ class HomeOSFacadeMixin:
                     entity_id,
                     data,
                     return_response=bool(return_response),
+                    timeout_ms=timeout_ms,
                 )
         except ControlCatalogChanged as exc:
             raise BusinessException(ErrorCode.CONFLICT, "实体目录已变化，请重新操作。") from exc

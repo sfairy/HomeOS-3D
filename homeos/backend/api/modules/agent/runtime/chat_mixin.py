@@ -286,14 +286,20 @@ class AgentChatMixin(_AgentChatHost):
             else None
         )
         # 语音「自然结束」先于一切处理：它既不该进 LLM，也不该消耗一次工具调用。语音授权 id 挂在执行身份上：工具层（`send_notification`）据此取音箱的默认接收人。
-        if scoped_options is not None and scoped_options.voice_grant_id and actor is not None:
-            actor = AgentActor(
-                restrictions=actor.restrictions,
-                user_id=actor.user_id,
-                username=actor.username,
-                voice_grant_id=scoped_options.voice_grant_id,
-                role=actor.role,
-            )
+        if scoped_options is not None and actor is not None:
+            voice = scoped_options.voice_context if isinstance(scoped_options.voice_context, dict) else {}
+            speaker_id = str(voice.get("speakerId") or "").strip() or None
+            entry_channel = str(scoped_options.entry or "").strip() or None
+            if scoped_options.voice_grant_id or actor.voice_grant_id or speaker_id or entry_channel:
+                actor = AgentActor(
+                    restrictions=actor.restrictions,
+                    user_id=actor.user_id,
+                    username=actor.username,
+                    voice_grant_id=scoped_options.voice_grant_id or actor.voice_grant_id,
+                    role=actor.role,
+                    voice_device_id=speaker_id or actor.voice_device_id,
+                    channel=entry_channel or actor.channel,
+                )
             scoped_options = AgentChatOptions(
                 actor=actor,
                 session_id=scoped_options.session_id,

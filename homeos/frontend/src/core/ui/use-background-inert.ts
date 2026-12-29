@@ -93,6 +93,8 @@ function markBackgroundInert(targets: HTMLElement[]): void {
     const existing = records.get(target)
     if (existing) {
       existing.count += 1
+      // 引用计数命中时同样要兜底：焦点可能在叠层切换间又回到了这棵子树里。
+      blurActiveInside(target)
       continue
     }
     records.set(target, {
@@ -100,13 +102,13 @@ function markBackgroundInert(targets: HTMLElement[]): void {
       inert: target.inert,
       ariaHidden: target.getAttribute('aria-hidden'),
     })
-    target.inert = true
     // 焦点若正落在即将隐藏的子树里，必须先让它失焦：`inert` 只阻止「再聚焦」，
     // 浏览器不会替你挪走已经存在的焦点，于是随后的 `aria-hidden` 会命中
     // 「Blocked aria-hidden on an element because its descendant retained focus」。
-    // 正常时序里焦点陷阱已经在 nextTick 把焦点移进浮层，这里只是兜底；
-    // 真的没有可聚焦元素时落到 body 也比「隐藏却仍持有焦点」正确。
+    // 先 blur 再置 `inert`：设置 `inert` 本身可能延后到样式计算才清理焦点，顺序反过来时
+    // `blurActiveInside` 可能看到焦点已被移到 body 而跳过，随后 `aria-hidden` 仍会被拦。
     blurActiveInside(target)
+    target.inert = true
     target.setAttribute('aria-hidden', 'true')
   }
 }

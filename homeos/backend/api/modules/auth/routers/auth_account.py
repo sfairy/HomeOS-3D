@@ -20,10 +20,15 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import Depends, HTTPException, Request, Response, status
-from sqlalchemy import delete, func, or_, select, text
+from sqlalchemy import delete, func, or_, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from ..user_aliases import (
+    UserAliasValidationError,
+    normalize_user_aliases_input,
+    parse_user_aliases,
+)
 from ...license.client import (
     StoreVerificationError,
     VerificationPurpose,
@@ -35,6 +40,8 @@ from ....platform.contracts.http.auth import (
     AvatarUpdateRequest,
     EntityRestrictionsRequest,
     LoginRequest,
+    MemberCreateRequest,
+    MemberUpdateRequest,
     PasswordChangeRequest,
     PasswordResetRequest,
     ProfileUpdateRequest,
@@ -46,7 +53,12 @@ from ....platform.contracts.http.auth import (
 )
 from ....platform.database.exec import run_db
 from ....platform.database.json_field import read_json_object
-from ....platform.database.models import LoginSession, User
+from ....platform.database.models import (
+    AgentScheduledTask,
+    LoginSession,
+    User,
+    VoiceDeviceGrant,
+)
 from ....platform.http.diagnostics import log_operation
 from ....platform.http.errors import BusinessException, ErrorCode, api_error, unauthorized
 from ....platform.http.nest_router import NestRouter
@@ -60,6 +72,7 @@ from ....platform.security.limiter import rate_limit
 from ....platform.security.login_limiter import LoginAttemptLimiter, retry_after_headers
 from ....platform.security.media_ticket import TICKET_TTL_SECONDS, issue_ticket
 from ....platform.security.passwords import (
+    EXTERNAL_PASSWORD_SENTINEL,
     PASSWORD_POLICY_MESSAGE,
     hash_password,
     is_credentialless,
@@ -116,6 +129,27 @@ def prune_expired_sessions(session: Session) -> int:
 AVATAR_PRESETS = ("sun", "moon", "leaf", "mountain", "house", "cat")
 
 
+def allow_app_intercom_of(user: User) -> bool:
+    """``allowAppIntercom`` 列的有效值：NULL / 缺失按默认允许。"""
+    value = getattr(user, "allow_app_intercom", None)
+    return True if value is None else bool(value)
+
+
+def _member_payload(user: User) -> dict[str, Any]:
+    """成员摘要（``GET /auth/users`` 等）：不含邮箱与任何凭据字段。"""
+    return {
+        "id": user.id,
+        "username": user.username,
+        "displayName": getattr(user, "display_name", None),
+        "aliases": parse_user_aliases(getattr(user, "aliases", None)),
+        "allowAppIntercom": allow_app_intercom_of(user),
+        "role": str(getattr(user, "role", "") or "ADMIN"),
+        "isActive": bool(user.is_active),
+        "avatarPreset": getattr(user, "avatar_preset", None),
+        "hasAvatarImage": bool(getattr(user, "avatar_image", None)),
+    }
+
+
 def public_user(user: User) -> UserResponse:
     preset = getattr(user, "avatar_preset", None)
     return UserResponse(
@@ -124,6 +158,8 @@ def public_user(user: User) -> UserResponse:
         email=user.email,
         role=str(getattr(user, "role", "") or "ADMIN"),
         displayName=getattr(user, "display_name", None),
+        aliases=parse_user_aliases(getattr(user, "aliases", None)),
+        allowAppIntercom=allow_app_intercom_of(user),
         avatarPreset=preset,
         # 自定义头像只在的确是 custom 时下发：预设头像不需要拖着一整张图。
         avatarImage=(getattr(user, "avatar_image", None) if preset == "custom" else None),
@@ -641,7 +677,10 @@ def _login(session: Session, payload: LoginRequest, request: Request, response: 
     )
     # ``verify_password_or_dummy``：账号不存在 / 已停用时也跑一次 argon2，避免用响应时间判断「本机唯一管理员账号是否存在」。
     password_ok = verify_password_or_dummy(payload.password, user.password if user is not None else None)
-    if user is None or not user.is_active or not password_ok:
+    # 单用户登录授权：家庭成员（MEMBER）只是家庭档案与设备归属，不是登录账号。
+    # 即使历史库里有带口令的 MEMBER 行，也只放行 ADMIN，且按统一凭据错误回复以免枚举。
+    is_admin = user is not None and str(getattr(user, "role", "") or "ADMIN").strip().upper() == "ADMIN"
+    if user is None or not is_admin or not user.is_active or not password_ok:
         for key in limiter_keys:
             limiter.record_failure(key)
         account_limiter.record_failure(account_key)
@@ -957,24 +996,226 @@ def list_members(
 ) -> list[dict[str, Any]]:
     """成员摘要列表（仅管理员）。
 
-    只读端点：给「音箱默认推送接收人」这类选择器提供候选账号。**不返回**邮箱、口令哈希或
-    任何凭据字段；也不提供建号 / 改号 / 删号 —— 本轮仍是单账号部署，成员体系只落了
-    ``users.role`` 与门禁，界面与写操作等后续一期。
-
-    头像只给预设 + 是否有自定义图的标记：列表里逐人下发 128KB 图片会让这个接口
-    变成成员数 × 头像体积，而列表本身只用来选人。
+    **不返回**邮箱、口令哈希或任何凭据字段。头像只给预设 + 是否有自定义图的标记：
+    列表里逐人下发 128KB 图片会让这个接口变成成员数 × 头像体积。
     """
     with request.app.state.database.session_factory() as session:
         rows = session.scalars(select(User).order_by(User.created_at.asc())).all()
-        return [
-            {
-                "id": row.id,
-                "username": row.username,
-                "displayName": getattr(row, "display_name", None),
-                "role": str(getattr(row, "role", "") or "ADMIN"),
-                "isActive": bool(row.is_active),
-                "avatarPreset": getattr(row, "avatar_preset", None),
-                "hasAvatarImage": bool(getattr(row, "avatar_image", None)),
-            }
-            for row in rows
-        ]
+        return [_member_payload(row) for row in rows]
+
+
+def _validation(message: str) -> BusinessException:
+    return BusinessException(ErrorCode.VALIDATION_FAILED, message)
+
+
+def _revoke_member_grants(
+    session: Session, user_id: str, revoke_at: datetime
+) -> None:
+    """撤销成员名下所有仍有效的音箱授权（停用/删除成员时调用）。"""
+    session.execute(
+        update(VoiceDeviceGrant)
+        .where(VoiceDeviceGrant.member_id == user_id, VoiceDeviceGrant.revoked_at.is_(None))
+        .values(
+            revoked_at=revoke_at,
+            pairing_hash=None,
+            pairing_expires=None,
+            access_hash=None,
+            access_expires=None,
+        )
+    )
+
+
+def _cancel_member_self_tasks(session: Session, user_id: str) -> None:
+    """删除成员时停用其仅通知本人的任务（一次性与周期都停，避免幽灵定时任务继续触发）。"""
+    rows = session.scalars(
+        select(AgentScheduledTask).where(AgentScheduledTask.enabled.is_(True))
+    ).all()
+    for row in rows:
+        try:
+            actor = json.loads(row.actor or "{}")
+        except (TypeError, ValueError):  # fmt: skip
+            continue
+        if not isinstance(actor, dict) or str(actor.get("userId") or actor.get("user_id") or "") != user_id:
+            continue
+        try:
+            meta = json.loads(row.meta or "{}")
+        except (TypeError, ValueError):  # fmt: skip
+            meta = {}
+        scope = str(meta.get("notifyScope") or "SELF").upper() if isinstance(meta, dict) else "SELF"
+        if scope == "ALL":
+            continue
+        row.enabled = False
+        row.next_run_at = None
+        row.last_status = "CANCELLED"
+
+
+def _remove_member_from_notify_lists(session: Session, user_id: str) -> None:
+    """把已删除成员从所有音箱的默认推送名单里摘掉，避免留下指向不存在账号的脏 id。"""
+    rows = session.scalars(
+        select(VoiceDeviceGrant).where(VoiceDeviceGrant.notify_member_ids.is_not(None))
+    ).all()
+    for row in rows:
+        try:
+            parsed = json.loads(row.notify_member_ids or "[]")
+        except (TypeError, ValueError):  # fmt: skip
+            continue
+        if not isinstance(parsed, list) or user_id not in parsed:
+            continue
+        remaining = [item for item in parsed if item != user_id and isinstance(item, str) and item.strip()]
+        row.notify_member_ids = json.dumps(remaining, ensure_ascii=False) if remaining else None
+
+
+@router.post("/auth/users", status_code=status.HTTP_201_CREATED)
+def create_member(
+    payload: MemberCreateRequest,
+    request: Request,
+    database: DatabaseSession,
+    _owner: User = Depends(owner_only_user),
+) -> dict[str, Any]:
+    """创建家庭成员档案（仅允许 ``MEMBER``；管理员账号唯一且由首装创建）。
+
+    本项目是单用户登录授权：成员只用于语音终端归属、传话点名与推送收件人，
+    **不是登录账号**，因此不设口令（写入无本地凭据哨兵，``/auth/login`` 也拒绝 MEMBER）。
+    """
+    require_same_origin_write(request)
+    if payload.role is not None and payload.role != "MEMBER":
+        raise BusinessException(ErrorCode.FORBIDDEN, "Only MEMBER accounts can be created")
+    if "password" in payload.model_fields_set:
+        raise _validation("Family members cannot sign in")
+    username = payload.username
+    if not isinstance(username, str) or not username.strip():
+        raise _validation("Username required")
+    cleaned_username = username.strip()
+    if len(cleaned_username) > 64 or any(ord(ch) < 32 or ord(ch) == 127 for ch in cleaned_username):
+        raise _validation("Invalid username")
+    display_name = payload.displayName
+    if display_name is not None and not isinstance(display_name, str):
+        raise _validation("Invalid display name")
+    if isinstance(display_name, str) and len(display_name.strip()) > 64:
+        raise _validation("Display name must be 1-64 characters")
+    if payload.allowAppIntercom is not None and not isinstance(payload.allowAppIntercom, bool):
+        raise _validation("Invalid allowAppIntercom value")
+    aliases_json: str | None = None
+    if "aliases" in payload.model_fields_set:
+        try:
+            aliases_json = normalize_user_aliases_input(payload.aliases)
+        except UserAliasValidationError as error:
+            raise _validation(str(error)) from error
+    row = User(
+        username=cleaned_username,
+        password=EXTERNAL_PASSWORD_SENTINEL,
+        display_name=(display_name.strip() or None) if isinstance(display_name, str) else None,
+        aliases=aliases_json,
+        allow_app_intercom=(
+            payload.allowAppIntercom if isinstance(payload.allowAppIntercom, bool) else True
+        ),
+        role="MEMBER",
+        is_active=True,
+    )
+    database.add(row)
+    try:
+        database.commit()
+    except IntegrityError as error:
+        database.rollback()
+        raise BusinessException(ErrorCode.CONFLICT, "Username already exists") from error
+    database.refresh(row)
+    request.app.state.global_log.append(
+        "info", "系统后台", "账号", f"已创建家庭成员 {row.username}"
+    )
+    return _member_payload(row)
+
+
+@router.patch("/auth/users/{user_id}")
+def update_member(
+    user_id: str,
+    payload: MemberUpdateRequest,
+    request: Request,
+    database: DatabaseSession,
+    _owner: User = Depends(owner_only_user),
+) -> dict[str, Any]:
+    """局部更新成员：显示名 / 别名 / App 广播权限 / 启停。角色与登录口令不可修改。"""
+    require_same_origin_write(request)
+    fields = payload.model_fields_set
+    if "role" in fields:
+        raise BusinessException(ErrorCode.FORBIDDEN, "Account roles cannot be changed")
+    row = database.get(User, user_id)
+    if row is None:
+        raise BusinessException(ErrorCode.NOT_FOUND, "User not found")
+    is_admin = str(getattr(row, "role", "") or "ADMIN").upper() == "ADMIN"
+
+    updates: dict[str, Any] = {}
+    if "displayName" in fields:
+        value = payload.displayName
+        if value is not None and not isinstance(value, str):
+            raise _validation("Invalid display name")
+        if isinstance(value, str) and len(value.strip()) > 64:
+            raise _validation("Display name must be 1-64 characters")
+        updates["display_name"] = (value.strip() or None) if isinstance(value, str) else None
+    if "aliases" in fields:
+        try:
+            updates["aliases"] = normalize_user_aliases_input(payload.aliases)
+        except UserAliasValidationError as error:
+            raise _validation(str(error)) from error
+    if "allowAppIntercom" in fields:
+        value = payload.allowAppIntercom
+        if not isinstance(value, bool):
+            raise _validation("Invalid allowAppIntercom value")
+        if is_admin and value is False:
+            raise BusinessException(
+                ErrorCode.FORBIDDEN, "Administrator broadcast permission cannot be disabled"
+            )
+        updates["allow_app_intercom"] = value
+    if "isActive" in fields:
+        value = payload.isActive
+        if not isinstance(value, bool):
+            raise _validation("Invalid active status")
+        if is_admin and value is False:
+            raise BusinessException(ErrorCode.FORBIDDEN, "The administrator cannot be disabled")
+        updates["is_active"] = value
+    if "password" in fields:
+        raise _validation("Family members cannot sign in")
+
+    for key, value in updates.items():
+        setattr(row, key, value)
+    if updates.get("is_active") is False:
+        _revoke_member_grants(database, row.id, datetime.now(UTC))
+        clear_login_sessions(database, row.id)
+    database.commit()
+    database.refresh(row)
+    if updates.get("is_active") is False:
+        invalidate_session_cache(None)
+    request.app.state.global_log.append(
+        "info", "系统后台", "账号", f"已更新家庭成员 {row.username}"
+    )
+    return _member_payload(row)
+
+
+@router.delete("/auth/users/{user_id}")
+def delete_member(
+    user_id: str,
+    request: Request,
+    database: DatabaseSession,
+    _owner: User = Depends(owner_only_user),
+) -> dict[str, Any]:
+    """删除普通成员（不能删除自己与管理员）；同步撤销其音箱授权与本人一次性任务。"""
+    require_same_origin_write(request)
+    if _owner.id == user_id:
+        raise BusinessException(ErrorCode.FORBIDDEN, "You cannot delete your own account")
+    row = database.get(User, user_id)
+    if row is None:
+        raise BusinessException(ErrorCode.NOT_FOUND, "User not found")
+    if str(getattr(row, "role", "") or "ADMIN").upper() != "MEMBER":
+        raise BusinessException(ErrorCode.FORBIDDEN, "The administrator cannot be removed")
+    now = datetime.now(UTC)
+    _revoke_member_grants(database, row.id, now)
+    _cancel_member_self_tasks(database, row.id)
+    _remove_member_from_notify_lists(database, row.id)
+    clear_login_sessions(database, row.id)
+    removed_username = row.username
+    database.delete(row)
+    database.commit()
+    invalidate_session_cache(None)
+    request.app.state.global_log.append(
+        "info", "系统后台", "账号", f"已删除家庭成员 {removed_username}"
+    )
+    return {"success": True}

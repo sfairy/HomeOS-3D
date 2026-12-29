@@ -429,8 +429,11 @@ async function refreshSettingsLockState(
 ): Promise<void> {
   const status = await readSettingsLockStatus()
   if (!status) return
-  if (!layout.layoutConfig.settingsLock) layout.layoutConfig.settingsLock = { enabled: status.enabled }
-  else layout.layoutConfig.settingsLock.enabled = status.enabled
+  // 与主壳启动同步一致：服务端权威状态回填布局副本，不是用户对布局的编辑，不能标脏。
+  layout.runWithoutDirtyTracking(() => {
+    if (!layout.layoutConfig.settingsLock) layout.layoutConfig.settingsLock = { enabled: status.enabled }
+    else layout.layoutConfig.settingsLock.enabled = status.enabled
+  })
   // 服务端凭证未过期（例如刚刷新页面、或在别的标签页解锁过）就不必再输一次 PIN。
   if (status.enabled && status.unlocked) chrome.isSettingsUnlocked = true
 }

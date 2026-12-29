@@ -46,6 +46,9 @@ CSRF_SKIP_PATHS = frozenset(
         "/api/v1/agent/voice-devices/renew",
         "/api/v1/agent/voice-devices/unlink",
         "/api/v1/agent/voice-chat",
+        # 语音网关长轮询同样使用 Bearer 设备凭证（没有浏览器会话与 csrf_token Cookie），
+        # 不豁免会被 CSRF 双提交拦截，网关永远收不到 announce / 词表控制命令。
+        "/api/v1/agent/voice-gateway/poll",
     }
 )
 

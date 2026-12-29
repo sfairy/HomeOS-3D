@@ -459,6 +459,7 @@ class CommandProxyService:
         service_data: dict[str, Any],
         return_response: bool,
         idempotency_key: str | None,
+        timeout_ms: int | None = None,
     ) -> Any:
         """按实体串行下发。
 
@@ -468,13 +469,16 @@ class CommandProxyService:
 
         不同实体仍然并发：批量开灯不能被一个慢设备拖住。
         """
+        kwargs: dict[str, Any] = {}
+        if timeout_ms is not None:
+            kwargs["timeout_ms"] = timeout_ms
         if not entity_id:
             return await self._connector.call_service(
-                domain, service, entity_id, service_data, return_response, idempotency_key
+                domain, service, entity_id, service_data, return_response, idempotency_key, **kwargs
             )
         async with self._entity_locked(entity_id):
             return await self._connector.call_service(
-                domain, service, entity_id, service_data, return_response, idempotency_key
+                domain, service, entity_id, service_data, return_response, idempotency_key, **kwargs
             )
 
     @asynccontextmanager
@@ -525,7 +529,13 @@ class CommandProxyService:
             code = ErrorCode.FORBIDDEN if rejected.status_code == 403 else ErrorCode.VALIDATION_FAILED
             raise BusinessException(code, rejected.detail) from rejected
 
-    async def call_service(self, dto: dict[str, Any], *, policy: str | None = "http") -> dict[str, Any]:
+    async def call_service(
+        self,
+        dto: dict[str, Any],
+        *,
+        policy: str | None = "http",
+        timeout_ms: int | None = None,
+    ) -> dict[str, Any]:
         """唯一下发出口。
 
         ``policy`` 是准入策略，默认 ``"http"``（服务白名单 + 字段白名单 + 域匹配）：
@@ -588,7 +598,13 @@ class CommandProxyService:
                 return queued_result
 
             data = await self._call_connector_serialized(
-                domain, service, entity_id, service_data, return_response, idempotency_key or None
+                domain,
+                service,
+                entity_id,
+                service_data,
+                return_response,
+                idempotency_key or None,
+                timeout_ms=timeout_ms,
             )
             queued = bool(data.get("queued")) if isinstance(data, dict) and not isinstance(data, list) else False
             message_id = f"{int(time.time() * 1000)}-{_rand_suffix()}"

@@ -38,6 +38,7 @@ from .pipeline import (
     NotificationRulesHelper,
     NotificationSettingsHelper,
 )
+from .recipients import normalize_household_recipients_sync
 from ..home_assistant.ha.config.ha_config import ha_connection_configured
 from ..home_assistant.ha.config.ha_filters import AlertRuleWatchIndex, HaStateChangeRouter
 from ..security.alerts.dnd import is_dnd_active_now
@@ -403,7 +404,9 @@ class NotificationService:
         if not callable(counter):
             return -1
         try:
-            raw_count = counter(user_ids)
+            # 成员档案没有自己的推送订阅：先归并到管理员，与实际投递口径保持一致。
+            normalized = normalize_household_recipients_sync(self._session_factory, user_ids)
+            raw_count = counter(normalized)
         except Exception as exc:  # pragma: no cover - 通道自身防御
             logger.debug("读取推送设备数失败: %s", exc)
             return -1

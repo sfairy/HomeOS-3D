@@ -218,7 +218,7 @@ export function useSettingsAgentPanel(props: { activeTab: string }) {
   /** 自检状态 → 人话。分开显示「认证失败 / 模型不可用 / 超时」才有助于排障。 */
   const MODEL_TEST_MESSAGES: Record<AgentModelTestStatus, string> = {
     success: '连接正常，模型可用',
-    invalidInput: '请先填写 API 地址与模型名',
+    invalidInput: '请检查 API 地址、模型名与 API Key 格式（仅支持 ASCII 字符）',
     missingKey: '缺少 API Key（内网地址或自定义 provider 可免密钥）',
     authentication: '认证失败：API Key 无效或无权限',
     modelUnavailable: '模型不存在或该 Key 无权访问',
@@ -242,10 +242,14 @@ export function useSettingsAgentPanel(props: { activeTab: string }) {
     modelTestStatus.value = ''
     modelTestTip.value = ''
     try {
+      // 已保存密钥在前端是脱敏占位（••••••••）或为空：测试连接时用后端约定的 ASCII 掩码占位
+      // 告诉后端「沿用已保存密钥」，不要把非 ASCII 圆点字符发过去拼进 Authorization 请求头。
+      const rawKey = String(agentDraft.apiKey || '')
+      const apiKey = apiKeyLocked.value || isAgentSecretMasked(rawKey) ? '********' : rawKey
       const status = await testAgentModel({
         apiBase,
         model,
-        apiKey: String(agentDraft.apiKey || ''),
+        apiKey,
         provider: agentDraft.provider,
       })
       modelTestStatus.value = status
@@ -562,8 +566,11 @@ export function useSettingsAgentPanel(props: { activeTab: string }) {
   function maskSavedMcpSecret(): void {
     if (!String(agentDraft.mcpGatewaySecret || '').trim()) return
     agentDraft.mcpGatewaySecret = AGENT_SECRET_MASK
-    const saved = layoutStore.layoutConfig.agentConfig
-    if (saved) saved.mcpGatewaySecret = AGENT_SECRET_MASK
+    // 保存成功后的脱敏占位符不是用户编辑：写进 layoutConfig 不能把刚清掉的 dirty 又点亮
+    layoutStore.runWithoutDirtyTracking(() => {
+      const saved = layoutStore.layoutConfig.agentConfig
+      if (saved) saved.mcpGatewaySecret = AGENT_SECRET_MASK
+    })
   }
 
   async function saveConfig() {
@@ -589,8 +596,11 @@ export function useSettingsAgentPanel(props: { activeTab: string }) {
           agentDraft.apiKey = AGENT_SECRET_MASK
           agentDraft.apiKeyConfigured = true
           if (layoutStore.layoutConfig.agentConfig) {
-            layoutStore.layoutConfig.agentConfig.apiKey = AGENT_SECRET_MASK
-            layoutStore.layoutConfig.agentConfig.apiKeyConfigured = true
+            layoutStore.runWithoutDirtyTracking(() => {
+              if (!layoutStore.layoutConfig.agentConfig) return
+              layoutStore.layoutConfig.agentConfig.apiKey = AGENT_SECRET_MASK
+              layoutStore.layoutConfig.agentConfig.apiKeyConfigured = true
+            })
           }
         } else {
           agentDraft.apiKey = ''

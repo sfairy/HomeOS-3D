@@ -401,6 +401,10 @@ def actor_snapshot(actor: Any) -> dict[str, Any]:
         "userId": getattr(actor, "user_id", None),
         "username": getattr(actor, "username", None),
         "restrictions": getattr(actor, "restrictions", None),
+        "role": getattr(actor, "role", None),
+        "voiceGrantId": getattr(actor, "voice_grant_id", None),
+        "voiceDeviceId": getattr(actor, "voice_device_id", None),
+        "channel": getattr(actor, "channel", None),
     }
 
 
@@ -416,6 +420,10 @@ def actor_from_snapshot(snapshot: Any) -> Any:
         restrictions=restrictions if isinstance(restrictions, list) else None,
         user_id=str(data.get("userId") or "") or None,
         username=str(data.get("username") or "") or None,
+        voice_grant_id=str(data.get("voiceGrantId") or "") or None,
+        role=str(data.get("role") or "") or None,
+        voice_device_id=str(data.get("voiceDeviceId") or "") or None,
+        channel=str(data.get("channel") or "") or None,
     )
 
 
