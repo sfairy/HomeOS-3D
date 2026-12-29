@@ -7,14 +7,21 @@ export {
   airerVisualPosition,
 } from '../cover/airer-bridge'
 import {
+  continueCoverTravel,
+  coverTravel,
+  motionAge,
   motionPosition,
+  previewCoverTravel,
   reportInterval,
   reportedMotion,
+  travelMillis,
+  type CoverTravelState,
   type MotionCurve,
   type MotionReports,
 } from '../../core/reported-motion'
 import { isPrimaryExtra } from '@/studio/shared/extra-sources'
 import { buildBindingIndex } from '../../shared/binding-index'
+import { createMotionGroundShadow } from '../../core/stage/device-ground-shadow'
 
 /** 一个已定位的晾衣架骨架在帧间保留的状态（上游 `airerEntries`）。 */
 interface AirerEntry {
@@ -23,6 +30,7 @@ interface AirerEntry {
   rig: any
   position: number
   motion: MotionCurve | null
+  probe?: CoverTravelState['probe']
   signature: string
   entityId?: string
   state?: any
@@ -36,9 +44,13 @@ interface AirerEntry {
   reportInterval?: number | null
   reportDirection?: number
   reports?: MotionReports | null
+  shadow?: any
+  lifting?: boolean
+  lift?: { rack: any; casters: any[]; rails: any[] }
 }
 
 interface AirerMotionOptions {
+  api?: any
   requestFrame?: () => void
   requestAnimation?: () => void
   setRenderObjects?: (renderObjects: unknown[]) => void
@@ -46,6 +58,7 @@ interface AirerMotionOptions {
 }
 
 export function createAirerMotion({
+  api: groundShadowApi,
   requestFrame: requestFrame = () => {},
   // 持续动画帧：不做节流的那一路。跟随动画按屏幕刷新率推进，30fps 的定时器会把上报间隔的抖动放大成肉眼可见的顿挫。
   requestAnimation: requestAnimation = requestFrame,
@@ -62,7 +75,7 @@ export function createAirerMotion({
 
   /** 把「正在动的骨架」同步给宿主的动态渲染名单（反射通道据此决定要不要重画）。 */
   function syncRenderObjects() {
-    const movingModels = airerEntries.filter((entry) => entry.motion).map((entry) => entry.model)
+    const movingModels = airerEntries.filter((entry) => entry.motion || entry.lifting).map((entry) => entry.model)
     movingModels.length === renderObjects.length &&
     movingModels.every((candidate, index) => candidate === renderObjects[index])
       ? undefined
@@ -79,21 +92,43 @@ export function createAirerMotion({
     })
 
   function advanceMotion(entry: AirerEntry, timestamp: number) {
+    if (entry.probe) continueCoverTravel(entry as CoverTravelState, timestamp)
     const motion = entry.motion
     if (!motion) return // 曲线本身包含 tangent 缓动，帧末仍要清掉，否则会一直重算。
     entry.position = motionPosition(motion, timestamp)
-    timestamp >= motion.start + motion.duration && (entry.motion = null)
+    timestamp >= motion.start + motion.duration && ((entry.motion = null), (entry.probe = null))
   }
 
   function applyPose(posedEntry: AirerEntry) {
-    const posePosition = posePositionOf(posedEntry)
+    const posePosition = posePositionOf(posedEntry),
+      outlineChanged = posedEntry.outlinePosition !== posePosition
     posedEntry.rig.pose(posePosition)
-    posedEntry.outlinePosition !== posePosition &&
+    outlineChanged &&
       ((posedEntry.model.userData.environmentOutlineRevision =
         (posedEntry.model.userData.environmentOutlineRevision || 0) + 1),
       (posedEntry.outlinePosition = posePosition))
     posedEntry.model.userData.environmentOutlineMoving =
       !posedEntry.preparing && !!(posedEntry.motion || posedEntry.state?.moving)
+    const { model, rig, state } = posedEntry
+    if (!groundShadowApi?.regionLighting || !rig.liftShadow || !model.parent) {
+      posedEntry.shadow?.dispose?.()
+      posedEntry.shadow = null
+      posedEntry.lifting = false
+      return
+    }
+    const { rack, casters, rails } = (posedEntry.lift ??= rig.liftShadow()),
+      liftingNow = !posedEntry.preparing && !!(posedEntry.motion || state?.moving)
+    posedEntry.lifting = liftingNow
+    const floorId = model.userData.environmentFloorId
+    if (liftingNow) posedEntry.shadow ??= createMotionGroundShadow(groundShadowApi, rack, floorId, model, casters)
+    else if (rack.userData.contactShadowRestMatrix?.[13] !== rack.position.y) {
+      for (const caster of casters) {
+        caster.updateMatrix()
+        caster.matrix.toArray(caster.userData.contactShadowRestMatrix)
+      }
+      posedEntry.shadow || groundShadowApi.refreshDeviceContactShadow?.(floorId)
+    }
+    posedEntry.shadow?.sync?.(liftingNow, outlineChanged, () => rails)
   }
 
   return {
@@ -107,7 +142,8 @@ export function createAirerMotion({
       if (isDisposed) return
       const frameTime = now()
       ;(syncedRoot !== root || syncedRevision !== revision) &&
-        ((syncedRoot = root),
+        (airerEntries.forEach((disposedEntry) => disposedEntry.shadow?.dispose?.()),
+        (syncedRoot = root),
         (syncedRevision = revision),
         (airerEntries = []),
         syncedRoot?.traverse((airerModel: any) => {
@@ -183,6 +219,7 @@ export function createAirerMotion({
           airerEntry.directions = JSON.stringify([direction.positionReversed, direction.liftReversed])
           const pendingMotion = airerEntry.motion
           airerEntry.motion = null
+          airerEntry.probe = null
           const motionReversed = previousState?.moving && cover.moving && previousState.opening !== cover.opening
           if (
             ((entityChanged || !cover.available || justStarted || justStopped || motionReversed || directionFlipped) &&
@@ -233,18 +270,28 @@ export function createAirerMotion({
                 if (cover.available && cover.moving) {
                   const targetPosition = cover.opening ? 100 : 0
                   entityChanged && (airerEntry.position = unboundTarget)
-                  targetPosition !== airerEntry.position &&
-                    (airerEntry.motion = {
-                      from: airerEntry.position,
-                      to: targetPosition,
-                      start: frameTime,
-                      duration: Math.max(
-                        180,
-                        (Math.abs(targetPosition - airerEntry.position) / 100) *
-                          (airerBinding?.travelSeconds || 20) *
-                          1000,
+                  if (targetPosition !== airerEntry.position) {
+                    const direction = targetPosition > airerEntry.position ? 1 : -1,
+                      travel = travelMillis(
+                        cover.raw,
+                        (cover as any).travelReversed ? direction < 0 : direction > 0,
+                        airerBinding?.travelSeconds,
+                        20000,
                       ),
-                    })
+                      age = motionAge(cover.raw, cover.position, direction, travel, Date.now()),
+                      motion = coverTravel(
+                        airerEntry.position,
+                        targetPosition,
+                        age !== null ? frameTime - age : frameTime,
+                        travel,
+                      ),
+                      preview = previewCoverTravel(
+                        motion,
+                        !!cover.positionReported && !cover.assumed && cover.overallFeedbackAvailable !== false,
+                      )
+                    airerEntry.motion = preview.motion
+                    airerEntry.probe = preview.probe
+                  }
                 }
               }
             }
@@ -290,7 +337,10 @@ export function createAirerMotion({
     },
     dispose() {
       isDisposed = true
-      for (const disposedEntry of airerEntries) delete disposedEntry.model.userData.environmentOutlineMoving
+      for (const disposedEntry of airerEntries) {
+        disposedEntry.shadow?.dispose?.()
+        delete disposedEntry.model.userData.environmentOutlineMoving
+      }
       airerEntries = []
       syncRenderObjects()
       syncedRoot = null

@@ -185,9 +185,6 @@ class EventLogService(EventLogReportMixin):
         self._retention_cache = (now, days)
         return days
 
-    def invalidate_retention_cache(self) -> None:
-        """丢弃保留天数缓存（配置热更新 / 整库还原后调用）。"""
-        self._retention_cache = None
 
     def get_query_meta(self) -> dict[str, Any]:
         return build_event_log_public_meta(

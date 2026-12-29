@@ -104,3 +104,18 @@ export function supportedFeatureBits(attributes: Record<string, unknown>): numbe
   const parsed = Number(raw)
   return Number.isFinite(parsed) ? Math.trunc(parsed) : 0
 }
+
+/**
+ * 行程辅助函数的统一出口：实现位于 `core/reported-motion.ts`，
+ * 这里再导出方便窗帘/晾衣架与单测按 `cover-travel` 约定引用。
+ */
+export {
+  coverRailClosedAt,
+  coverTravel,
+  continueCoverTravel,
+  echoUntil,
+  motionAge,
+  previewCoverTravel,
+  travelMillis,
+} from '@/studio/runtime/core/reported-motion'
+export type { CoverTravelState } from '@/studio/runtime/core/reported-motion'

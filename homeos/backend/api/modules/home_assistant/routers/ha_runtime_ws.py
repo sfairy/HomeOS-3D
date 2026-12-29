@@ -42,6 +42,8 @@ runtime_router = APIRouter()
 
 
 MAX_RUNTIME_ENTITIES = 1000
+# 缺失/不可用图表实体的兜底补取退避（秒），对齐上游 api/ha.py::CHART_RETRY_DELAYS。
+CHART_RETRY_DELAYS = (0.5, 1, 2, 4, 8)
 # 实时连接授权复检间隔（秒）：长连周期性回看，否则过期授权可无限用。
 RUNTIME_LICENSE_CHECK_SECONDS = 30
 
@@ -214,6 +216,7 @@ async def _runtime_subscribe_and_stream(
     subscription: _RuntimeSubscriptionState,
     close_with_log,
     send_licensed,
+    access_allowed,
 ) -> None:
     """等订阅帧 → 建立订阅 → 持续推送，直到两路协作任务任一路结束。"""
     subscribe = await asyncio.wait_for(websocket.receive_json(), timeout=30)
@@ -227,12 +230,99 @@ async def _runtime_subscribe_and_stream(
     entity_ids = {str(value) for value in subscribe["entityIds"] if isinstance(value, str)}
     subscription.entity_ids = entity_ids
     subscription.supports_state_batch = subscribe.get("supportsStateBatch") is True
+    raw_chart_hint = subscribe.get("chartEntityIds")
+    if isinstance(raw_chart_hint, list) and len(raw_chart_hint) <= MAX_RUNTIME_ENTITIES:
+        subscription.chart_ids = {
+            str(value) for value in raw_chart_hint if isinstance(value, str) and str(value) in entity_ids
+        }
+    else:
+        subscription.chart_ids = set()
     if len(entity_ids) > MAX_RUNTIME_ENTITIES:
         await close_with_log(4400, "too many entities")
         return
     websocket.app.state.studio_ha.state_hub.set_subscription_entities(subscription.queue, entity_ids)
     await websocket.app.state.studio_ha.add_runtime_entity_watch(entity_ids, ensure_states=False)
     subscription.watching = True
+
+    def missing_charts(ids: set[str], states: list[dict]) -> set[str]:
+        """未下发或状态为空/unknown/unavailable 的图表实体集合。"""
+        if not ids:
+            return set()
+        present = {
+            str(state.get("entityId") or "")
+            for state in states
+            if isinstance(state, dict)
+            and str(state.get("entityId") or "") in ids
+            and str(state.get("state") or "").strip().lower() not in ("", "unknown", "unavailable")
+        }
+        return set(ids) - present
+
+    async def hydrate_chart_states(identity: tuple[str, int], pending: set[str]) -> None:
+        """按 CHART_RETRY_DELAYS 兜底补取缺失/不可用图表实体，不阻塞主状态流。"""
+        connector = websocket.app.state.studio_ha
+        hub = connector.state_hub
+        remaining = {str(entity_id) for entity_id in pending if str(entity_id)}
+        for delay in (0, *CHART_RETRY_DELAYS):
+            if not remaining:
+                return
+            if delay:
+                await asyncio.sleep(delay)
+            remaining &= subscription.chart_ids & subscription.entity_ids
+            if not remaining:
+                return
+            remaining = missing_charts(remaining, await hub.snapshot(remaining))
+            if not remaining:
+                return
+            if not await access_allowed():
+                return
+            if not getattr(hub, "runtime_online", False):
+                return
+            current_identity = (
+                getattr(hub, "runtime_source_identity", ""),
+                getattr(hub, "runtime_epoch", 0),
+            )
+            if identity != current_identity:
+                return
+            try:
+                changed = await connector.ensure_entity_states(remaining)
+                if changed:
+                    hydrated = await hub.snapshot(changed)
+                    if hydrated:
+                        runtime_queue_put(
+                            subscription.queue,
+                            _runtime_snapshot_frame(hub, hydrated),
+                        )
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                await _runtime_log(
+                    websocket,
+                    "warning",
+                    "实时连接暂时无法补取缺失状态",
+                    {**context, "phase": "runtime-hydration", "eventType": "运行故障"},
+                    details=traceback.format_exc(),
+                )
+
+    def apply_chart_hint(raw_ids: Any) -> None:
+        """登记客户端 chart-hint 新增图表实体，并后台补取缺失状态。"""
+        if not isinstance(raw_ids, list) or len(raw_ids) > MAX_RUNTIME_ENTITIES:
+            return
+        hinted = {
+            str(value)
+            for value in raw_ids
+            if isinstance(value, str) and str(value) in subscription.entity_ids
+        }
+        added = hinted - subscription.chart_ids
+        if not added:
+            return
+        subscription.chart_ids.update(added)
+        hub = websocket.app.state.studio_ha.state_hub
+        if getattr(hub, "runtime_online", False):
+            identity = (
+                getattr(hub, "runtime_source_identity", ""),
+                getattr(hub, "runtime_epoch", 0),
+            )
+            tasks.start_soon(hydrate_chart_states, identity, added)
 
     async def apply_subscription_update(payload: dict) -> None:
         raw_ids = payload.get("entityIds")
@@ -250,6 +340,7 @@ async def _runtime_subscribe_and_stream(
             subscription.supports_state_batch = payload.get("supportsStateBatch") is True
         studio_ha = websocket.app.state.studio_ha
         subscription.entity_ids = next_ids
+        subscription.chart_ids &= next_ids
         # set_subscription_entities 会顺带清空握手期残留帧：随后的快照才是权威数据。
         studio_ha.state_hub.set_subscription_entities(subscription.queue, next_ids)
         # 先登记新增、再移除旧项：remove_runtime_entity_watch 会触发 state_hub.retain，
@@ -291,6 +382,8 @@ async def _runtime_subscribe_and_stream(
                     )
 
             tasks.start_soon(hydrate_added, studio_ha, set(added))
+        if payload.get("chartEntityIds") is not None:
+            apply_chart_hint(payload.get("chartEntityIds"))
         await _runtime_log(
             websocket,
             "info",
@@ -335,6 +428,19 @@ async def _runtime_subscribe_and_stream(
                 hydrated_snapshot, subscription, send_licensed
             ):
                 return
+        if subscription.chart_ids:
+            # 初始补全后仍缺失/不可用的图表实体交给后台退避循环，避免长期占住主推送流。
+            hub = websocket.app.state.studio_ha.state_hub
+            pending_chart_ids = missing_charts(
+                subscription.chart_ids & subscription.entity_ids,
+                await hub.snapshot(subscription.chart_ids),
+            )
+            if pending_chart_ids:
+                tasks.start_soon(
+                    hydrate_chart_states,
+                    (getattr(hub, "runtime_source_identity", ""), getattr(hub, "runtime_epoch", 0)),
+                    pending_chart_ids,
+                )
         while True:
             try:
                 event = await asyncio.wait_for(subscription.queue.get(), timeout=25)
@@ -362,15 +468,19 @@ async def _runtime_subscribe_and_stream(
             if message["type"] == "websocket.disconnect":
                 raise WebSocketDisconnect(code=message.get("code", 1000))
             raw_text = message.get("text")
-            if not raw_text:
+            if not raw_text or len(raw_text) > 1048576:
                 continue
             try:
                 payload = json.loads(raw_text)
-            except (TypeError, ValueError):  # fmt: skip
+            except (TypeError, ValueError, RecursionError):  # fmt: skip
                 logger.debug("实时连接收到非 JSON 客户端消息，已跳过")
                 continue
-            if isinstance(payload, dict) and payload.get("type") == "update_subscription":
+            if not isinstance(payload, dict):
+                continue
+            if payload.get("type") == "update_subscription":
                 await apply_subscription_update(payload)
+            elif payload.get("type") == "chart-hint":
+                apply_chart_hint(payload.get("chartEntityIds"))
 
     # 收包任务同时承担两件事：感知断开、处理订阅增量更新帧。
     async def receive_disconnect() -> None:
@@ -525,7 +635,9 @@ async def _runtime_websocket(websocket: WebSocket, context: dict) -> None:
 
     async def subscribe_and_stream() -> None:
         """等订阅帧 → 建立订阅 → 持续推送。"""
-        await _runtime_subscribe_and_stream(websocket, context, subscription, close_with_log, send_licensed)
+        await _runtime_subscribe_and_stream(
+            websocket, context, subscription, close_with_log, send_licensed, access_allowed
+        )
 
     await _runtime_run_until_closed(websocket, context, subscription, monitor_access, subscribe_and_stream)
     return
@@ -539,3 +651,5 @@ class _RuntimeSubscriptionState:
         self.watching = False
         #: 客户端是否声明能处理 ``state_changed_batch``（新前端在 subscribe 帧里带上）。旧的 SPA 缓存不认识批量帧，所以批量下发必须显式协商，否则会静默不更新。
         self.supports_state_batch = False
+        #: 客户端声明的折线图实体；对其中缺失/不可用的状态走 CHART_RETRY_DELAYS 后台补取。
+        self.chart_ids: set[str] = set()

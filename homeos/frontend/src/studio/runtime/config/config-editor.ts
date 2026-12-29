@@ -12,6 +12,8 @@ import {
   syncPopupPositionSections,
 } from './rendering/popup-position-section'
 import { normalizeTemperatureHumidity } from '@/studio/bridge/temperature-humidity'
+import { incompatibleLight, lightEntries } from '@/studio/shared/light-combinations'
+import { lightState } from '../devices/light/light'
 import { runtimeStyleHref } from '@/studio/shared/util/asset-revision'
 
 import { GENERIC_DEVICE_KINDS, genericDeviceProfile, isGenericDeviceKind } from '../devices/device/device'
@@ -409,10 +411,45 @@ export async function openInteraction3dEditor({
   normalizeBathHeaterBindings()
   const __editorHost: any = {}
   __editorHost.vacuumTraceStatusByEntity = new Map()
+  let dissolvedLightCombinationCount = 0
+  const configuredLightIncompatible = (lightItem: any): boolean => {
+    const entityId = lightItem?.entityId
+    if (!entityId?.startsWith('light.')) return false
+    const stateStore = __editorHost.latestStates || states,
+      entityState = stateStore?.get?.(entityId) ?? stateStore?.[entityId]
+    if (entityState?.available === false || entityState?.newState?.available === false) return false
+    const catalogEntry = (entities || []).find((entity: any) => entity.entityId === entityId) || { entityId }
+    return incompatibleLight(lightState(entityId, entityState, catalogEntry))
+  }
+  /** 复刻上游 `Hn`：成员缺失 / 不足两盏 / 超过上限 / 不兼容彩灯的组合自动解散，原单灯配置保留。 */
+  function reconcileLightCombinations(announce = false): boolean {
+    if (deviceKind !== 'light') return false
+    const combinations = Array.isArray(draftProperties.lightCombinations) ? draftProperties.lightCombinations : []
+    if (!combinations.length) return false
+    const entries = lightEntries(
+        { lights: draftProperties.lights || [], lightCombinations: combinations },
+        configuredLightIncompatible,
+      ),
+      validCombinationIds = new Set(
+        entries.filter((entry: any) => entry.isLightCombination).map((entry: any) => entry.id),
+      )
+    if (validCombinationIds.size === combinations.length) return false
+    const remainingCombinations = combinations.filter((combination: any) => validCombinationIds.has(combination.id)),
+      selectedCombination = combinations.find(
+        (combination: any) => combination.id === text && !validCombinationIds.has(combination.id),
+      )
+    if (selectedCombination) text = selectedCombination.memberIds?.[0] || ''
+    if (remainingCombinations.length) draftProperties.lightCombinations = remainingCombinations
+    else delete draftProperties.lightCombinations
+    const removedCount = combinations.length - remainingCombinations.length
+    if (announce) dissolvedLightCombinationCount += removedCount
+    return true
+  }
   const __linkEditorHost = () => {
     Object.assign(__editorHost, {
       applyKindFlags,
       normalizeBathHeaterBindings,
+      reconcileLightCombinations,
       describeItem,
       normalizeClickAction,
       createElement,
@@ -813,6 +850,11 @@ export async function openInteraction3dEditor({
         renderAirflowSection = value
       },
     )
+    Object.defineProperty(__editorHost, 'dissolvedLightCombinationCount', {
+      get: () => dissolvedLightCombinationCount,
+      enumerable: true,
+      configurable: true,
+    })
   }
   __linkEditorHost()
   attachEditorPanelRendering(__editorHost)
@@ -954,6 +996,7 @@ export async function openInteraction3dEditor({
           sceneMetadata.floors.some((sceneFloorLookup: any) => sceneFloorLookup.id === floorSelection) ||
             (floorSelection = sceneMetadata.floors[0]?.id || '')
           normalizeBathHeaterBindings()
+          reconcileLightCombinations(false)
           renderPanel()
           refreshEditorPreview()
           shouldStartAdding && ((shouldStartAdding = false), queueMicrotask(openAddDialog))

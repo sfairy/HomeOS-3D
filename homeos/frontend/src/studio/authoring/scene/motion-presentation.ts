@@ -2,13 +2,14 @@ export function createMotionPresentation({
   reflections: setReflections,
   shadows: setShadows,
   liveCameraReflections: isLiveCameraEnabled = false,
+  liveFloorReflections: isLiveFloorEnabled = false,
 }: any) {
   let isFloorActive = false,
     isCameraActive = false,
     isAdvanced = false,
     isLiveActive = isLiveCameraEnabled
   function publish() {
-    setReflections(isFloorActive || (isCameraActive && !isLiveActive && !isAdvanced))
+    setReflections(isFloorActive ? !isLiveFloorEnabled : isCameraActive && !isLiveActive && !isAdvanced, isFloorActive)
     setShadows(isFloorActive)
   }
   return {

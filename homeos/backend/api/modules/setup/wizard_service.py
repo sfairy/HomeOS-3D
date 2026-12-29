@@ -108,10 +108,6 @@ class SetupWizardService:
             logger.debug("读取项目布局失败: %s", err)
             return None
 
-    def get_ha_config_snapshot(self) -> dict[str, Any]:
-        layout = self._get_project_layout() or {}
-        ha_config = layout.get("haConfig")
-        return ha_config if isinstance(ha_config, dict) else {}
 
     @staticmethod
     def _ha_config_from_layout(layout: dict[str, Any] | None) -> dict[str, Any]:

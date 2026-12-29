@@ -6,7 +6,6 @@ import time
 from typing import Any
 
 from .messages import (
-    ChannelConfig,
     EmailChannelConfig,
     WebPushChannelConfig,
     WecomChannelConfig,
@@ -131,17 +130,6 @@ class ChannelConfigService:
         self._cache_ttl = 0
 
     # 各通道配置
-    async def get_channel_config(self) -> ChannelConfig:
-        """解析聚合通道配置（缺失分区为 None）。"""
-        layout = await self.get_layout()
-        raw = layout.get("channelConfig") if isinstance(layout, dict) else None
-        raw = raw if isinstance(raw, dict) else {}
-        return ChannelConfig(
-            email=parse_email_config(raw.get("email")),
-            webpush=parse_webpush_config(raw.get("webpush")),
-            wecom=parse_wecom_config(raw.get("wecom")),
-            raw=raw,
-        )
 
     async def get_email_config(self) -> EmailChannelConfig | None:
         """获取 Email 通道配置；未配置时返回 None。"""

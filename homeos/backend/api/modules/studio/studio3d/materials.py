@@ -44,6 +44,8 @@ MATERIAL_LIBRARY_PATH = "static/models/materials/library"
 
 #: 用户材质 id：``mat:<32 位小写 hex>``（与 API 路径同一正则）。
 MATERIAL_ID = re.compile(r"^mat:[0-9a-f]{32}$")
+#: 路径里的用户材质 id 只允许 32 位小写 hex。
+MATERIAL_HEX_ID = re.compile(r"^[0-9a-f]{32}$")
 #: 内置材质 id：``builtin-mat:<slug>``（slug 只允许小写字母/数字/连字符）。
 BUILTIN_MATERIAL_ID = re.compile(r"^builtin-mat:[a-z0-9]+(?:-[a-z0-9]+)*$")
 
@@ -196,6 +198,8 @@ class MaterialStore:
             logger.debug("收紧材质库目录权限失败：%s", self.root, exc_info=True)
 
     def item_dir(self, hex_id: str) -> Path:
+        if not MATERIAL_HEX_ID.fullmatch(hex_id):
+            raise ValueError("材质 id 格式无效。")
         return self.root / hex_id
 
     def texture_path(self, hex_id: str) -> Path:
@@ -313,7 +317,7 @@ class MaterialStore:
     # ── 用户材质写入
     def store(self, hex_id: str, name: object, category: object, target: object, source: Path) -> MaterialRecord:
         """把已落盘的源图处理成材质目录。调用方已完成鉴权与体积限制。"""
-        if not re.fullmatch(r"[0-9a-f]{32}", hex_id):
+        if not MATERIAL_HEX_ID.fullmatch(hex_id):
             raise material_error("材质 id 格式无效。")
         with self.mutation_lock:
             if len(self.list_uploaded()) >= MAX_ITEMS:

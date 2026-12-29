@@ -381,9 +381,6 @@ class DeviceManagementService:
                 }
             )
 
-    def collect_alert_rule_bindings(self, items: list[dict[str, Any]]) -> None:
-        """告警规则（AlertRule.entityId 非空）。保留同步入口兼容旧调用。"""
-        self._append_alert_rule_bindings(items, self._load_alert_rule_binding_rows())
 
     # 批量解绑
     async def unbind_zombies(self, req: dict[str, Any] | None) -> dict[str, Any]:

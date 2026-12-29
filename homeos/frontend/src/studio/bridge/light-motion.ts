@@ -107,12 +107,12 @@ export function lightTransitionDurationMs(
   wasOn: any,
   isOn: any,
   fadeDurationSeconds: any,
-  options: { immediate?: boolean; preview?: boolean; temperatureChanged?: boolean } = {},
+  options: { immediate?: boolean; preview?: boolean; editor?: any; temperatureChanged?: boolean } = {},
 ) {
   return options.immediate
     ? 0
     : wasOn !== isOn
-      ? clampNumber(finiteNumberOr(fadeDurationSeconds, 0.3), 0, 10) * 1000
+      ? clampNumber(finiteNumberOr(fadeDurationSeconds, options.preview || options.editor ? 0.3 : 0.42), 0, 10) * 1000
       : options.preview
         ? options.temperatureChanged
           ? 180
@@ -127,16 +127,25 @@ export function createLightTransition(fromState: any, toState: any, startedAtMs:
     duration: Math.max(0, finiteNumberOr(durationMs, 0)),
   }
 }
+/** 开关灯时的亮度曲线：低亮度段更慢更细腻，避免线性过渡在接近 0 时突然「跳灭」。 */
+export function lightPowerAmount(powerProgress: number) {
+  const edgeDistance = Math.min(powerProgress, 1 - powerProgress),
+    normalized = edgeDistance / 0.3,
+    edgeAmount = edgeDistance < 0.3 ? 0.3 * normalized ** 3 * (1 - normalized / 2) : edgeDistance - 0.15
+  const shaped = edgeAmount / 0.7
+  return powerProgress < 0.5 ? shaped : 1 - shaped
+}
 export function sampleLightTransition(transition: any, nowMs: any) {
   const progress = transition.duration
       ? clampNumber((finiteNumberOr(nowMs, transition.started) - transition.started) / transition.duration, 0, 1)
       : 1,
-    easedProgress = progress * progress * (3 - 2 * progress)
+    easedProgress = progress * progress * (3 - 2 * progress),
+    { from, to } = transition,
+    intensityProgress = !from.intensity || !to.intensity ? lightPowerAmount(progress) : easedProgress
   return {
-    intensity: transition.from.intensity + (transition.to.intensity - transition.from.intensity) * easedProgress,
-    color: transition.from.color.map(
-      (fromChannel: any, colorIndex: any) =>
-        fromChannel + (transition.to.color[colorIndex] - fromChannel) * easedProgress,
+    intensity: progress === 1 ? to.intensity : from.intensity + (to.intensity - from.intensity) * intensityProgress,
+    color: from.color.map(
+      (fromChannel: any, colorIndex: any) => fromChannel + (to.color[colorIndex] - fromChannel) * easedProgress,
     ),
     complete: progress === 1,
   }

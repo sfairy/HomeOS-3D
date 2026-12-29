@@ -77,6 +77,11 @@ export interface StageHandlersHost {
   hasAutoSelectedFloors?: any
   hasIdleIconActivity?: any
   hasPresentedOnce?: any
+  handleImmersiveMessage?: any
+  immersiveActive?: any
+  browsingView?: any
+  syncImmersiveMode?: any
+  resetViewMagnification?: any
   hasStageRect?: any
   idleFocusExitControl?: any
   idleIconDelayUntilMs?: any

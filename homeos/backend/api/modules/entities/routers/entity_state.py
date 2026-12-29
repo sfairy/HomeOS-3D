@@ -91,27 +91,6 @@ def _references(request: Request):
     return request.app.state.entity_references
 
 
-@router.get("/domains")
-async def get_domains(
-    request: Request,
-    user: dict[str, Any] = Depends(require_user),
-):
-    """域汇总：``{domain, count}`` 按数量倒序（前端 domain 筛选条用）。"""
-    store = _store(request)
-    entities = filter_entities_by_access(store.get_all(), user)
-    counts: dict[str, int] = {}
-    for entity in entities:
-        domain = str(entity.get("entity_id") or "").split(".", 1)[0]
-        if domain:
-            counts[domain] = counts.get(domain, 0) + 1
-    return {
-        "domains": [
-            {"domain": domain, "count": count}
-            for domain, count in sorted(counts.items(), key=lambda item: item[1], reverse=True)
-        ]
-    }
-
-
 @router.get("")
 async def get_all_entities(
     request: Request,

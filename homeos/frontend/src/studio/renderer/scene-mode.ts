@@ -1,4 +1,6 @@
 import { entityPowerIsOn, entityToggleCommand } from './entity-power'
+import { independentCommand, sceneModes } from '../shared/independent-actions'
+import { climatePowerCommand, resolveClimateDeviceType } from '../shared/device'
 const switchDomainSet = new Set(['switch', 'input_boolean', 'light', 'fan'])
 
 /** 情景动作的去重 / 订阅总线：同一个控件连点只发一条命令，弹窗里同键的开关同步 pending。 */
@@ -66,41 +68,57 @@ export function resolveSceneControlMode(controlMode: any, entityId = '') {
       ? 'switch'
       : 'scene'
 }
-function sceneModeState(stateEntityId: any, entityState: any, sceneControlMode: any) {
-  const entityStateValue = entityState?.newState?.state ?? entityState?.state,
+export function sceneModeState(stateEntityId: any, entityState: any, sceneControlMode: any) {
+  const stateRecord = entityState?.newState ?? entityState,
+    entityStateValue = stateRecord?.state,
     isMomentary = resolveSceneControlMode(sceneControlMode, stateEntityId) === 'scene'
   return {
     momentary: isMomentary,
     active: !isMomentary && entityPowerIsOn(stateEntityId, entityState),
     available:
       !!stateEntityId &&
+      stateRecord?.available !== false &&
       entityStateValue != null &&
       entityStateValue !== 'unavailable' &&
       (isMomentary || entityStateValue !== 'unknown'),
   }
 }
-function sceneModeCommand(
+export function sceneModeCommand(
   targetEntityId: any,
   stateRecord: any,
   entityControlMode: any,
 ): { domain: any; service: any; entityId: any; data?: any } {
   const sceneState = sceneModeState(targetEntityId, stateRecord, entityControlMode)
   if (!sceneState.available) throw new Error('情景模式关联实体不可用。')
-  const entityDomain = targetEntityId.split('.')[0]
-  return !sceneState.momentary && ['climate', 'media_player', 'water_heater'].includes(entityDomain)
-    ? {
-        ...entityToggleCommand(targetEntityId, stateRecord),
-        entityId: targetEntityId,
-      }
-    : {
-        domain: entityDomain,
-        service: ['button', 'input_button'].includes(entityDomain)
-          ? 'press'
-          : sceneState.momentary || !sceneState.active
-            ? 'turn_on'
-            : 'turn_off',
-        entityId: targetEntityId,
-      }
+  const entityDomain = targetEntityId.split('.')[0],
+    momentaryMode = sceneState.momentary ? 'scene' : 'switch'
+  if (!sceneModes(targetEntityId, stateRecord).includes(momentaryMode))
+    throw new Error('实体不支持当前控制模式，请调整情景设置。')
+  if (entityDomain === 'automation') {
+    const target = sceneState.momentary
+      ? { entityId: targetEntityId, operation: 'trigger', data: { skip_condition: false } }
+      : { entityId: targetEntityId, operation: 'toggle' }
+    return { entityId: targetEntityId, ...independentCommand(target, stateRecord) }
+  }
+  if (entityDomain === 'climate' || entityDomain === 'water_heater') {
+    const resolvedState = stateRecord?.newState ?? stateRecord,
+      deviceType = resolveClimateDeviceType({}, resolvedState, targetEntityId)
+    return {
+      ...climatePowerCommand(targetEntityId, resolvedState, sceneState.momentary || !sceneState.active, deviceType),
+      entityId: targetEntityId,
+    }
+  }
+  if (!sceneState.momentary && entityDomain === 'media_player')
+    return { ...entityToggleCommand(targetEntityId, stateRecord), entityId: targetEntityId }
+  return {
+    domain: entityDomain,
+    service: ['button', 'input_button'].includes(entityDomain)
+      ? 'press'
+      : sceneState.momentary || !sceneState.active
+        ? 'turn_on'
+        : 'turn_off',
+    entityId: targetEntityId,
+  }
 }
 export function bindSceneMode(hostElement: any, navigationElement: any, component: any, sceneRuntime: any) {
   const componentProperties = component.properties || {},
@@ -153,13 +171,16 @@ export function bindSceneMode(hostElement: any, navigationElement: any, componen
     hostElement.setAttribute('aria-busy', String(isActionPending()))
     hostElement.setAttribute(
       'aria-disabled',
-      String(!currentSceneState.available || isActionPending() || !!sceneRuntime.editable),
+      String(
+        sceneRuntime.editable ||
+          (!sceneRuntime.bindSceneGestures && (!currentSceneState.available || isActionPending())),
+      ),
     )
     hostElement.tabIndex = isPopupEntrance
       ? sceneRuntime.editable
         ? -1
         : 0
-      : sceneRuntime.editable || !currentSceneState.available
+      : sceneRuntime.editable || (!sceneRuntime.bindSceneGestures && !currentSceneState.available)
         ? -1
         : 0
     isPopupEntrance
@@ -168,7 +189,10 @@ export function bindSceneMode(hostElement: any, navigationElement: any, componen
     currentSceneState.momentary
       ? hostElement.removeAttribute('aria-pressed')
       : hostElement.setAttribute('aria-pressed', String(currentSceneState.active))
-    hostElement.classList.toggle('is-unavailable', !sceneRuntime.editable && !currentSceneState.available)
+    hostElement.classList.toggle(
+      'is-unavailable',
+      !sceneRuntime.editable && !sceneRuntime.bindSceneGestures && !currentSceneState.available,
+    )
     hostElement.title =
       errorText || (boundEntityId ? (currentSceneState.available ? '' : '关联实体不可用') : '请在编辑器中绑定实体')
     sceneRuntime.onSceneStateChange?.({
@@ -222,7 +246,12 @@ export function bindSceneMode(hostElement: any, navigationElement: any, componen
       sceneRuntime.openScenePopup(component)
       return
     }
-    if (!sceneRuntime.editable && (clickEvent?.stopPropagation(), !(isActionPending() || isDisposed)))
+    if (!sceneRuntime.editable && (clickEvent?.stopPropagation(), !(isActionPending() || isDisposed))) {
+      if (!sceneModeState(boundEntityId, boundEntityState, resolvedControlMode).available) {
+        if (boundEntityId || !sceneRuntime.bindSceneGestures)
+          sceneRuntime.onError?.(new Error('情景模式关联实体不可用。'))
+        return
+      }
       try {
         const sceneCommand = sceneModeCommand(boundEntityId, boundEntityState, resolvedControlMode)
         if (
@@ -266,8 +295,10 @@ export function bindSceneMode(hostElement: any, navigationElement: any, componen
       } finally {
         isDisposed || ((isBusy = false), syncSceneModeUi())
       }
+    }
   }
-  hostElement.addEventListener('click', handleSceneModeClick)
+  if (sceneRuntime.bindSceneGestures) sceneRuntime.bindSceneGestures(hostElement, handleSceneModeClick)
+  else hostElement.addEventListener('click', handleSceneModeClick)
   const sceneActionUnsubscribe =
     sceneActionRequests && sceneActionKey
       ? sceneActionRequests.subscribe(sceneActionKey, (actionState: any) => {
@@ -277,8 +308,22 @@ export function bindSceneMode(hostElement: any, navigationElement: any, componen
             syncSceneModeUi())
         })
       : null
+  let controlSourceGeneration =
+    typeof sceneRuntime.controlSourceGeneration == 'function' ? sceneRuntime.controlSourceGeneration() : undefined
   const sceneModeController = {
     update(nextEntityState: any, nextPreviewState = previewState) {
+      const nextGeneration =
+        typeof sceneRuntime.controlSourceGeneration == 'function' ? sceneRuntime.controlSourceGeneration() : undefined
+      if (controlSourceGeneration !== nextGeneration) {
+        controlSourceGeneration = nextGeneration
+        isBusy = false
+        isPulseActive = false
+        errorText = ''
+        clearTimeout(timeoutId)
+        hostElement.classList.remove('is-error')
+        for (const activeAnimation of runningAnimationSet) activeAnimation.cancel()
+        runningAnimationSet.clear()
+      }
       boundEntityState = nextEntityState
       previewState = nextPreviewState
       syncSceneModeUi()

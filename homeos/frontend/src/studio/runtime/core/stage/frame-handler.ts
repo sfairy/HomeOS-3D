@@ -107,6 +107,7 @@ export function createRunFrame(host: StageHandlersHost) {
       key: host.curtainMotion.poseKey(),
       structure: host.curtainMotion.structureKey(),
       floorIds: host.list,
+      hasLocalShadow: host.curtainMotion.hasLocalShadow,
       moving: host.startupProgress > 0 && (host.curtainMotion.isMoving() || host.nextCoverFeedbackDelay() <= 1000 / 30),
     })
     host.cameraViews.tick(frameTimestamp)

@@ -141,30 +141,6 @@ class AgentSessionStoreService:
         except Exception as exc:  # pragma: no cover
             logger.warning("会话历史落库失败: %s", exc)
 
-    def _append_persisted(self, session_id: str, role: str, content: str) -> None:
-        """追加单条历史（保留给内部/测试调用）。"""
-        self.append_turns_persisted(session_id, [(role, content)])
-        if self._session_factory is None:
-            return
-        try:
-            with self._session_factory() as session:
-                session.add(AgentSessionRow(session_id=session_id, role=role, content=content))
-                session.flush()
-                keep_ids = (
-                    select(AgentSessionRow.id)
-                    .where(AgentSessionRow.session_id == session_id)
-                    .order_by(AgentSessionRow.created_at.desc(), AgentSessionRow.id.desc())
-                    .limit(MAX_TURNS)
-                )
-                session.execute(
-                    delete(AgentSessionRow).where(
-                        AgentSessionRow.session_id == session_id,
-                        AgentSessionRow.id.not_in(keep_ids),
-                    )
-                )
-                session.commit()
-        except Exception as exc:  # pragma: no cover
-            logger.warning("会话历史落库失败: %s", exc)
 
     # 读取 / 写入
     def get(self, session_id: str) -> list[AgentSessionTurn]:

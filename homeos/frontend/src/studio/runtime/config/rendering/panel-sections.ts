@@ -26,9 +26,10 @@ import {
 } from '@/studio/bridge/temperature-humidity'
 import { appendBackgroundOpacityControl } from '../../core/label-appearance'
 import { curtainGroupEntryId } from '../../devices/cover/cover'
-import { lightEntries, ungroupLight } from '@/studio/shared/light-combinations'
+import { lightEntries, MAX_COMBINATION_LIGHTS, ungroupLight } from '@/studio/shared/light-combinations'
 import { randomUUID } from '@/core/base/random-uuid'
 import { bindPickerRow } from './picker-row'
+import { editorLightIncompatible } from './panel-dialogs'
 import { normalizeHeatingBoilerBindings } from './boiler-section'
 import { openConfigurationPicker } from '../configuration-picker'
 import { markerHeightControls } from '@/studio/runtime/core/marker-input'
@@ -923,10 +924,13 @@ export function renderLightCombinationSection(deps: PanelSectionsDeps, combinati
     syncLinkedIconSize,
     openLightCombinationDialog,
   } = deps
-  const allLightEntries = lightEntries({
-    lights: editorHost.getItemList() || [],
-    lightCombinations: editorHost.getLightCombinationList?.() || editorHost.draftProperties.lightCombinations || [],
-  })
+  const allLightEntries = lightEntries(
+    {
+      lights: editorHost.getItemList() || [],
+      lightCombinations: editorHost.getLightCombinationList?.() || editorHost.draftProperties.lightCombinations || [],
+    },
+    (lightItem: any) => editorLightIncompatible(editorHost, lightItem),
+  )
   const lightsById = new Map((editorHost.getItemList() || []).map((lightItem: any) => [lightItem.id, lightItem]))
   const memberCandidates = allLightEntries.filter(
     (entry: any) => entry.floorId === combination.floorId && !entry.isLightCombination && entry.id !== combination.id,
@@ -983,15 +987,21 @@ export function renderLightCombinationSection(deps: PanelSectionsDeps, combinati
     comboList.append(row)
   })
   memberActions.append(
-    editorHost.createElement('p', 'i3d-note', '点击灯名编辑，箭头调整顺序。移出后恢复原按钮，少于两盏时自动解散。'),
+    editorHost.createElement(
+      'p',
+      'i3d-note',
+      `每组 2～${MAX_COMBINATION_LIGHTS} 盏。点击灯名编辑，箭头调整顺序。移出后恢复原按钮，少于两盏时自动解散。`,
+    ),
     comboList,
   )
   const addMemberButton = editorHost.createButton('添加成员', () => {
     if (openLightCombinationDialog) openLightCombinationDialog(combination, true)
   })
-  addMemberButton.disabled = !memberCandidates.length
+  const reachedMemberLimit = (combination.memberIds?.length || 0) >= MAX_COMBINATION_LIGHTS
+  addMemberButton.disabled = reachedMemberLimit || !memberCandidates.length
   addMemberButton.setAttribute('aria-haspopup', 'dialog')
-  if (!memberCandidates.length) addMemberButton.title = '本层没有其他未组合的灯光'
+  if (reachedMemberLimit) addMemberButton.title = `每组最多 ${MAX_COMBINATION_LIGHTS} 盏灯`
+  else if (!memberCandidates.length) addMemberButton.title = '本层没有其他未组合的灯光'
   memberActions.append(addMemberButton)
   memberSection.append(memberActions)
   const behaviorSection = createConfigSection('交互行为')
@@ -1008,6 +1018,14 @@ export function renderLightCombinationSection(deps: PanelSectionsDeps, combinati
       refreshEditorPreview()
     },
   )
+  const adjustTurnsOnCheckbox = editorHost.createElement('input')
+  adjustTurnsOnCheckbox.type = 'checkbox'
+  adjustTurnsOnCheckbox.checked = combination.adjustTurnsOn === true
+  adjustTurnsOnCheckbox.addEventListener('change', () => {
+    combination.adjustTurnsOn = adjustTurnsOnCheckbox.checked
+    refreshEditorPreview()
+  })
+  createSettingRow(behaviorSection, '调节时自动开启已关闭的灯', adjustTurnsOnCheckbox)
   const visibilityRow = editorHost.createElement('div', 'i3d-button-visibility-row')
   behaviorSection.append(visibilityRow)
   for (const [fieldKey, fieldLabel, oppositeKey] of [

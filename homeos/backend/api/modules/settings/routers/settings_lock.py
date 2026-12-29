@@ -4,7 +4,7 @@
 
 前端把 PIN 明文写进布局（``layoutConfig.settingsLock.pin``）有两个问题：
 
-1. **泄露**：布局会随 ``GET /config/project/*``、``/config/all/export``、备份包流转，
+1. **泄露**：布局会随 ``GET /config/project/*`` 与备份包流转，
    任何能读到布局的人都能看到 PIN；测试/排障脚本、第三方集成也算"能读到"。
 2. **可绕过**：判定是 ``pin === layoutConfig.settingsLock.pin``，改一个前端变量就通过。
 

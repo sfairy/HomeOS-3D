@@ -1,3 +1,4 @@
+import { mountDeviceGroundShadow } from '../../core/stage/device-ground-shadow'
 import {
   boundedVacuumMapPoint,
   roborockFloorOffset,
@@ -1651,6 +1652,12 @@ export function createVacuumMotion(
       quaternion: sourceMesh.quaternion.clone(),
       scale: sourceMesh.scale.clone(),
     }))
+    const bodyBounds = new three.Box3()
+    floorMeshes.forEach((bodyMesh: any) => {
+      bodyMesh.geometry.computeBoundingBox()
+      bodyMesh.geometry.boundingBox &&
+        bodyBounds.union(new three.Box3().copy(bodyMesh.geometry.boundingBox).applyMatrix4(bodyMesh.matrix))
+    })
     floorMeshes.forEach((bodyMesh: any) => bodyGroup.attach(bodyMesh))
     bodyGroup.updateMatrix()
     bodyGroup.userData.contactShadowRestMatrix = bodyGroup.matrix.toArray()
@@ -1669,10 +1676,29 @@ export function createVacuumMotion(
         initialized: false,
         heading: {},
         lastEcovacsPosition: { point: null as any },
+        regionLighting: false,
+        removeShadow: null as any,
+        bodyBounds,
       }
     )
   }
+  function toggleVacuumShadow(motionEntry: any, isAway: boolean) {
+    if (isAway === !!motionEntry.removeShadow) return
+    const { mobile } = motionEntry
+    if (isAway) {
+      const size = motionEntry.bodyBounds.getSize(new three.Vector3()),
+        center = motionEntry.bodyBounds.getCenter(new three.Vector3())
+      motionEntry.removeShadow = mountDeviceGroundShadow(three, mobile, size.x, size.z, center.x, center.z)
+      mobile.userData.vacuumAway = true
+    } else {
+      motionEntry.removeShadow?.()
+      motionEntry.removeShadow = null
+      delete mobile.userData.vacuumAway
+      sceneHost.refreshDeviceContactShadow?.(motionEntry.item.floorId)
+    }
+  }
   function disposeMotionEntry(motionEntry: any) {
+    toggleVacuumShadow(motionEntry, false)
     for (const transform of motionEntry.originals) {
       transform.parent.add(transform.mesh)
       transform.mesh.position.copy(transform.position)
@@ -1713,6 +1739,9 @@ export function createVacuumMotion(
         poseRevision += 1
       }
       trackedEntry.item = trackedItem
+      const nextRegionLighting = !!sceneHost.regionLighting
+      trackedEntry.regionLighting !== nextRegionLighting &&
+        ((trackedEntry.regionLighting = nextRegionLighting), (trackedEntry.dirty = true))
       const telemetry = vacuumTelemetry(trackedItem, entityStates, mapFrame, {
         ...computeRestPose(trackedEntry, trackedItem),
         heading: trackedEntry.heading,
@@ -1846,6 +1875,10 @@ export function createVacuumMotion(
         targetWorldPosition.y += groundDelta
         animatedEntry.mobile.position.copy(animatedEntry.model.worldToLocal(targetWorldPosition))
         animatedEntry.mobile.rotation.y = -animatedEntry.angle
+        toggleVacuumShadow(
+          animatedEntry,
+          animatedEntry.regionLighting && (animatedEntry.x !== 0 || animatedEntry.y !== 0 || animatedEntry.angle !== 0),
+        )
         animatedEntry.mobile.updateWorldMatrix(true, true)
         sceneHost.invalidateReflections?.([animatedEntry.item.floorId])
         // 走过一段就记一个点：只在「正在清扫」时记，回充路上不留痕。

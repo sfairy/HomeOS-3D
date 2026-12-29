@@ -16,6 +16,31 @@
         </form>
     </dialog>
 
+    <dialog id="popup-page-dialog" class="settings-dialog" aria-labelledby="popup-page-title">
+        <div class="dialog-heading">
+            <div><span>COMBO POPUP</span>
+                <h2 id="popup-page-title">分页设置</h2>
+            </div><button type="button" class="icon-button" data-dismiss aria-label="关闭">&times;</button>
+        </div>
+        <form class="settings-form">
+            <label><span>页面名称</span><input name="pageName" maxlength="32" required></label>
+            <p class="settings-note" data-legacy-layout hidden>旧布局超过单页容量。启用分页后，超出的模块会按原顺序保留在续页中。</p>
+            <div data-page-settings>
+                <label><span>显示顺序</span><select name="position" aria-label="显示顺序"></select></label>
+                <div class="popup-page-commands">
+                    <button type="button" data-copy>复制页面</button>
+                    <button type="button" data-remove>删除页面</button>
+                </div>
+            </div>
+            <div class="dialog-actions"><button type="button" data-dismiss>取消</button><button type="submit" class="primary">确定</button></div>
+        </form>
+        <div class="delete-warning" hidden>
+            <strong>确认删除「<b></b>」？</strong>
+            <p></p>
+            <div class="dialog-actions"><button type="button" data-cancel>取消</button><button type="button" class="danger" data-confirm>确认删除</button></div>
+        </div>
+    </dialog>
+
     <dialog id="popup-module-dialog" class="settings-dialog popup-module-dialog" aria-labelledby="popup-module-dialog-title">
         <div class="dialog-heading">
             <div><span>POPUP MODULE</span>
@@ -50,7 +75,9 @@
                         data-popup-module-device-type="air-conditioner">空调</button> <button type="button"
                         data-popup-module-device-type="bath-heater">浴霸</button> </div> <input name="deviceType"
                     type="hidden" value="auto">
-            </div> <label><span>模块标题（可选）</span><input name="title" maxlength="128" placeholder="默认使用实体备注"></label>
+            </div>
+            <label><span>所在页面</span><select name="modulePage" aria-label="所在页面"></select></label>
+            <label><span>模块标题（可选）</span><input name="title" maxlength="128" placeholder="默认使用实体备注"></label>
             <div class="dialog-actions"><button id="popup-module-cancel" type="button">取消</button><button
                     class="primary" type="submit">确认</button></div>
         </form>
@@ -360,10 +387,7 @@
         </div>
         <div class="settings-form">
             <div id="error-dialog-message" class="settings-message error"></div>
-            <!-- 配置保存失败时追加一行**可操作**提示 + 一个「检查失效配置」入口。两者默认隐藏，只有错误里带 `configDiagnostics` 时由 `editor-dialogs.ts` 打开。 -->
-            <p id="error-dialog-hint" class="settings-note" hidden></p>
             <div class="dialog-actions"><button id="error-dialog-confirm" class="primary" type="button">知道了</button>
-                <button id="error-dialog-check" class="primary" type="button" hidden>检查失效配置</button>
             </div>
         </div>
     </dialog>

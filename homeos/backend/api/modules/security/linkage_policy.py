@@ -137,8 +137,6 @@ class EntryDelayController:
         pending["cooldownSec"] = max(int(pending.get("cooldownSec") or 0), int(cooldown_sec or 0))
         return changed
 
-    def is_pending(self) -> bool:
-        return self._pending is not None
 
     def absorb(
         self,

@@ -68,7 +68,7 @@ const total = ref(0);
 const items = ref<HistoryItem[]>([]);
 /** 历史列表请求守卫：每次加载自动作废上一次（翻页 / 切 kind 都会重算）。 */
 const historyGuard = createLatestGuard();
-const withdrawPoints = ref("");
+const withdrawPoints = ref<string | number>("");
 const application = ref("");
 const busy = ref(false);
 let requestKey = randomUUID();

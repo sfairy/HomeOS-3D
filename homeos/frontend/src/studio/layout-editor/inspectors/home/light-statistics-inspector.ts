@@ -1,9 +1,11 @@
 /** Light statistics inspector sync */
+import { lightStatistics3dSources } from '@/studio/shared/light-statistics-import'
 import { clampNumber, normalizedFontWeight, roundField } from '../../editor'
 import { setInspectorToggle } from '../basic'
 
 interface LightStatisticsInspectorContext {
   activeProject: any
+  activePagePath?: string
   lightStatisticsActionControlsElement: any
   lightStatisticsCountActiveColorElement: any
   lightStatisticsCountColorElement: any
@@ -102,5 +104,21 @@ export function syncLightStatisticsInspector(ctx: LightStatisticsInspectorContex
   ctx.renderLightStatisticsEntityList(lightStatisticsComponent)
   ctx.lightStatisticsEntityMenuElement.hidden ||
     ctx.renderLightStatisticsEntityOptions(ctx.lightStatisticsEntitySearchElement.value)
+  const inspectorForm = ctx.lightStatisticsEntityButtonElement?.closest?.('#light-statistics-inspector') || null
+  const sourceField = inspectorForm?.querySelector('#light-statistics-source-field') as HTMLElement | null
+  const sourceSelect = inspectorForm?.querySelector('#light-statistics-source') as HTMLSelectElement | null
+  if (sourceSelect && sourceField) {
+    const activePagePath =
+      ctx.activePagePath || ctx.activeProject?.pagePath || ctx.activeProject?.document?.activePagePath
+    const { sources, defaultId } = lightStatistics3dSources(ctx.activeProject?.document, activePagePath)
+    sourceField.hidden = sources.length < 2
+    const owner = JSON.stringify([ctx.activeProject, activePagePath, lightStatisticsComponent.id])
+    const previous = sourceSelect.dataset.owner === owner ? sourceSelect.value : ''
+    sourceSelect.dataset.owner = owner
+    const options = sources.map((source, index) => new Option(`${index + 1}. ${source.label}`, source.id))
+    if (!defaultId && options.length) options.unshift(new Option('请选择 3D 交互来源', ''))
+    sourceSelect.replaceChildren(...options)
+    sourceSelect.value = sources.some((source) => source.id === previous) ? previous : defaultId
+  }
   ctx.syncComponentActionControls(lightStatisticsComponent, ctx.lightStatisticsActionControlsElement)
 }

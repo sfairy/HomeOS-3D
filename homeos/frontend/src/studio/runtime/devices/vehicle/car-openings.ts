@@ -1,6 +1,7 @@
 /** 车辆四门 / 前备箱 / 后备箱的开合动画（`car-opening-motion.js`）。 */
 
 import { CAR_OPENING_PARTS, carOpeningMappingError, carOpeningReading } from './vehicle'
+import { createMotionGroundShadow, opaquePivotBounds } from '../../core/stage/device-ground-shadow'
 
 /** 舱盖（前备箱 / 后备箱）的单段时长。 */
 const CAR_OPENING_LID_MS = 730
@@ -22,6 +23,7 @@ function carOpeningDuration(part: string): number {
 /** 可动件节点上的元数据（来自 GLB 的 `extras`）。 */
 type CarOpeningNode = {
   node: any
+  model: any
   part: string
   axis: 'x' | 'y'
   /** 全开角度（弧度）。 */
@@ -55,13 +57,46 @@ type CarOpeningOptions = {
   requestFrame?: () => void
   /** three 命名空间（只为 `Box3` 记录改前包围盒；缺省时不记录）。 */
   THREE?: any
+  /** 柔光动态地面阴影宿主（含 regionLighting / 接触阴影交接回调）。 */
+  api?: any
   now?: () => number
+}
+
+function canCastOpeningShadow(partNode: CarOpeningNode): boolean {
+  if (!partNode.resident || !partNode.model?.parent || partNode.model.userData?.vehiclePresenceMoving) return false
+  for (let ancestor = partNode.node; ancestor; ancestor = ancestor.parent)
+    if (!ancestor.visible || ancestor.userData?.disableContactShadow) return false
+  return true
+}
+
+function buildOpeningShadow(host: any, partNode: CarOpeningNode) {
+  const bounds = opaquePivotBounds(host.THREE, partNode.node, true)
+  if (bounds.isEmpty()) return null
+  const { min, max } = bounds,
+    tracks =
+      partNode.axis === 'y'
+        ? [{ alongZ: true, start: min.z, end: max.z, x: (min.x + max.x) / 2, y: min.y, radius: 0.18 }]
+        : [
+            {
+              fromHinge: true,
+              start: min.x,
+              end: max.x,
+              y: min.y / 2,
+              z: partNode.part === 'hood' ? max.z / 2 : min.z / 2,
+            },
+          ],
+    motion = createMotionGroundShadow(host, partNode.node, partNode.floorId, partNode.model)
+  return {
+    sync: (moving: boolean, immediate: boolean) => motion.sync(moving, immediate, () => tracks),
+    dispose: motion.dispose,
+  }
 }
 
 export function createCarOpeningMotion({
   setRenderObjects: setRenderObjects = () => {},
   requestFrame: requestFrame = () => {},
   THREE,
+  api: groundShadowApi = null,
   now: now = () => performance.now(),
 }: CarOpeningOptions = {}) {
   let entries = new Map<string, Map<string, CarOpeningEntry>>(),
@@ -69,6 +104,7 @@ export function createCarOpeningMotion({
     indexedRoots: any[] = [],
     indexedRevision: any,
     movingNodes: any[] = [],
+    shadowStateByNode = new Map<any, { partNode: CarOpeningNode; moving: boolean; shadow: any }>(),
     lastSceneId: any,
     lastHaSource: any,
     isDisposed = false
@@ -105,6 +141,7 @@ export function createCarOpeningMotion({
           openingIndex.has(indexKey) || openingIndex.set(indexKey, nodeList)
           nodeList.push({
             node: partNode,
+            model: modelNode,
             part: vehicleOpening,
             axis: openingAxis,
             angle: openingAngle,
@@ -117,29 +154,53 @@ export function createCarOpeningMotion({
     })
   }
 
-  /** 把某个可动件转到目标角度；返回是否真的改了。 */
-  function applyRotation(partNode: CarOpeningNode, amount: number, isMoving: boolean, changes: any[]): void {
+  /** 把某个可动件转到目标角度，并维护柔光动态地面阴影。 */
+  function applyRotation(
+    partNode: CarOpeningNode,
+    amount: number,
+    isMoving: boolean,
+    changes: any[],
+    renderShadow = true,
+    nextShadowStates: Map<any, { partNode: CarOpeningNode; moving: boolean; shadow: any }> | null = null,
+  ): void {
     const targetRotation = amount === 0 ? 0 : partNode.angle * amount,
       currentRotation = partNode.node.rotation[partNode.axis],
       poseChanged = currentRotation !== targetRotation,
-      movingChanged = !!partNode.node.userData.__hbOpeningMoving !== isMoving
-    if (!poseChanged && !movingChanged) return
-    // 角度变了：先把世界矩阵补齐，再记录改前的包围盒（阴影 / 遮挡要据此重算）。
-    let previousBounds: any = null
-    if (poseChanged && partNode.node.parent && THREE?.Box3) {
-      partNode.node.updateWorldMatrix(true, false)
-      previousBounds = new THREE.Box3().setFromObject(partNode.node)
+      previousShadowState = shadowStateByNode.get(partNode.node),
+      previousMoving = previousShadowState ? previousShadowState.moving : !!partNode.node.userData.__hbOpeningMoving,
+      movingChanged = previousMoving !== isMoving
+    let shadow = previousShadowState?.shadow || null
+    if (poseChanged || (movingChanged && renderShadow)) {
+      // 角度变了：先把世界矩阵补齐，再记录改前的包围盒（阴影 / 遮挡要据此重算）。
+      let previousBounds: any = null
+      if (poseChanged && partNode.node.parent && THREE?.Box3 && !groundShadowApi?.regionLighting) {
+        partNode.node.updateWorldMatrix(true, false)
+        previousBounds = new THREE.Box3().setFromObject(partNode.node)
+      }
+      partNode.node.rotation[partNode.axis] = targetRotation
+      partNode.node.updateMatrix()
+      partNode.node.userData.__hbOpeningMoving = isMoving
+      if (poseChanged)
+        changes.push({ model: partNode.node, floorId: partNode.floorId, moving: isMoving, previousBounds })
     }
-    partNode.node.rotation[partNode.axis] = targetRotation
-    partNode.node.updateMatrix()
-    partNode.node.userData.__hbOpeningMoving = isMoving
-    changes.push({ model: partNode.node, floorId: partNode.floorId, moving: isMoving, previousBounds })
+    const dynamicShadow = renderShadow && !!groundShadowApi?.regionLighting && canCastOpeningShadow(partNode)
+    if (shadow && (!renderShadow || !dynamicShadow)) {
+      shadow.dispose?.()
+      shadow = null
+    } else if (renderShadow && dynamicShadow && isMoving && !shadow) {
+      shadow = buildOpeningShadow(groundShadowApi, partNode)
+    }
+    if (shadow && renderShadow) shadow.sync(isMoving, poseChanged)
+    else if (renderShadow && dynamicShadow && !isMoving && poseChanged)
+      groundShadowApi?.refreshDeviceContactShadow?.(partNode.floorId)
+    if (renderShadow && nextShadowStates) nextShadowStates.set(partNode.node, { partNode, moving: isMoving, shadow })
   }
-
   /** 把当前 progress 写到所有可动件上。 */
   function applyAll(): boolean {
     const changes: any[] = [],
-      nextMovingNodes: any[] = []
+      nextMovingNodes: any[] = [],
+      nextShadowStates = new Map<any, { partNode: CarOpeningNode; moving: boolean; shadow: any }>(),
+      renderedNodes = new Set<any>()
     for (const [indexKey, nodeList] of openingIndex) {
       const entryMap = entries.get(indexKey)
       if (!entryMap) continue
@@ -148,11 +209,15 @@ export function createCarOpeningMotion({
         if (!entry) continue
         // 只有主根上的副本参与补间：保留根（备用的同款车）跟着走会让画面出现两辆车在开门。
         const isMoving = partNode.resident && !!entry.motion
-        applyRotation(partNode, entry.amount, isMoving, changes)
+        renderedNodes.add(partNode.node)
+        applyRotation(partNode, entry.amount, isMoving, changes, true, nextShadowStates)
         isMoving && nextMovingNodes.push(partNode.node)
       }
     }
-    // 上一帧在动、这一帧不在动的节点也要收一次尾（把角度归到终点）。
+    // 已移除 / 不再参与渲染的节点：归零并回收它的动态阴影。
+    for (const [previousNode, previousState] of shadowStateByNode)
+      if (!renderedNodes.has(previousNode)) applyRotation(previousState.partNode, 0, false, changes, false, null)
+    shadowStateByNode = nextShadowStates
     for (const previousNode of movingNodes)
       !nextMovingNodes.includes(previousNode) && (previousNode.userData.__hbOpeningMoving = false)
     nextMovingNodes.length === movingNodes.length &&
@@ -280,6 +345,8 @@ export function createCarOpeningMotion({
     dispose() {
       if (isDisposed) return
       isDisposed = true
+      for (const shadowState of shadowStateByNode.values()) shadowState.shadow?.dispose?.()
+      shadowStateByNode.clear()
       entries.clear()
       openingIndex.clear()
       indexedRoots = []

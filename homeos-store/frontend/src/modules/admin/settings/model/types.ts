@@ -80,19 +80,20 @@ export interface SettingsForm {
   smtpHost: string;
   smtpUsername: string;
   mailFrom: string;
-  smtpPort: string;
+  /** `<input type="number">` 在 Vue 运行时会回写 number，留空为 `""`。 */
+  smtpPort: string | number;
   smtpPassword: string;
   smtpClearPassword: boolean;
-  verificationTtlSeconds: string;
-  verificationCooldownSeconds: string;
-  verificationGlobalHourlyLimit: string;
+  verificationTtlSeconds: string | number;
+  verificationCooldownSeconds: string | number;
+  verificationGlobalHourlyLimit: string | number;
   deliveryEmailEnabled: boolean;
   mailTestEmail: string;
   referralEnabled: boolean;
-  referralRatePercent: string;
-  referralWithdrawalFeePercent: string;
-  referralWithdrawalMinPoints: string;
-  deviceReleaseCooldownSeconds: string;
+  referralRatePercent: string | number;
+  referralWithdrawalFeePercent: string | number;
+  referralWithdrawalMinPoints: string | number;
+  deviceReleaseCooldownSeconds: string | number;
 }
 
 export interface SettingsPlaceholders {

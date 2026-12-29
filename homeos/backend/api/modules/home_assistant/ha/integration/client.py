@@ -943,6 +943,46 @@ class HAClient:
         finally:
             await websocket.close()
 
+    async def fetch_cover_journeys(self, entity_id: str, start: str) -> list[dict[str, Any]]:
+        """Single-entity, attribute-preserving read. Never change chart semantics."""
+        encoded_start = quote(start, safe="")
+        params = {
+            "filter_entity_id": entity_id,
+            "significant_changes_only": "0",
+            "skip_initial_state": "1",
+        }
+        try:
+            async with httpx.AsyncClient(
+                timeout=min(float(self.timeout), 30.0),
+                verify=self.verify_tls,
+                headers=self.headers,
+                trust_env=not self._bypass_environment_proxy,
+            ) as client, client.stream(
+                "GET",
+                f"{self.base_url}/api/history/period/{encoded_start}",
+                params=params,
+            ) as response:
+                response.raise_for_status()
+                body = bytearray()
+                async for chunk in response.aiter_bytes(chunk_size=65536):
+                    body.extend(chunk)
+                    if len(body) > 4 * 1024 * 1024:
+                        raise HAClientError("Home Assistant 历史数据超过大小上限。")
+                payload = json.loads(body)
+        except httpx.HTTPStatusError as error:
+            raise HAClientError(f"Home Assistant 历史数据返回 HTTP {error.response.status_code}。") from error
+        except (httpx.HTTPError, ValueError) as error:
+            raise HAClientError(ha_errors.history_fetch_failed(error)) from error
+        if not isinstance(payload, list):
+            return []
+        groups = [group for group in payload if isinstance(group, list)]
+        rows: list[dict[str, Any]] = []
+        for group in groups:
+            for row in group:
+                if isinstance(row, dict) and row.get("entity_id") == entity_id:
+                    rows.append(row)
+        return rows
+
     async def fetch_history(self, entity_id: str, start_time: str) -> list[dict[str, Any]]:
         encoded_start = quote(start_time, safe="")
         params = {

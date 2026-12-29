@@ -565,13 +565,6 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
         self._backpressure_drop_total += 1
         return dropped
 
-    def backpressure_stats(self) -> dict[str, Any]:
-        """背压可观测快照：帧上限、累计丢弃、按连接丢弃数（只读）。"""
-        return {
-            "framesLimit": self._backpressure_frames,
-            "droppedTotal": self._backpressure_drop_total,
-            "connections": dict(self._backpressure_drops),
-        }
 
     def _next_batch_room(self) -> str:
         """生成一次性的广播桶房间名（带自增序号，避免并发广播撞名）。"""

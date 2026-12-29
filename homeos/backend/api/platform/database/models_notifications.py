@@ -137,7 +137,7 @@ class VoiceDeviceGrant(Base):
     allow_voice_wake_word_add: Mapped[bool] = mapped_column(
         "allowVoiceWakeWordAdd", Boolean, nullable=False, default=False, server_default=text("0")
     )
-    #: 「发到手机」未点名时的默认接收人（JSON 字符串数组；空 = 发言人本人）。
+    #: legacy：单用户模型时代「发到手机」未点名时的默认接收人（JSON 字符串数组）。运行时逻辑已移除，仅保留列以兼容存量数据。
     notify_member_ids: Mapped[str | None] = mapped_column("notifyMemberIds", Text, nullable=True)
     #: 房间位置（所属区域 ID / 自定义房间名，≤96 / ≤32 字符）。
     area_id: Mapped[str | None] = mapped_column("areaId", String(96), nullable=True)

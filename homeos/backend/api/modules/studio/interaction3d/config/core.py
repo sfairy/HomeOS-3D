@@ -66,6 +66,9 @@ def validate_core_sections(ctx: ValidationContext, properties: dict) -> None:
         'lightCombinations',
         'uniformOverviewStack',
         'focusVignetteStrength',
+        'immersiveMode',
+        'immersiveScale',
+        'hideSidebarWhenZoomed',
         'hideIconsWhileRotating',
         # 单层浏览手势开关：默认关闭（缺省视为旧行为），只接受布尔。
         'viewGesturesEnabled',
@@ -99,6 +102,18 @@ def validate_core_sections(ctx: ValidationContext, properties: dict) -> None:
     with ctx.scope('viewGesturesEnabled'):
         if 'viewGesturesEnabled' in properties and not isinstance(properties['viewGesturesEnabled'], bool):
             ctx.fail('手势开关需要是布尔值。')
+    with ctx.scope('hideSidebarWhenZoomed'):
+        if 'hideSidebarWhenZoomed' in properties and not isinstance(properties['hideSidebarWhenZoomed'], bool):
+            ctx.fail()
+    with ctx.scope('immersiveMode'):
+        if 'immersiveMode' in properties and not isinstance(properties['immersiveMode'], bool):
+            ctx.fail()
+    with ctx.scope('immersiveScale'):
+        if not ctx.number(properties.get('immersiveScale', 110), 50, 150):
+            ctx.fail(reason='沉浸缩放比例应在 50% 到 150% 之间。')
+    if properties.get('immersiveMode') and properties.get('layoutMode', 'free') != 'fill':
+        with ctx.scope('immersiveMode'):
+            ctx.fail(reason='请先将 3D 交互布局设为「铺满」，再开启沉浸式交互。')
     # 壁挂炉面板只有两种实际形态：温控卡 / 空调卡。顶层键与 item 上的同名键（``environment.heatingBoilers[].heatingPanelStyle``）必须同一口径：前端写的是 ``climate``，早期文档里可能有 ``air-conditioner`` —— 三个都放行，只拒绝未知值。
     with ctx.scope('heatingPanelStyle'):
         if properties.get('heatingPanelStyle', 'thermostat') not in {'thermostat', 'climate', 'air-conditioner'}:

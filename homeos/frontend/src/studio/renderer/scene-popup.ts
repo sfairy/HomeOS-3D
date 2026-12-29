@@ -144,6 +144,7 @@ export function createScenePopupView({
           cleanup: (cleanupCallback: () => void) => cleanupCallbacks.push(cleanupCallback),
           sceneActionRequests,
           sceneActionKey: scenePopupActionKey(sceneComponent, popupItem, popupContext.sceneActionScope),
+          ...(popupContext.gestureContext || {}),
           onSceneStateChange({
             state: tileState,
             pending: isPending,

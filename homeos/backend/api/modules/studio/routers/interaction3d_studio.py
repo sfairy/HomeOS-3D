@@ -1,9 +1,9 @@
-"""两条 3D 路由：配置诊断 + 按场景下发装饰模型。
+"""按场景下发装饰模型的 3D 路由。
 
 单独成路由器（而不是塞进 `interaction3d.py`）的理由：
 
 - `api.py` 已经很大，每加一条路由都在继续堆高它；
-- 两条路由都不共享「控制」那条链路的上下文，只有一个共同前提：场景访问权。
+- 这条路由不共享「控制」那条链路的上下文，前提是场景访问权。
 
 挂载方式仍是 `router.include_router(...)`，因此 `route_inventory` 的 openapi 快照
 能照常看到它们（它是构造真实 FastAPI 应用后读 `openapi`，不是静态扫装饰器）。
@@ -13,27 +13,14 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import FileResponse
-from starlette.concurrency import run_in_threadpool
 
-from ..interaction3d.access import require_access, require_scene_transfer
-from ..interaction3d.config_diagnostics import ConfigDiagnosticsRequest, diagnostic_payload
+from ..interaction3d.access import require_scene_transfer
 from ..interaction3d.scene_io import MODEL_ID_PATTERN, load_scene_document, scene_model_ids
 from ..studio3d.models import MODEL_CONTENT_TYPE
 from ....dependencies import LicensedViewer
 from ....platform.http.errors import BusinessException, ErrorCode, api_error
 
 router = APIRouter(tags=["3D interaction"])
-
-
-@router.post("/config-diagnostics", response_model=None)
-async def config_diagnostics(payload: ConfigDiagnosticsRequest, request: Request):
-    """只读检查一份 3D 控件配置（「检查失效配置」）。
-
-    与保存路径共用 `config_diagnostics.CONFIG_SECTIONS`：永不拒绝请求，固定返回
-    `{valid, findings}`，让前端把失败项逐条列出来。
-    """
-    await run_in_threadpool(require_access, request)
-    return diagnostic_payload(payload.properties)
 
 
 @router.get("/scenes/{scene_id}/models/{asset_id}")

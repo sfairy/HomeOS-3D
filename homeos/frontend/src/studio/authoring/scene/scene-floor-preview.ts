@@ -9,6 +9,7 @@ import { trialPlacements } from '../plan/levels-trial'
 import { createFloorCopy, reorderFloors } from '../plan/floor-actions'
 import { generateId } from '../editor/naming'
 import { confirmFloorDeletion } from '../editor/dialogs'
+import { prepareFloorRoots } from './floor/transition'
 
 export function getPreviewFloorMode(runtime: StudioAppRuntime) {
   return runtime.appCtx.studioProject?.previewFloorMode === 'all' && runtime.appCtx.studioProject.floors.length > 1
@@ -59,6 +60,26 @@ export function rebuildFloorLayers(runtime: StudioAppRuntime, floorRebuildOption
     runtime.assetLoaderState.revision++
     return
   }
+  const canChunkFloorRoots =
+    runtime.getPreviewFloorMode() === 'all' &&
+    !runtime.appCtx.isExporting &&
+    !floorRebuildOptions.sync &&
+    typeof window !== 'undefined' &&
+    typeof MessageChannel !== 'undefined'
+  if (canChunkFloorRoots) {
+    const previousPreparation = floorRootPreparations.get(runtime)
+    previousPreparation?.abort.abort()
+    const token = Symbol('floor-root-preparation')
+    const abort = new AbortController()
+    floorRootPreparations.set(runtime, { abort, token })
+    prepareFloorRootsForRuntime(runtime, token, abort.signal, floorRebuildOptions).catch((error: any) => {
+      floorRootPreparations.get(runtime)?.token === token && floorRootPreparations.delete(runtime)
+      runtime.showToast?.('场景生成失败：' + (error?.message || error), 'error')
+    })
+    return
+  }
+  floorRootPreparations.get(runtime)?.abort.abort()
+  floorRootPreparations.delete(runtime)
   // 预览重建期间先不销毁旧材质/几何，交给交接队列在渲染帧结束后统一回收。
   const rebuildFloors = () => {
     for (const _floorLayerEntry of runtime.buildFloorsAsync(floorRebuildOptions));
@@ -69,6 +90,136 @@ export function rebuildFloorLayers(runtime: StudioAppRuntime, floorRebuildOption
         !runtime.isEmbeddedStage && !runtime.appCtx.isRenderSuppressed && !document.hidden,
       )
     : rebuildFloors()
+}
+
+const floorRootPreparations = new WeakMap<StudioAppRuntime, { abort: AbortController; token: symbol }>()
+
+async function prepareFloorRootsForRuntime(
+  runtime: StudioAppRuntime,
+  token: symbol,
+  signal: AbortSignal,
+  { preserveLightCache: preserveLightCacheSnapshot = false } = {},
+): Promise<void> {
+  const rootForFloors = runtime.appCtx.sceneRootNode
+  if (!rootForFloors) return
+  const viewModelForFloors = runtime.appCtx.studioState,
+    activeFloorId = runtime.appCtx.activeFloorId,
+    sceneOrigin = runtime.appCtx.sceneModelOrigin,
+    floorsByElevation = [...runtime.appCtx.studioProject.floors].sort(
+      (firstFloor, secondFloor) => firstFloor.elevation - secondFloor.elevation,
+    ),
+    floorGap = runtime.appCtx.pendingRuntimeSettings
+      ? finite(runtime.appCtx.studioProject.exportFloorGap, 3)
+      : finite(runtime.appCtx.studioProject.previewFloorGap, 3)
+  runtime.stageLoadTiming('model-build')
+  runtime.refreshBaseLighting()
+  runtime.disposeFloorScene()
+  runtime.refreshSceneRender({
+    shadows: true,
+    scene: true,
+    preserveLightCache: preserveLightCacheSnapshot,
+  })
+  const isStillCurrent = () =>
+    floorRootPreparations.get(runtime)?.token === token &&
+    !signal.aborted &&
+    runtime.appCtx.sceneRootNode === rootForFloors &&
+    runtime.getPreviewFloorMode() === 'all' &&
+    !runtime.appCtx.isExporting
+  const result = await prepareFloorRoots({
+    signal,
+    current: isStillCurrent,
+    missing: () => floorsByElevation.map((floorRecord) => floorRecord.id),
+    create: (floorId: string) => {
+      const floorRecord = floorsByElevation.find((candidate) => candidate.id === floorId)
+      const floorGroupContainer = new THREE.Group()
+      floorGroupContainer.name = 'floor-' + floorId
+      floorGroupContainer.userData.floorId = floorId
+      floorGroupContainer.userData.floorUnderfloorHeating = floorRecord?.underfloorHeating === true
+      return {
+        id: floorId,
+        floorRecord,
+        node: floorGroupContainer,
+        built: false,
+      }
+    },
+    steps: (record: any, stepIsCurrent: () => boolean) =>
+      (function* (floorBuildRecord: any) {
+        const floorRecord = floorBuildRecord.floorRecord,
+          floorGroupContainer = floorBuildRecord.node
+        try {
+          runtime.appCtx.sceneRootNode = floorGroupContainer
+          runtime.appCtx.studioState = floorRecord.scene
+          runtime.appCtx.activeFloorId = floorRecord.id
+          runtime.appCtx.sceneModelOrigin = {
+            x: finite(floorRecord.originX, 0),
+            y: finite(floorRecord.originY, 0),
+          }
+          runtime.buildStudioScene({
+            preserveLightCache: preserveLightCacheSnapshot,
+          })
+          floorBuildRecord.built = true
+        } catch (floorBuildError: any) {
+          runtime.disposeObjectTree(floorGroupContainer)
+          throw floorBuildError
+        } finally {
+          runtime.appCtx.sceneRootNode = rootForFloors
+          runtime.appCtx.studioState = viewModelForFloors
+          runtime.appCtx.activeFloorId = activeFloorId
+          runtime.appCtx.sceneModelOrigin = sceneOrigin
+        }
+        yield
+        stepIsCurrent()
+      })(record),
+    ready: (record: any) => record.built === true,
+    release: (record: any) => {
+      if (!record?.node?.parent) runtime.disposeObjectTree(record.node)
+    },
+    publish: (records: Map<string, any>) => {
+      if (!isStillCurrent()) return
+      for (const [floorSortIndex, floorRecord] of floorsByElevation.entries()) {
+        const floorBuildRecord = records.get(floorRecord.id)
+        if (!floorBuildRecord) continue
+        const floorGroupContainer = floorBuildRecord.node
+        if (floorSortIndex > 0) {
+          for (const preserveLightCacheSnapshotFloorChildObject of [...floorGroupContainer.children])
+            if (['background', 'grid'].includes(preserveLightCacheSnapshotFloorChildObject.userData?.exportRole)) {
+              if (runtime.isEmbeddedStage) {
+                preserveLightCacheSnapshotFloorChildObject.userData.floorBackgroundHidden = true
+                preserveLightCacheSnapshotFloorChildObject.visible = false
+                continue
+              }
+              floorGroupContainer.remove(preserveLightCacheSnapshotFloorChildObject)
+              runtime.disposeObjectTree(preserveLightCacheSnapshotFloorChildObject)
+            }
+        }
+        floorGroupContainer.position.set(
+          finite(floorRecord.offsetX, 0),
+          floorSortIndex * floorGap,
+          finite(floorRecord.offsetZ, 0),
+        )
+        floorGroupContainer.rotation.y = -THREE.MathUtils.degToRad(finite(floorRecord.rotation, 0))
+        rootForFloors.add(floorGroupContainer)
+      }
+      runtime.appCtx.sceneRootNode = rootForFloors
+      runtime.appCtx.studioState = viewModelForFloors
+      runtime.appCtx.activeFloorId = activeFloorId
+      runtime.appCtx.sceneModelOrigin = sceneOrigin
+      runtime.setupSceneShadows(rootForFloors, {
+        rebuildAtlas: !preserveLightCacheSnapshot,
+      })
+      runtime.computeSceneExtent()
+      runtime.refreshSceneRender({
+        shadows: true,
+        scene: true,
+        preserveLightCache: preserveLightCacheSnapshot,
+      })
+    },
+  })
+  const wasStillCurrent = floorRootPreparations.get(runtime)?.token === token
+  if (wasStillCurrent) floorRootPreparations.delete(runtime)
+  if (result && wasStillCurrent && !result.commit()) {
+    runtime.showToast?.('场景已变化，已取消过期的楼层生成。', 'warning')
+  }
 }
 
 export function* buildFloorsAsync(

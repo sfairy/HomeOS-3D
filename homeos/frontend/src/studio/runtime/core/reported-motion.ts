@@ -121,3 +121,92 @@ export function railCorrection(
     duration: 400,
   }
 }
+
+/** 一次外推行程的轨迹状态（`previewCoverTravel` / `continueCoverTravel`）。 */
+export interface CoverTravelState {
+  motion: MotionCurve | null
+  probe: { until: number; end: number; to: number } | null
+  position?: number | null
+}
+
+/** 开合设备「已关门」时刻：仅当设备确认合拢且没有梦幻帘歧义时可信。 */
+export function coverRailClosedAt(raw: any, dream?: boolean): number | null {
+  const memory = raw?.coverMemory
+  if (!((!dream || memory?.closedNative === true) && Number.isFinite(memory?.closedAt))) return null
+  return memory.closedAt
+}
+
+/**
+ * 行程时长（ms）：手动配置（5–180s）优先，其次后端学习值（1–600s），最后回退默认值。
+ * 普通窗帘与晾衣架按物理开合方向读取 `coverTravel.open/close`。
+ */
+export function travelMillis(
+  raw: any,
+  opening: boolean,
+  manualSeconds: number | null | undefined,
+  fallback = 20000,
+): number {
+  if (Number.isFinite(manualSeconds) && (manualSeconds as number) >= 5 && (manualSeconds as number) <= 180)
+    return (manualSeconds as number) * 1000
+  const learned = raw?.coverTravel?.[opening ? 'open' : 'close']
+  if (typeof learned === 'number' && Number.isFinite(learned) && learned >= 1 && learned <= 600) return learned * 1000
+  return fallback
+}
+
+/**
+ * 设备已经离开端点多久（ms）。只在「刚离开端点且状态仍为 opening/closing」时返回，
+ * 用于把收到第一帧 transient 之前的行程补回来。
+ */
+export function motionAge(
+  raw: any,
+  position: number | null,
+  direction: number,
+  travelMs: number,
+  wallNowMs = Date.now(),
+): number | null {
+  if (raw?.attributes?.assumed_state || position !== (direction === 1 ? 0 : 100)) return null
+  if (!['opening', 'closing'].includes(raw?.state)) return null
+  const changedAt = Date.parse(raw.lastChanged || raw.last_changed || '')
+  const updatedAt = Date.parse(raw.updatedAt || raw.last_updated || '')
+  const age = wallNowMs - changedAt
+  return updatedAt === changedAt && age >= 0 && age < travelMs ? age : null
+}
+
+/** 构造一段完整行程（0–100 空间）。 */
+export function coverTravel(from: number, to: number, start: number, travelMs: number): MotionCurve {
+  return { from, to, start, duration: Math.max(180, (Math.abs(to - from) / 100) * travelMs) }
+}
+
+/** 乐观预览先走半程并开探测窗口；设备有真实反馈时由 `railCorrection` 接管。 */
+export function previewCoverTravel(motion: MotionCurve, probeEnabled: boolean): CoverTravelState {
+  if (!probeEnabled) return { motion, probe: null }
+  const { from, to, start, duration } = motion,
+    half = Math.min(900, duration / 2)
+  return {
+    motion: { ...motion, to: from + Math.sign(to - from) * Math.min(1, Math.abs(to - from) / 2), duration: half },
+    probe: { until: start + half, end: start + duration, to },
+  }
+}
+
+/** 探测窗口结束后把剩余行程续上。 */
+export function continueCoverTravel<T extends CoverTravelState>(entry: T, nowMs: number): void {
+  if (!entry.probe || nowMs < entry.probe.until) return
+  const { until, end, to } = entry.probe
+  entry.position = entry.motion?.to ?? entry.position
+  entry.motion = { from: entry.position ?? to, to, start: until, duration: Math.max(180, end - until) }
+  entry.probe = null
+}
+
+/** 未观测到任何位置变化时，给操作状态机的受理截止时间留出回声窗口。 */
+export function echoUntil(
+  start: number,
+  initialPosition: number | null,
+  target: number | null,
+  travelMs: number,
+  observed: boolean,
+  deadline: number,
+): number {
+  if (observed || initialPosition === null || target === null || Math.abs(target - initialPosition) === 100)
+    return deadline
+  return Math.min(deadline, start + Math.max(180, (travelMs * Math.abs(target - initialPosition)) / 100) + 2000)
+}

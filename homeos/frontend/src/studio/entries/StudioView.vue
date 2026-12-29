@@ -1761,6 +1761,23 @@ onBeforeUnmount(() => {
                                     <option value="-1">向下（局部）</option>
                                 </select></label>
                                 <button type="button" id="curtain-arc-fit">贴合附近弧墙</button>
+                            </div>
+                            <div id="curtain-bend-fields" hidden>
+                                <input type="hidden" id="curtain-bend-edge" value="main" />
+                                <div class="curtain-bend-edges" role="group" aria-label="选择要调整的轨道段">
+                                    <button type="button" data-curtain-edge="left" aria-pressed="false">左侧返边</button>
+                                    <button type="button" data-curtain-edge="main" aria-pressed="true">主边</button>
+                                    <button type="button" data-curtain-edge="right" aria-pressed="false">右侧返边</button>
+                                </div>
+                                <div class="field-grid">
+                                    <label>弯曲距离（cm）<input id="curtain-bend-distance" type="number" min="0" step="0.1" /></label>
+                                    <label>弯曲方向<select id="curtain-bend-direction">
+                                            <option value="1">向外</option>
+                                            <option value="-1">向内</option>
+                                        </select></label>
+                                </div>
+                                <button type="button" id="curtain-bend-flat">拉直本段</button>
+                                <p id="curtain-bend-hint" class="inspector-note"></p>
                             </div> <label id="curtain-corner-field" class="door-type-field"
                                 hidden><span>转角位置</span><select id="curtain-corner">
                                     <option value="left">主边左侧</option>

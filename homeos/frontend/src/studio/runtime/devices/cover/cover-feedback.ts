@@ -1,3 +1,12 @@
+import {
+  continueCoverTravel,
+  coverTravel,
+  motionAge,
+  previewCoverTravel,
+  travelMillis,
+} from '@/studio/runtime/core/reported-motion'
+import type { CoverTravelState } from '@/studio/runtime/core/reported-motion'
+
 /**
  * 三次 Hermite 切线缓动（两端切线为 0，等价 smoothstep）。
  * 单独导出便于测试：窗帘、电机、梦幻帘共用同一条曲线。
@@ -11,7 +20,7 @@ export function createCoverFeedback({
   now: now = () => performance.now(),
   smoothingTime: smoothingTime = 180,
   commandPreview: commandPreview = false,
-  travelTime: travelTime = 6000,
+  travelTime: travelTime = 20000,
   storage: storage,
   scope: scope,
   wallNow: wallNow = () => Date.now(),
@@ -40,6 +49,16 @@ export function createCoverFeedback({
 } = {}) {
   const feedbackByEntityId = new Map()
   let feedbackRevision = 0
+  /**
+   * 该设备按物理开合方向计算出的行程时长（ms）。
+   * 优先级：叶片固定 smoothingTime > 后端 coverTravel 学习值 / 手动配置 > 默认 travelTime。
+   * 方向换算：晾衣架 `travelReversed` 把物理方向反转，避免把上升时长套到下降。
+   */
+  function travelTimeFor(trackedEntry: any, direction = trackedEntry.intent?.direction): number {
+    if (trackedEntry.actual.axis === 'blade') return travelTime
+    const opening = trackedEntry.actual.travelReversed ? direction < 0 : direction > 0
+    return trackedEntry.actual.travelTime ?? travelMillis(trackedEntry.actual.raw, opening, null, travelTime)
+  }
   const readLastUpdated = (state: any) => Date.parse(state.raw?.last_updated ?? state.raw?.updatedAt ?? ''),
     storageKeyFor = (entityId: any) => (scope ? 'hb-cover-presentation:v1:' + scope + ':' + entityId : null),
     shouldPersist = (entry: any) =>
@@ -152,6 +171,7 @@ export function createCoverFeedback({
     return true
   }
   function advanceMotion(trackedEntry: any, timeMs: any) {
+    if (trackedEntry.probe) continueCoverTravel(trackedEntry as CoverTravelState, timeMs)
     if (!trackedEntry.motion) return false
     const {
         from: fromPosition,
@@ -165,7 +185,7 @@ export function createCoverFeedback({
       motionProgress = commandPreview ? coverEaseTangent(linearProgress) : linearProgress
     return (
       (trackedEntry.position = fromPosition + (toPosition - fromPosition) * motionProgress),
-      motionProgress === 1 && (trackedEntry.motion = null),
+      motionProgress === 1 && ((trackedEntry.motion = null), (trackedEntry.probe = null)),
       true
     )
   }
@@ -182,10 +202,11 @@ export function createCoverFeedback({
       return
     }
     if (retargetedEntry.motion?.to === targetPosition) return
+    retargetedEntry.probe = null
     const remainingDistance = Math.abs(targetPosition - retargetedEntry.position),
       retargetDurationMs =
         isResumable && !retargetedEntry.actual.moving && retargetedEntry.intent?.service !== 'stop_cover'
-          ? Math.max(smoothingTime, Math.min(1200, (remainingDistance / 100) * travelTime))
+          ? Math.max(smoothingTime, Math.min(1200, (remainingDistance / 100) * travelTimeFor(retargetedEntry)))
           : smoothingTime
     retargetedEntry.motion =
       remainingDistance === 0
@@ -205,6 +226,7 @@ export function createCoverFeedback({
         actual: nextState,
         position: nextState.position,
         motion: null as any,
+        probe: null as any,
         intent: null as any,
         token: null as any,
         error: '',
@@ -260,6 +282,32 @@ export function createCoverFeedback({
       return
     }
     refreshStall(stateEntry, now())
+    // 反馈缺失时的外部行程外推：设备只报 opening/closing、不报实时位置（或有位置但没更新方向），
+    // 用学习到的完整行程时间补出移动；一旦真实位置上报，下面的分支会立即接管（反馈优先）。
+    if (
+      commandPreview &&
+      nextState.available &&
+      nextState.moving &&
+      !stateEntry.intent &&
+      !stateEntry.motion &&
+      !stateEntry.probe &&
+      nextState.axis !== 'blade' &&
+      nextState.estimateMotion !== false
+    ) {
+      const estimateDirection = nextState.opening ? 1 : -1,
+        travel = travelTimeFor(stateEntry, estimateDirection),
+        target = estimateDirection > 0 ? 100 : 0,
+        anchor = stateEntry.position ?? (estimateDirection > 0 ? 0 : 100),
+        wallAge =
+          nextState.positionReported && nextState.position !== null
+            ? motionAge(nextState.raw, nextState.position, estimateDirection, travel, wallNow())
+            : null
+      if (anchor !== null && anchor !== target && !isPositionChanged && !previousState.moving) {
+        const startedAt = wallAge !== null ? now() - wallAge : now()
+        stateEntry.motion = coverTravel(anchor, target, startedAt, travel)
+        stateEntry.estimated = true
+      }
+    }
 
     if (
       stateEntry.estimated &&
@@ -321,6 +369,7 @@ export function createCoverFeedback({
     advanceMotion(commandEntry, now())
     commandEntry.error = ''
     commandEntry.token = token
+    commandEntry.probe = null
     const draftPosition = commandEntry.draft
     commandEntry.draft = null
     commandEntry.bladeHold = null
@@ -348,7 +397,7 @@ export function createCoverFeedback({
       (commandEntry.motion = null),
       (commandEntry.estimated = true),
       commandEntry.actual.axis === 'blade' && (commandEntry.bladeHold = intentTarget))
-    ;(command.service === 'stop_cover' || defer) && (commandEntry.motion = null)
+    ;(command.service === 'stop_cover' || defer) && ((commandEntry.motion = null), (commandEntry.probe = null))
     commandEntry.intent = {
       service: command.service,
       target: intentTarget,
@@ -373,23 +422,27 @@ export function createCoverFeedback({
     )
       return false
     advanceMotion(previewEntry, now())
-    const startPosition = previewEntry.position ?? 0,
-      previewTargetPosition = previewEntry.intent.target
+    const startPosition = previewEntry.position ?? (previewEntry.intent.target === 0 ? 100 : 0),
+      previewTargetPosition = previewEntry.intent.target,
+      travel = travelTimeFor(previewEntry),
+      previewState =
+        startPosition === previewTargetPosition
+          ? { motion: null, probe: null }
+          : previewCoverTravel(
+              coverTravel(startPosition, previewTargetPosition, now(), travel),
+              !!previewEntry.actual.positionReported &&
+                !previewEntry.actual.assumed &&
+                previewEntry.actual.overallFeedbackAvailable !== false,
+            )
     return (
       (previewEntry.position = startPosition),
       (previewEntry.estimated =
+        !!previewEntry.actual.assumed ||
         startPosition !== previewTargetPosition ||
         previewEntry.actual.position !== previewTargetPosition ||
         previewEntry.railUnconfirmed),
-      (previewEntry.motion =
-        startPosition === previewTargetPosition
-          ? null
-          : {
-              from: startPosition,
-              to: previewTargetPosition,
-              start: now(),
-              duration: Math.max(180, (Math.abs(previewTargetPosition - startPosition) / 100) * travelTime),
-            }),
+      (previewEntry.motion = previewState.motion),
+      (previewEntry.probe = previewState.probe),
       savePresentation(previewEntityId, previewEntry),
       (feedbackRevision += 1),
       true
@@ -401,6 +454,7 @@ export function createCoverFeedback({
       ? false
       : (advanceMotion(failedEntry, now()),
         (failedEntry.motion = null),
+        (failedEntry.probe = null),
         (failedEntry.intent = null),
         (failedEntry.draft = null),
         (failedEntry.bladeHold = null),
@@ -547,3 +601,13 @@ export function createCoverFeedback({
     },
   }
 }
+
+export {
+  continueCoverTravel,
+  coverRailClosedAt,
+  coverTravel,
+  echoUntil,
+  motionAge,
+  previewCoverTravel,
+  travelMillis,
+} from '@/studio/runtime/core/reported-motion'

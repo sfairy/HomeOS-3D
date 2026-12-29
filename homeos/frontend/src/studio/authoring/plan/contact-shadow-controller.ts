@@ -8,7 +8,7 @@ import { createContactShadowPoseResolver } from './annotations'
 import { SURFACE_MAX_LEVELS, selectSurfacePlanes } from './contact-shadow-surfaces'
 import { stableModelTextureKey } from '../app/cache'
 
-import { findAncestorField as findUserFieldInAncestors, isVisibleWithin as isVisibleWithAncestors } from './scene-graph'
+import { findAncestorField as findUserFieldInAncestors } from './scene-graph'
 
 /** 接触阴影的处理器：地面支撑层探测 + 生命周期。祖先链查询（找 `userData` 字段、判可见性）已收进 `./scene-graph` —— 与 `region-lights.ts` 共用同一份实现，避免两处对 `visible` 的判定口径分叉。 */
 function isContactCasterMaterial(candidateMaterial: any) {
@@ -139,6 +139,8 @@ export function createContactShadowController({
   maxSurfaceLevels: policyMaxSurfaceLevels = 32,
   idleResolution: policyIdleResolution = policyResolution,
   idleSurfaceResolution: policyIdleSurfaceResolution = policySurfaceResolution,
+  /** 嵌入舞台：运动设备的临时阴影延迟到停稳后再烘焙，运动期间只更新局部手影。 */
+  deferTransientCaptures: deferTransientCaptures = false,
 }: any) {
   const settings = {
       enabled: true,
@@ -180,6 +182,11 @@ export function createContactShadowController({
       cachedBytes: 0,
       persistentHits: 0,
       cachedLayouts: 0,
+      deferredPoseUpdates: 0,
+      settledPoseCaptures: 0,
+      get pendingDevicePoses() {
+        return pendingDevicePoseFloorIds.size
+      },
       disposed: false,
     },
     floorStatesById = new Map(),
@@ -219,7 +226,32 @@ export function createContactShadowController({
           pendingSurfaceBakesByFloorId.delete(surfaceBakeFloorId)
         }
   }
-  const set = new Set()
+  const set = new Set(),
+    /** 当前等待停稳后再烘焙的楼层（运动设备临时阴影延迟捕获）。 */
+    pendingDevicePoseFloorIds = new Set<string>(),
+    /** 本次同步周期内按临时状态处理的楼层。 */
+    transientFloorIds = new Set<string>(),
+    /** 运动结束后强制重拍接触影的楼层。 */
+    refreshPoseFloorIds = new Set<string>(),
+    /** 每层最近一次 invalidate 的 transient 标记。 */
+    transientModeByFloorId = new Map<string, boolean>(),
+    /** 捕获完成回调（局部动态手影 -> 静态接触影交接）。 */
+    afterCaptureCallbacks = new Map<string, Set<() => void>>()
+  function afterCapture(floorId: any, callback: () => void, { entering = false }: { entering?: boolean } = {}) {
+    if (isDisposed) return undefined
+    const key = String(floorId)
+    if (entering && !floorStatesById.get(key)?.uniforms?.plan2ContactOpacity?.value) return undefined
+    let callbacks = afterCaptureCallbacks.get(key)
+    if (!callbacks) {
+      callbacks = new Set()
+      afterCaptureCallbacks.set(key, callbacks)
+    }
+    callbacks.add(callback)
+    return () => {
+      callbacks!.delete(callback)
+      !callbacks!.size && afterCaptureCallbacks.get(key) === callbacks && afterCaptureCallbacks.delete(key)
+    }
+  }
   let visibleFloorId: any = null
   const matchesVisibleFloor = (candidateFloorId: any) => visibleFloorId === null || candidateFloorId === visibleFloorId,
     blurScene = new THREE.Scene(),
@@ -295,33 +327,94 @@ export function createContactShadowController({
       floorStatesById.get(floorIdKey)
     )
   }
-  function invalidate(floorIds?: any, keepLayoutCache = false) {
-    if (!isDisposed) {
-      if (
-        (bakeGeneration++,
-        (shouldRefreshMotion = true),
-        disposePendingSurfaceBakes(
-          floorIds == null ? null : new Set(typeof floorIds == 'string' ? [floorIds] : floorIds),
-        ),
-        !keepLayoutCache)
-      ) {
-        shouldReuseLayout = false
-        const targetFloorIdSet = floorIds == null ? null : new Set(typeof floorIds == 'string' ? [floorIds] : floorIds)
-        for (const [iteratedLayoutKey, detachedState] of cachedLayoutsByKey)
-          (!targetFloorIdSet || targetFloorIdSet.has(detachedState.id)) &&
-            (disposeFloorState(detachedState), cachedLayoutsByKey.delete(iteratedLayoutKey))
-      }
-      if (floorIds == null) {
-        shouldRebuild = true
-        set.clear()
-      } else {
-        if (!shouldRebuild) {
-          const list = typeof floorIds == 'string' ? [floorIds] : floorIds
-          for (const floorIdValue of list) floorIdValue != null && set.add(String(floorIdValue))
-        }
-      }
-      ;(shouldRebuild || set.size) && requestFrame()
+  function invalidate(
+    floorIds?: any,
+    keepLayoutCache = false,
+    {
+      transient = false,
+      refreshPose = false,
+      localHandoff = false,
+    }: { transient?: boolean; refreshPose?: boolean; localHandoff?: boolean } = {},
+  ) {
+    if (isDisposed) return false
+    let deferredAll = false
+    const targetFloorIdSet =
+      floorIds == null
+        ? null
+        : new Set<string>(
+            Array.from(typeof floorIds == 'string' ? [floorIds] : floorIds)
+              .filter((floorIdValue: any) => floorIdValue != null)
+              .map(String),
+          )
+    bakeGeneration++
+    shouldRefreshMotion = true
+    disposePendingSurfaceBakes(targetFloorIdSet)
+    if (!keepLayoutCache) {
+      shouldReuseLayout = false
+      for (const detachedLayout of floorStatesById.values())
+        (!targetFloorIdSet || targetFloorIdSet.has(detachedLayout.id)) && (detachedLayout.poseCompatible = false)
+      for (const [iteratedLayoutKey, detachedState] of cachedLayoutsByKey)
+        (!targetFloorIdSet || targetFloorIdSet.has(detachedState.id)) &&
+          (disposeFloorState(detachedState), cachedLayoutsByKey.delete(iteratedLayoutKey))
+      if (!targetFloorIdSet) pendingDevicePoseFloorIds.clear()
+      else for (const floorIdValue of targetFloorIdSet) pendingDevicePoseFloorIds.delete(floorIdValue)
     }
+    if (!targetFloorIdSet) {
+      shouldRebuild = true
+      set.clear()
+      transientFloorIds.clear()
+      if (!keepLayoutCache) {
+        refreshPoseFloorIds.clear()
+        transientModeByFloorId.clear()
+      }
+    } else if (!shouldRebuild) {
+      let deferredPoseCount = 0
+      for (const floorIdValue of targetFloorIdSet) {
+        if (keepLayoutCache) {
+          const floorState = floorStatesById.get(floorIdValue)
+          if (refreshPose) {
+            refreshPoseFloorIds.add(floorIdValue)
+            if (floorState) {
+              floorState.fade = null
+              if (
+                !localHandoff ||
+                !floorState.poseCompatible ||
+                !floorState.target ||
+                floorState.surfacePending ||
+                isMotionSuspended ||
+                !settings.enabled
+              )
+                floorState.uniforms.plan2ContactOpacity.value = floorState.uniforms.plan2SurfaceOpacity.value = 0
+            }
+          }
+          if (floorState?.target && !floorState.motionReady) shouldRefreshMotion = true
+          transientModeByFloorId.set(floorIdValue, transient === true)
+          if (
+            deferTransientCaptures &&
+            transient &&
+            pendingDevicePoseFloorIds.add(floorIdValue) &&
+            !refreshPoseFloorIds.has(floorIdValue) &&
+            floorState?.target &&
+            floorState.poseCompatible &&
+            (!set.has(floorIdValue) || transientFloorIds.has(floorIdValue))
+          ) {
+            set.delete(floorIdValue)
+            transientFloorIds.delete(floorIdValue)
+            deferredPoseCount++
+            stats.deferredPoseUpdates++
+            continue
+          }
+        } else transientModeByFloorId.delete(floorIdValue)
+        if (transient) !transientFloorIds.has(floorIdValue) && transientFloorIds.add(floorIdValue)
+        else transientFloorIds.delete(floorIdValue)
+        set.add(floorIdValue)
+      }
+      if (deferredPoseCount > 0 && deferredPoseCount === targetFloorIdSet.size && !shouldRebuild && !set.size)
+        deferredAll = true
+    }
+    if (deferredAll) return true
+    ;(shouldRebuild || set.size) && requestFrame()
+    return deferredAll
   }
   function invalidateAllFloors() {
     if (!isDisposed) {
@@ -1415,6 +1508,27 @@ export function createContactShadowController({
     }
     pendingSurfaceBakesByFloorId.size && requestFrame()
   }
+  function isContactShadowVisible(node: any) {
+    for (let current = node; current; current = current.parent)
+      if (current.visible === false || current.userData?.vacuumAway || current.userData?.movingGroundShadow)
+        return false
+    return true
+  }
+  function isArchitectureMotionCaster(node: any) {
+    for (let parent = node.parent; parent; parent = parent.parent) {
+      const userData = parent.userData
+      if (
+        userData?.doorHingePivot ||
+        userData?.entryDoorPivot ||
+        userData?.doorSlidePivot ||
+        userData?.doorRollerPivot ||
+        (userData?.windowMotion && userData?.environmentModelId)
+      )
+        return true
+      if (userData?.modelLayer) break
+    }
+    return false
+  }
   function collectSceneGroups(
     rootNode: any,
     {
@@ -1424,41 +1538,55 @@ export function createContactShadowController({
     }: SceneGroupFilter = {},
   ) {
     rootNode.updateWorldMatrix(true, true)
-    const sceneGroupsById = new Map()
-    return (
-      rootNode.traverse((sceneNode: any) => {
-        if (
-          !sceneNode.isMesh ||
-          !isVisibleWithAncestors(sceneNode) ||
-          (!isMotion && findUserFieldInAncestors(sceneNode, 'floorTransitionLeaving'))
-        )
-          return
-        const groupFloorId = String(
+    const sceneGroupsById = new Map(),
+      transientFloorSet = new Set<string>()
+    rootNode.traverse((sceneNode: any) => {
+      const nodeFloorId = String(
           findUserFieldInAncestors(sceneNode, 'regionFloorId') ??
             findUserFieldInAncestors(sceneNode, 'floorId') ??
             'default',
-        )
-        if ((!isMotion && !matchesVisibleFloor(groupFloorId)) || (!isAllFloors && !affectedFloorSet!.has(groupFloorId)))
-          return
-        const isFloorReceiver = sceneNode.userData?.regionReceiverKind === 'floor',
-          some =
-            sceneNode.castShadow &&
-            !findUserFieldInAncestors(sceneNode, 'disableContactShadow') &&
-            findUserFieldInAncestors(sceneNode, 'modelLayer') === 'items' &&
-            (Array.isArray(sceneNode.material) ? sceneNode.material : [sceneNode.material]).some(
-              isContactCasterMaterial,
-            )
-        ;(!isFloorReceiver && !some) ||
-          (sceneGroupsById.has(groupFloorId) ||
-            sceneGroupsById.set(groupFloorId, {
-              receivers: [] as any[],
-              casters: [] as any[],
-            }),
-          isFloorReceiver && sceneGroupsById.get(groupFloorId).receivers.push(sceneNode),
-          some && sceneGroupsById.get(groupFloorId).casters.push(sceneNode))
-      }),
-      sceneGroupsById
-    )
+        ),
+        nodeUserData = sceneNode.userData
+      if (
+        (nodeUserData?.vehiclePresenceMoving || nodeUserData?.movingGroundShadow) &&
+        (isMotion || !findUserFieldInAncestors(sceneNode, 'floorTransitionLeaving'))
+      )
+        transientFloorSet.add(nodeFloorId)
+      if (
+        !sceneNode.isMesh ||
+        !isContactShadowVisible(sceneNode) ||
+        (!isMotion && findUserFieldInAncestors(sceneNode, 'floorTransitionLeaving'))
+      )
+        return
+      if ((!isMotion && !matchesVisibleFloor(nodeFloorId)) || (!isAllFloors && !affectedFloorSet!.has(nodeFloorId)))
+        return
+      const isFloorReceiver = nodeUserData?.regionReceiverKind === 'floor',
+        modelLayer = findUserFieldInAncestors(sceneNode, 'modelLayer'),
+        disableContactShadow = findUserFieldInAncestors(sceneNode, 'disableContactShadow'),
+        materials = Array.isArray(sceneNode.material) ? sceneNode.material : [sceneNode.material]
+      if (disableContactShadow && nodeUserData?.vehiclePresenceMoving) return
+      const isCaster =
+        !disableContactShadow &&
+        ((modelLayer === 'items' && sceneNode.castShadow) ||
+          (modelLayer === 'architecture' &&
+            !nodeUserData?.environmentEffect &&
+            isArchitectureMotionCaster(sceneNode))) &&
+        materials.some(isContactCasterMaterial)
+      if (!isFloorReceiver && !isCaster) return
+      if (!sceneGroupsById.has(nodeFloorId))
+        sceneGroupsById.set(nodeFloorId, {
+          receivers: [] as any[],
+          casters: [] as any[],
+        })
+      const sceneGroup = sceneGroupsById.get(nodeFloorId)
+      isFloorReceiver && sceneGroup.receivers.push(sceneNode)
+      isCaster && sceneGroup.casters.push(sceneNode)
+    })
+    for (const transientFloorId of transientFloorSet) {
+      const transientGroup = sceneGroupsById.get(transientFloorId)
+      if (transientGroup) transientGroup.transientCaster = true
+    }
+    return sceneGroupsById
   }
   function refreshMotionFloors(motionRootObject: any) {
     const motionSceneGroups = collectSceneGroups(motionRootObject, {
@@ -1481,11 +1609,20 @@ export function createContactShadowController({
         continue
       const motionLayoutHash = computeLayoutKey(sceneGroup, motionAnchorFrame)
       motionFloorState.contentKey !== motionLayoutHash && restoreCachedLayout(motionFloorState, motionLayoutHash)
+      const motionContentMatches = motionFloorState.contentKey === motionLayoutHash,
+        reusableTransientPose =
+          !motionContentMatches &&
+          motionFloorState.poseCompatible &&
+          transientModeByFloorId.get(motionFloorId) === true &&
+          !refreshPoseFloorIds.has(motionFloorId)
       !(
+        !motionAnchorObject ||
+        !sceneGroup.casters.length ||
         !motionFloorState.target ||
-        motionFloorState.surfacePending ||
         !motionFloorState.bakedFrame ||
-        motionFloorState.contentKey !== motionLayoutHash
+        motionFloorState.surfacePending ||
+        afterCaptureCallbacks.has(motionFloorId) ||
+        (!motionContentMatches && !reusableTransientPose)
       ) &&
         ((motionFloorState.anchor = motionAnchorObject),
         (motionFloorState.motionReady = true),
@@ -1559,11 +1696,52 @@ export function createContactShadowController({
           : disposeFloorState(staleFloorState),
         (staleFloorState.casters = staleFloorState.instancedCasters = staleFloorState.receivers = 0))
     const deferredFloorIds: any[] = [],
-      maxBuildsThisSync = isIncrementalUpdate ? 1 : Math.max(1, maxCapturesPerSync)
+      maxBuildsThisSync = isIncrementalUpdate ? 1 : Math.max(1, maxCapturesPerSync),
+      captureEntries: { id: string; group: any; transient: boolean; refreshPose: boolean }[] = [],
+      normalEntries: typeof captureEntries = [],
+      transientEntries: typeof captureEntries = []
+    for (const groupId of sceneGroups.keys()) {
+      const group = sceneGroups.get(groupId)!,
+        refreshPose = refreshPoseFloorIds.has(groupId),
+        transient =
+          group.transientCaster === true ||
+          transientFloorIds.has(groupId) ||
+          (rebuildAllFloors && !pendingFloorIdSnapshotSet.has(groupId) && transientModeByFloorId.get(groupId) === true),
+        captureEntry = { id: groupId, group, transient, refreshPose }
+      ;(transient ? transientEntries : normalEntries).push(captureEntry)
+    }
+    captureEntries.push(...normalEntries, ...transientEntries)
     let buildCount = 0
-    for (const [groupId, group] of sceneGroups) {
-      if (!shouldReuseLayout && buildCount >= maxBuildsThisSync) {
-        deferredFloorIds.push(groupId)
+    for (const { id: groupId, group, transient, refreshPose } of captureEntries) {
+      const existingFloorState = floorStatesById.get(groupId)
+      if (
+        !refreshPose &&
+        deferTransientCaptures &&
+        transient &&
+        pendingDevicePoseFloorIds.has(groupId) &&
+        existingFloorState?.target &&
+        existingFloorState.poseCompatible
+      ) {
+        existingFloorState.anchor = group.receivers[0] || null
+        existingFloorState.casters = group.casters.length
+        existingFloorState.receivers = group.receivers.length
+        existingFloorState.instancedCasters = group.casters.filter(
+          (casterObject: any) => casterObject.isInstancedMesh,
+        ).length
+        if (existingFloorState.anchor && existingFloorState.casters) {
+          existingFloorState.uniforms.plan2ContactOpacity.value = settings.enabled ? settings.opacity : 0
+          existingFloorState.uniforms.plan2SurfaceOpacity.value =
+            settings.enabled &&
+            settings.surfaceEnabled &&
+            existingFloorState.surface &&
+            !existingFloorState.surfacePending
+              ? settings.surfaceOpacity
+              : 0
+          continue
+        }
+      }
+      if (!shouldReuseLayout && !refreshPose && buildCount >= maxBuildsThisSync) {
+        deferredFloorIds.push({ id: groupId, transient, refreshPose } as any)
         continue
       }
       const floorState = getFloorState(groupId),
@@ -1576,14 +1754,16 @@ export function createContactShadowController({
         restoreCachedLayout(floorState, layoutHash)
       const persistentSignature = persistentSignatureFor(group, anchorFrame),
         bakedFrame =
-          (restoreFromPersistentCache(floorState, persistentSignature, layoutHash) || shouldReuseLayout) &&
+          (restoreFromPersistentCache(floorState, persistentSignature, layoutHash) ||
+            shouldReuseLayout ||
+            refreshPose) &&
           layoutHash &&
           floorState.target &&
           !floorState.surfacePending &&
           floorState.contentKey === layoutHash &&
           floorState.bakedFrame
       if (!bakedFrame && buildCount >= maxBuildsThisSync) {
-        deferredFloorIds.push(groupId)
+        deferredFloorIds.push({ id: groupId, transient, refreshPose } as any)
         continue
       }
       floorState.lastUsed = performance.now()
@@ -1595,31 +1775,43 @@ export function createContactShadowController({
           (floorState.uniforms.plan2SurfaceOpacity.value =
             settings.enabled && settings.surfaceEnabled && floorState.surface ? settings.surfaceOpacity : 0))
         : (buildCount++,
-          shouldReuseLayout && storeCachedLayout(floorState),
+          shouldReuseLayout && !transient && storeCachedLayout(floorState),
           buildContactMap(floorState, group.receivers, group.casters),
           (floorState.contentKey = layoutHash),
           (floorState.bakedFrame = anchorFrame),
           floorState.uniforms.plan2ContactTransform.value.identity())
-      floorState.fade
-        ? ((floorState.fade.to = floorState.uniforms.plan2ContactOpacity.value),
-          (floorState.fade.toSurface = floorState.uniforms.plan2SurfaceOpacity.value),
-          (floorState.uniforms.plan2ContactOpacity.value = previousContactOpacity),
-          (floorState.uniforms.plan2SurfaceOpacity.value = previousSurfaceOpacity),
-          requestFrame())
-        : isIncrementalUpdate &&
-          previousContactOpacity < floorState.uniforms.plan2ContactOpacity.value &&
-          ((floorState.fade = {
-            started: performance.now(),
-            from: previousContactOpacity,
-            fromSurface: previousSurfaceOpacity,
-            to: floorState.uniforms.plan2ContactOpacity.value,
-            toSurface: floorState.uniforms.plan2SurfaceOpacity.value,
-          }),
-          (floorState.uniforms.plan2ContactOpacity.value = previousContactOpacity),
-          (floorState.uniforms.plan2SurfaceOpacity.value = previousSurfaceOpacity),
-          requestFrame())
+      if (afterCaptureCallbacks.has(groupId)) {
+        floorState.fade = null
+        for (const callback of afterCaptureCallbacks.get(groupId)!) callback()
+        afterCaptureCallbacks.delete(groupId)
+      } else if (floorState.fade) {
+        floorState.fade.to = floorState.uniforms.plan2ContactOpacity.value
+        floorState.fade.toSurface = floorState.uniforms.plan2SurfaceOpacity.value
+        floorState.uniforms.plan2ContactOpacity.value = previousContactOpacity
+        floorState.uniforms.plan2SurfaceOpacity.value = previousSurfaceOpacity
+        requestFrame()
+      } else if (
+        isIncrementalUpdate &&
+        (previousContactOpacity < floorState.uniforms.plan2ContactOpacity.value ||
+          previousSurfaceOpacity < floorState.uniforms.plan2SurfaceOpacity.value)
+      ) {
+        floorState.fade = {
+          started: performance.now(),
+          from: previousContactOpacity,
+          fromSurface: previousSurfaceOpacity,
+          to: floorState.uniforms.plan2ContactOpacity.value,
+          toSurface: floorState.uniforms.plan2SurfaceOpacity.value,
+        }
+        floorState.uniforms.plan2ContactOpacity.value = previousContactOpacity
+        floorState.uniforms.plan2SurfaceOpacity.value = previousSurfaceOpacity
+        requestFrame()
+      }
       floorState.anchor = anchorObject
+      floorState.poseCompatible = !!floorState.target
       floorState.persistentSignature = persistentSignature
+      !transient && pendingDevicePoseFloorIds.has(groupId) && stats.settledPoseCaptures++
+      !transient && pendingDevicePoseFloorIds.delete(groupId)
+      transientModeByFloorId.get(groupId) === false && transientModeByFloorId.delete(groupId)
       enqueuePersistentCapture(floorState)
       floorState.casters = group.casters.length
       floorState.receivers = group.receivers.length
@@ -1645,7 +1837,13 @@ export function createContactShadowController({
     stats.builds += 1
     shouldRebuild = false
     set.clear()
-    deferredFloorIds.forEach((deferredId) => set.add(deferredId))
+    transientFloorIds.clear()
+    refreshPoseFloorIds.clear()
+    for (const deferredEntry of deferredFloorIds) {
+      set.add(deferredEntry.id)
+      if (deferredEntry.transient) transientFloorIds.add(deferredEntry.id)
+      if (deferredEntry.refreshPose) refreshPoseFloorIds.add(deferredEntry.id)
+    }
     isIncrementalUpdate = isIncrementalUpdate && deferredFloorIds.length > 0
     ;(deferredFloorIds.length || (!isSurfaceBakeDeferred && pendingSurfaceBakesByFloorId.size)) && requestFrame()
   }
@@ -1659,6 +1857,11 @@ export function createContactShadowController({
       for (const disposedLayout of cachedLayoutsByKey.values()) disposeFloorState(disposedLayout)
       cachedLayoutsByKey.clear()
       set.clear()
+      transientFloorIds.clear()
+      refreshPoseFloorIds.clear()
+      pendingDevicePoseFloorIds.clear()
+      transientModeByFloorId.clear()
+      afterCaptureCallbacks.clear()
       value = null
       floorStatesById.clear()
       for (const disposedDepthMaterial of depthMaterialsByKey.values()) disposedDepthMaterial.dispose()
@@ -1671,10 +1874,11 @@ export function createContactShadowController({
   const controller = {
     sync: syncFloors,
     invalidate: invalidate,
+    afterCapture: afterCapture,
     invalidateContext: invalidateAllFloors,
     /** 车辆停稳后重新烘焙一次影子（上游 `refreshPose`）。保留布局缓存：只有车影所在楼层的接收面需要重算，整份布局重建没有收益。 */
     refreshPose(floorIds: any = null) {
-      isDisposed || invalidate(floorIds, true)
+      isDisposed || invalidate(floorIds, true, { refreshPose: true })
     },
     dispose: disposeAll,
     stats: stats,
@@ -1696,6 +1900,8 @@ export function createContactShadowController({
         pendingSurfaceBakesByFloorId.size
       )
         return null
+      for (const pendingFloorId of pendingDevicePoseFloorIds)
+        if (matchesVisibleFloor(pendingFloorId) && (floorId === null || floorId === pendingFloorId)) return null
       const floorStates = [...floorStatesById.values()].filter(
         (floorState) =>
           matchesVisibleFloor(floorState.id) &&

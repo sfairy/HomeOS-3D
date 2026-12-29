@@ -88,8 +88,35 @@ function appendViewGesturesControl(
     disabled: isViewEditing,
   })
   toggleLabel.append(createElement('span', '', '缩放与拖移'), toggleInput)
+  const zoomSidebarSection = createElement('div', 'i3d-zoom-sidebar'),
+    zoomSidebarLabel = createElement('label', 'i3d-setting-toggle i3d-view-toggle'),
+    zoomSidebarInput = createElement('input')
+  Object.assign(zoomSidebarInput, {
+    name: 'i3d-hide-sidebar-when-zoomed',
+    type: 'checkbox',
+    checked: properties.hideSidebarWhenZoomed === true,
+  })
+  zoomSidebarLabel.append(createElement('span', '', '放大时隐藏侧边栏'), zoomSidebarInput)
+  zoomSidebarSection.append(
+    zoomSidebarLabel,
+    createElement('p', 'inspector-section-note', '恢复默认视角后，侧边栏重新显示。'),
+  )
+  const syncZoomSidebarAvailability = () => {
+    zoomSidebarSection.hidden = !toggleInput.checked
+    zoomSidebarInput.disabled = isViewEditing || zoomSidebarSection.hidden
+  }
+  syncZoomSidebarAvailability()
+  zoomSidebarInput.addEventListener('change', () => {
+    if (zoomSidebarInput.disabled) return
+    commitChange({
+      properties: {
+        hideSidebarWhenZoomed: zoomSidebarInput.checked,
+      },
+    })
+  })
   toggleInput.addEventListener('change', () => {
     if (isViewEditing) return
+    syncZoomSidebarAvailability()
     commitChange({
       properties: {
         viewGesturesEnabled: toggleInput.checked,
@@ -103,6 +130,95 @@ function appendViewGesturesControl(
       'inspector-section-note',
       '单层支持双指拖移。双指捏合或滚轮可推进透视镜头，正交视角可调整取景大小。',
     ),
+    zoomSidebarSection,
+  )
+}
+
+/** 「沉浸式交互 + 缩放比例」开关。布局非「铺满」或组内控件时禁用并提示先在布局里切换。 */
+function appendImmersiveControls(
+  behaviorSection: DomControl,
+  createElement: CreateElement,
+  properties: Record<string, unknown>,
+  isViewEditing: boolean,
+  isTopLevel: boolean,
+  commitChange: (patch: Record<string, unknown>) => void,
+): void {
+  const isFillLayout = properties.layoutMode === 'fill',
+    immersiveLabel = createElement('label', 'i3d-setting-toggle i3d-view-toggle'),
+    immersiveInput = createElement('input')
+  Object.assign(immersiveInput, {
+    name: 'i3d-immersive-mode',
+    type: 'checkbox',
+    checked: isFillLayout && isTopLevel && properties.immersiveMode === true,
+    disabled: isViewEditing,
+  })
+  immersiveLabel.append(createElement('span', '', '沉浸式交互'), immersiveInput)
+  const immersiveDetailSection = createElement('div', 'i3d-zoom-sidebar'),
+    scaleRow = createElement('div', 'i3d-vignette-setting'),
+    scaleInput = createElement('input'),
+    scaleOutput = createElement('output')
+  Object.assign(scaleInput, {
+    name: 'i3d-immersive-scale',
+    type: 'range',
+    min: '50',
+    max: '150',
+    step: '1',
+    value: String(properties.immersiveScale ?? 110),
+  })
+  scaleInput.setAttribute('aria-label', '沉浸缩放比例')
+  scaleOutput.textContent = scaleInput.value + '%'
+  scaleRow.append(scaleInput, scaleOutput)
+  const scaleFieldLabel = createElement('label', 'inspector-section-note')
+  scaleFieldLabel.append(createElement('span', '', '沉浸缩放比例'), scaleRow)
+  immersiveDetailSection.append(scaleFieldLabel)
+  immersiveDetailSection.append(
+    createElement(
+      'p',
+      'inspector-section-note',
+      '各楼层和 ALL 都按各自的主页视角左右居中，上下位置不变。100% 保持原大小，110% 放大 10%。',
+    ),
+  )
+  const syncImmersiveDetail = () => {
+    immersiveDetailSection.hidden = !immersiveInput.checked
+    scaleInput.disabled = isViewEditing || immersiveDetailSection.hidden
+    scaleOutput.textContent = scaleInput.value + '%'
+  }
+  syncImmersiveDetail()
+  scaleInput.addEventListener('input', syncImmersiveDetail)
+  scaleInput.addEventListener('change', () => {
+    if (scaleInput.disabled) return
+    syncImmersiveDetail()
+    commitChange({
+      properties: {
+        immersiveScale: Number(scaleInput.value),
+      },
+    })
+  })
+  immersiveInput.addEventListener('change', () => {
+    if (isViewEditing) return
+    if (immersiveInput.checked && (!isFillLayout || !isTopLevel)) {
+      immersiveInput.checked = false
+      const message = !isTopLevel
+        ? '组内控件无法铺满画布，请先移出分组，再将布局设为「铺满」。'
+        : '请先在「户型与布局」中将布局设为「铺满」，再开启沉浸式交互。'
+      window.dispatchEvent(new CustomEvent('homeos-toast', { detail: { message } }))
+      return
+    }
+    syncImmersiveDetail()
+    commitChange({
+      properties: {
+        immersiveMode: immersiveInput.checked,
+      },
+    })
+  })
+  behaviorSection.append(
+    immersiveLabel,
+    createElement(
+      'p',
+      'inspector-section-note',
+      '在主页拖动户型可旋转，点击户型进入控制。点击户型外的空白处或按 Esc 返回。',
+    ),
+    immersiveDetailSection,
   )
 }
 
@@ -285,6 +401,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
         commitChange({
           properties: {
             layoutMode: layoutModeValue,
+            ...(layoutModeValue === 'free' && properties.immersiveMode === true ? { immersiveMode: false } : {}),
           },
         })
     })
@@ -1557,6 +1674,14 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
   }
   rotationControlElement.append(createElement('span', '', '旋转方式'), rotationOptionsElement)
   behaviorSection.append(rotationControlElement)
+  appendImmersiveControls(
+    behaviorSection,
+    createElement,
+    properties,
+    isViewEditing,
+    targetComponent.isTopLevel !== false && !targetComponent.parentId,
+    commitChange,
+  )
   appendViewGesturesControl(behaviorSection, createElement, properties, isViewEditing, commitChange)
   const autoRotateSection = createSection('自动旋转'),
     autoRotateSettings = {

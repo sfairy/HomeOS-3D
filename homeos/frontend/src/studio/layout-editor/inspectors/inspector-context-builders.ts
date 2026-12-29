@@ -21,6 +21,8 @@ import {
 } from '../editor'
 import { normalizedPopupClimateDeviceType, popupModuleEntityRecommended, findCustomPopup } from '../editor'
 import { renderEntityOptionButtons } from '../canvas/entity'
+import { NEW_POPUP_PAGE, popupPages } from '@/studio/shared/popup-layout'
+import { currentPopupPage } from '../popups/popup-document'
 
 import { domElement } from '@/studio/shared/util/dom'
 import { readHAEntityCatalog } from '@/studio/shared/ha-entity-catalog'
@@ -263,6 +265,7 @@ export interface InspectorContextsDeps {
   syncAirConditionerInspector: any
   syncCameraInspector: any
   syncComponentActionControls: any
+  syncScriptActionsInspector: any
   syncEffectAssetSelection: any
   syncEventLogWallInspector: any
   syncIconButtonInspector: any
@@ -454,6 +457,7 @@ export function buildLightStatisticsInspectorContext(deps: InspectorContextsDeps
     lightStatisticsEntitySearchElement: deps.lightStatisticsEntitySearchElement,
     syncComponentActionControls: deps.syncComponentActionControls,
     lightStatisticsActionControlsElement: deps.lightStatisticsActionControlsElement,
+    activePagePath: deps.pageSelectElement?.value || '',
   }
 }
 
@@ -688,6 +692,7 @@ export function buildCoverMotorInspectorContext(deps: InspectorContextsDeps): Co
     syncAirConditionerInspector: deps.syncAirConditionerInspector,
     syncCameraInspector: deps.syncCameraInspector,
     syncComponentActionControls: deps.syncComponentActionControls,
+    syncScriptActionsInspector: deps.syncScriptActionsInspector,
     syncEffectAssetSelection: deps.syncEffectAssetSelection,
     syncEventLogWallInspector: deps.syncEventLogWallInspector,
     syncIconButtonInspector: deps.syncIconButtonInspector,
@@ -1021,6 +1026,18 @@ export function closePopupModuleEntityMenu(deps: InspectorContextsDeps) {
 export function openPopupModuleDialog(deps: InspectorContextsDeps, popupModule: any = null) {
   if (!findCustomPopup(deps.editorCtx.activeProject?.document, deps.editorCtx.selectedPopupId)) return
   deps.editorCtx.selectedPopupModuleId = popupModule?.id || null
+  const popupPageOptions = deps.popupModuleFormElement.elements.modulePage
+  if (popupPageOptions) {
+    const activePopupForModule = findCustomPopup(deps.editorCtx.activeProject?.document, deps.editorCtx.selectedPopupId)
+    const popupPagesForModule = popupPages(activePopupForModule)
+    popupPageOptions.replaceChildren(
+      ...popupPagesForModule.map(
+        (pageEntry: any, pageIndex: number) => new Option(`${pageIndex + 1} · ${pageEntry.name}`, pageEntry.id),
+      ),
+      new Option('＋ 新建一页并加入', NEW_POPUP_PAGE),
+    )
+    popupPageOptions.value = popupModule?.pageId || currentPopupPage(activePopupForModule, popupPagesForModule).id
+  }
   deps.popupModuleDialogTitleElement.textContent = popupModule ? '编辑弹窗模块' : '添加弹窗模块'
   const moduleTypeName = popupModule?.type === 'capability-device' ? 'generic' : popupModule?.type
   deps.popupModuleFormElement.elements.type.value = [

@@ -140,8 +140,6 @@ class FrigateService:
             self._session_factory, "Frigate 已确认事件持久化", FRIGATE_DISMISSED_ID, snapshot
         )
 
-    def _persist_dismissed(self) -> None:
-        self._persist_dismissed_snapshot(self._dismissed_snapshot())
 
     async def handle_state_change(self, event: dict[str, Any]) -> None:
         entity_id = str(event.get("entity_id") or "")
@@ -291,15 +289,6 @@ class FrigateService:
             if len(out) >= limit:
                 break
         return out
-
-    def get_camera_summary(self) -> dict[str, Any]:
-        cameras = [{"name": name, **status} for name, status in self._camera_status.items()]
-        return {
-            "cameras": cameras,
-            "totalCameras": len(cameras),
-            "onlineCount": sum(1 for c in cameras if c.get("online")),
-            "recentDetections": self.get_recent_events(10),
-        }
 
 
 def _parse_float(value: Any) -> float | None:

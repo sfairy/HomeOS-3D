@@ -287,6 +287,101 @@
     cursor: not-allowed;
   }
 
+  .sw-discovery {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wk-space-2-5);
+    padding: var(--hos-panel-padding-compact-y, var(--wk-space-3-5))
+      var(--hos-panel-padding-compact-x, var(--wk-space-4));
+    border-radius: var(--hos-radius-card, var(--wk-radius-card));
+    border: var(--hos-hairline) solid var(--sw-sky-border);
+    background: linear-gradient(155deg, var(--sw-sky-bg) 0%, var(--sw-surface) 100%);
+  }
+
+  .sw-discovery__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--wk-space-3);
+    flex-wrap: wrap;
+  }
+
+  .sw-discovery__subnet,
+  .sw-discovery__token {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wk-space-1-5);
+    font-size: var(--set-fs-caption);
+    color: var(--hos-text-secondary);
+  }
+
+  .sw-discovery__select,
+  .sw-discovery__input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: var(--wk-space-2) var(--wk-space-2-5);
+    border-radius: var(--hos-radius-card);
+    border: var(--hos-hairline) solid var(--sw-border);
+    background: var(--sw-surface);
+    color: var(--hos-fg-1);
+    font-size: var(--set-fs-caption);
+  }
+
+  .sw-discovery__status,
+  .sw-discovery__sync {
+    display: flex;
+    align-items: center;
+    gap: var(--wk-space-1-5);
+    margin: 0;
+    font-size: var(--set-fs-caption);
+    color: var(--hos-text-secondary);
+  }
+
+  .sw-discovery__status.is-error,
+  .sw-discovery__sync.is-error {
+    color: var(--sw-rose-text);
+  }
+
+  .sw-discovery__sync.is-ok {
+    color: var(--sw-emerald-text);
+  }
+
+  .sw-discovery__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wk-space-2);
+  }
+
+  .sw-discovery__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--wk-space-3);
+    flex-wrap: wrap;
+    padding: var(--wk-space-2-5) var(--wk-space-3);
+    border-radius: var(--hos-radius-card);
+    border: var(--hos-hairline) solid var(--sw-border);
+    background: rgba(0, 0, 0, 0.14);
+  }
+
+  .sw-discovery__item-copy {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wk-space-1);
+    min-width: 0;
+    color: var(--hos-fg-1);
+  }
+
+  .sw-discovery__item-copy code {
+    font-size: var(--set-fs-micro);
+    color: var(--sw-sky-text);
+  }
+
+  .sw-discovery__meta {
+    font-size: var(--set-fs-micro);
+    color: var(--hos-text-secondary);
+  }
+
   @container hos-canvas (max-width: 640px) {
     .sw-stat-grid {
       grid-template-columns: minmax(0, 1fr);

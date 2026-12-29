@@ -173,6 +173,11 @@ function createSingleAirerModel(three: any, airerConfig: any, palette: any) {
       pose: updateRackPose,
       setLight: () => {},
       airerStyle: 'single',
+      liftShadow: () => ({
+        rack: movingRack,
+        casters: [movingRack, ...cables],
+        rails: [{ start: -0.95, end: 0.95, y: -0.014, radius: 0.11 }],
+      }),
     }),
     (airerGroup.userData.airerStyle = 'single'),
     airerGroup
@@ -347,6 +352,11 @@ export function createAirerModel(
       preview: dimensions.airerPreview,
       pose: updateRackPose,
       setLight: () => {},
+      liftShadow: () => ({
+        rack: movingRack,
+        casters: [movingRack, ...rackSides.flatMap(({ arms, pins }: any) => [...arms, ...pins])],
+        rails: [-0.26, 0.26].map((railZ) => ({ start: -1.12, end: 1.12, y: -0.02, z: railZ, radius: 0.1 })),
+      }),
     }),
     pruneShell && applyReviewedShells(three, airerGroup, 'airer'),
     airerGroup

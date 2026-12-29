@@ -318,16 +318,6 @@ export function partitionFloor(
   return { parts }
 }
 
-export function splitFloorRegion(
-  area: Pick<FloorRegion, 'outline' | 'holes'>,
-  start: FloorPoint,
-  end: FloorPoint,
-  voids: FloorPoint[][],
-  pixelsPerMeter: number,
-) {
-  return start && end ? partitionFloor(area, [start, end], false, voids, pixelsPerMeter).parts || null : null
-}
-
 export function snapFloorRegionEdge(point: FloorPoint, outline: FloorPoint[], tolerance: number) {
   return nearestOnRing(point, outline, tolerance)?.point || null
 }

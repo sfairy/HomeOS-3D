@@ -27,6 +27,7 @@ interface StageContext {
   editingVacuumId: string
   showAllLabels: boolean
   pendingFloorId: string
+  pendingFloorTravel: { target: string; exitToHome: boolean } | null
   pendingModule: string
   hasAutoSelectedFloors: boolean
   panelDisplayMode: string
@@ -124,6 +125,7 @@ export function createStageContext(): StageContext {
     editingVacuumId: '',
     showAllLabels: false,
     pendingFloorId: '',
+    pendingFloorTravel: null,
     pendingModule: '',
     hasAutoSelectedFloors: false,
     panelDisplayMode: '',

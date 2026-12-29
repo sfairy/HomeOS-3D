@@ -41,9 +41,6 @@ class HomeModeLinkageArbiter:
         self._claim: dict[str, Any] | None = None
         self._seq = 0
 
-    def get_claim(self) -> dict[str, Any] | None:
-        self._prune()
-        return self._claim
 
     def release(self, token: int | None = None) -> None:
         """释放仲裁。

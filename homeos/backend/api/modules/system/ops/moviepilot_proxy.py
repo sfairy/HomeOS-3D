@@ -182,16 +182,6 @@ class MoviePilotProxyService:
             logger.error("解析布局配置失败:%s", exc)
             raise _internal_error(api_error("SYSTEM_INVALID_LAYOUT")) from exc
 
-    def get_moviepilot_url(self) -> str:
-        """MoviePilot 地址：唯一真源是 ``mediaConfig.mpUrl``。
-
-        不要引入第二个地址位置：两个入口描述同一台服务时，用户改了一个「看起来生效」
-        的输入框，是最难排查的配置矛盾。
-        """
-        cached = self._cached_moviepilot_url()
-        if cached is not None:
-            return cached
-        return self._read_moviepilot_url()
 
     async def get_moviepilot_url_async(self) -> str:
         """异步路径读取地址：缓存命中不碰 DB，miss 时去线程池解析，避免并发击穿。"""

@@ -184,6 +184,19 @@ def admin_create_product(payload: AdminProductRequest, session: DbSession, admin
     return _product_admin_payload(session, product)
 
 
+def _locked_product_fields_changed(product: Product, data: dict) -> bool:
+    """锁定套餐内容后，只有相对当前记录实际变化的锁定字段才触发 409。"""
+    if "feature_codes" in data and list(data.get("feature_codes") or []) != json_list(product.feature_codes_json):
+        return True
+    if "included_product_ids" in data and list(data.get("included_product_ids") or []) != json_list(
+        product.included_product_ids_json
+    ):
+        return True
+    if "product_type" in data and data.get("product_type") != product.product_type:
+        return True
+    return bool("requires_license" in data and bool(data.get("requires_license")) != bool(product.requires_license))
+
+
 @router.patch("/products/{product_id}")
 def admin_update_product(product_id: str, payload: AdminProductPatch, session: DbSession, admin: AdminAccount) -> dict:
     product = _product_or_404(session, product_id)
@@ -208,14 +221,11 @@ def admin_update_product(product_id: str, payload: AdminProductPatch, session: D
         "requires_license": "requires_license",
     }
     data = payload.model_dump(exclude_unset=True)
-    if product.package_contents_locked:
-        locked_fields = {"feature_codes", "included_product_ids", "product_type", "requires_license"}
-        attempted = locked_fields.intersection(data)
-        if attempted:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="套餐内容已锁定，不能修改功能码、包含商品或商品类型。",
-            )
+    if product.package_contents_locked and _locked_product_fields_changed(product, data):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="套餐内容已锁定，不能修改功能码、包含商品或商品类型。",
+        )
     if "stock_quantity" in data and data["stock_quantity"] is not None:
         reserved = int(product.reserved_stock or 0)
         if int(data["stock_quantity"]) < reserved:

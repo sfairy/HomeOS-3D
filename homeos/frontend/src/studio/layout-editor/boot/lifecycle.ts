@@ -17,7 +17,7 @@ import {
   clampNumber,
 } from '../editor'
 // 3/6 位校验 + 非法回落黑（原 studio 副本不校验输入，非法值产 NaN 通道，已删）
-import { packPopupModules } from '../../shared/popup-layout'
+import { savePopupModule } from '../popups/custom-popup-editor'
 import {
   countComponentsOutsideCanvas,
   resizeDashboardDocument,
@@ -38,6 +38,8 @@ import {
   installSettingsDialogBackdropGuard,
 } from '../editor'
 import { createEditorPickerElements } from '../picker'
+import { createScriptActionsInspector, pickIndependentAction } from '../independent-action-editor'
+import { gestureTarget, setGestureTarget, type ActionTarget } from '../../shared/independent-actions'
 
 import { createEditorPickerQueries } from '@/studio/shared/picker/editor-picker-queries'
 import { createEditorAssetMatcher } from '../picker'
@@ -60,7 +62,6 @@ import {
 
 import {
   clonePageWithFreshIds,
-  findCustomPopup,
   normalizedPopupClimateDeviceType,
   uniquePagePath,
 } from '../editor'
@@ -151,6 +152,8 @@ export function bootEditor(): void {
     recoverySaveAttempts = Array.isArray(saveAttempts) ? saveAttempts : []
   }
   const scope = createLegacyScope('editor-home')
+  /** 资产面板依赖袋的惰性缓存：`coverMotorButtonElement()` 等检查器重绘在依赖袋首次构造前就会触发，必须在绑定时已初始化。 */
+  let assetManagementDepsCache: AssetManagementDeps | null = null
   let innerCleanup: (() => void) | undefined
   try {
   innerCleanup = scope.executeInLegacyScope(() => {
@@ -394,6 +397,7 @@ export function bootEditor(): void {
       fitWeatherComponentToDimensions,
       entitiesByEntityId,
       devicesByDeviceId,
+      buildCustomPopupEditorContext,
       syncCustomPopupStage,
     } = popupInspectors
     const inspectorContexts = editorFeatureBindings.inspectorContexts
@@ -534,6 +538,8 @@ export function bootEditor(): void {
       requestDeleteAssetFolder,
       scaleDraftDocument,
     } = assetManagement
+    // 独立动作检查器控制器在引导末尾创建；先以空实现占位，避免 deps spread 求值时撞进 TDZ。
+    let syncScriptActionsInspectorImpl: ((owner: any) => void) | null = null
     // 全部绑定函数的合集：deps 工厂用 spread 一次性获得，不再为每个函数写一个「延迟读取」的 getter。
     const fn = {
       ...shellControls,
@@ -551,6 +557,7 @@ export function bootEditor(): void {
       ...styleDialogs,
       ...copyBackupPickers,
       ...assetManagement,
+      syncScriptActionsInspector: (owner: any) => syncScriptActionsInspectorImpl?.(owner),
     }
 
     // 路由 fade 过渡期间户型页与编辑器会短暂共存；限定在本页根节点内查询，避免撞 id。
@@ -3465,7 +3472,84 @@ export function bootEditor(): void {
             (recoveredComponentIdsState.properties.controlMode = sceneControlMode)
         })
     })
+    const independentActionEditorDeps = {
+      renderCopyBackupDialog,
+      requestJson,
+      getEntities: () => editorCtx.entities || [],
+      entityName: (entity: any) =>
+        (formatEntityLabel(entity) || entity?.entityId || '') as string,
+      createEntityOption: createIconPickerOption,
+      createClearAction: createEditorEntityPickerOption,
+      onError: handleOperationError,
+    }
+    const inspectorPanelElement =
+      (editorRootElement.querySelector('.panel.inspector') as HTMLElement | null) ||
+      (document.querySelector('.editor-chrome-root .panel.inspector') as HTMLElement | null) ||
+      (document.querySelector('.panel.inspector') as HTMLElement | null)
+    if (inspectorPanelElement) {
+      const scriptActionsInspectorController = createScriptActionsInspector(inspectorPanelElement, {
+        nameOf: (entityId: string) => {
+          const matchedEntity = editorCtx.entities?.find(
+            (candidateEntity: any) =>
+              candidateEntity.entityId === entityId || candidateEntity.entity_id === entityId,
+          )
+          const resolvedName = matchedEntity ? formatEntityLabel(matchedEntity) : ''
+          return resolvedName && resolvedName !== entityId ? resolvedName : entityId
+        },
+        pick: (triggerButton: HTMLButtonElement, trigger: string) => {
+          const pickerComponentId = editorCtx.selectedComponentId
+          if (!pickerComponentId) return
+          const pickerComponent = findComponent(editorCtx.activeProject?.document, pickerComponentId)?.component
+          if (!pickerComponent) return
+          pickIndependentAction(independentActionEditorDeps, {
+            button: triggerButton,
+            trigger,
+            current: gestureTarget(pickerComponent, trigger),
+            isCurrent: () =>
+              editorCtx.selectedComponentId === pickerComponentId &&
+              !!findComponent(editorCtx.activeProject?.document, pickerComponentId)?.component,
+            save: (nextTarget: ActionTarget | null) => {
+              const mutation = mutateDocument(
+                (draftDocument: any) => {
+                  const draftComponent = findComponent(draftDocument, pickerComponentId)?.component
+                  if (!draftComponent) throw new Error('控件已不存在。')
+                  setGestureTarget(draftComponent, trigger, nextTarget)
+                },
+                pageSelectElement.value,
+                { throwOnError: true },
+              )
+              void Promise.resolve(mutation)
+                .then(() => {
+                  coverMotorButtonElement()
+                  return saveDraft()
+                })
+                .catch(handleOperationError)
+            },
+          })
+        },
+      })
+      syncScriptActionsInspectorImpl = scriptActionsInspectorController
+      coverMotorButtonElement()
+    }
     bindScenePopupEditorBoot({
+      pickGesture: (
+        triggerButton: HTMLButtonElement,
+        trigger: string,
+        popupItem: any,
+        onPick: (target: ActionTarget | null) => void,
+      ) => {
+        if (!scenePopupEditor?.root?.isConnected) return
+        pickIndependentAction(independentActionEditorDeps, {
+          button: triggerButton,
+          trigger,
+          current: gestureTarget(popupItem, trigger),
+          isCurrent: () => !!scenePopupEditor?.root?.isConnected,
+          save: (nextTarget: ActionTarget | null) => {
+            if (!scenePopupEditor?.root?.isConnected) return
+            onPick(nextTarget)
+          },
+        })
+      },
       getEditorCtx: () => editorCtx,
       getPageSelectElement: () => pageSelectElement,
       getHostElement: () => editorShellElement,
@@ -3487,8 +3571,6 @@ export function bootEditor(): void {
     })
     // P4 切片转发器（声明级切片：宿主侧薄转发器 + 依赖袋，都是函数声明 → 提升，位置无关）
 
-
-    let assetManagementDepsCache: AssetManagementDeps | null = null
     imageAssetMenuElement.addEventListener('click', (popupModuleTitleState: any) => {
       const popupModuleTitle = popupModuleTitleState.target.closest('[data-image-asset-source]')
       popupModuleTitle && selectAssetFolder('image', popupModuleTitle.dataset.imageAssetSource)
@@ -3843,98 +3925,29 @@ export function bootEditor(): void {
       syncPopupModuleClimateDeviceType();
       popupModuleEntityOptionsElement.replaceChildren();
     })
-    popupModuleFormElement.addEventListener('submit', (readEditorLayoutMetrics: any) => {
-      readEditorLayoutMetrics.preventDefault()
+    popupModuleFormElement.addEventListener('submit', (submitEvent: any) => {
+      submitEvent.preventDefault()
       const modulePopupId = editorCtx.selectedPopupId,
-        popupModuleTypeKey = popupModuleFormElement.elements.type.value,
-        shellWidth = popupModuleFormElement.elements.entityId.value,
-        popupModuleTitleValue = popupModuleFormElement.elements.title.value.trim(),
-        popupModuleDeviceTypeValue = normalizedPopupClimateDeviceType(popupModuleFormElement.elements.deviceType.value)
-      if (!modulePopupId || !shellWidth) return
-      const columnGapWidth = findCustomPopup(editorCtx.activeProject?.document, editorCtx.selectedPopupId),
-        popupModuleDraftEntryState = {
-          id: editorCtx.selectedPopupModuleId || 'candidate',
-          type: popupModuleTypeKey,
-          entityId: shellWidth,
-          ...(popupModuleTitleValue
-            ? {
-                title: popupModuleTitleValue,
-              }
-            : {}),
-          ...(popupModuleTypeKey === 'climate'
-            ? {
-                properties: {
-                  deviceType: popupModuleDeviceTypeValue,
-                },
-              }
-            : {}),
+        moduleTypeKey = popupModuleFormElement.elements.type.value,
+        moduleEntityId = popupModuleFormElement.elements.entityId.value,
+        moduleTitleValue = popupModuleFormElement.elements.title.value.trim(),
+        moduleDeviceTypeValue = normalizedPopupClimateDeviceType(popupModuleFormElement.elements.deviceType.value)
+      if (!modulePopupId || !moduleEntityId) return
+      const saved = savePopupModule(
+        buildCustomPopupEditorContext(),
+        modulePopupId,
+        editorCtx.selectedPopupModuleId,
+        {
+          type: moduleTypeKey,
+          entityId: moduleEntityId,
+          title: moduleTitleValue,
+          deviceType: moduleDeviceTypeValue,
         },
-        overheadWidth = editorCtx.selectedPopupModuleId
-          ? (columnGapWidth?.modules || []).map((mappedItemsFactor: any) =>
-              mappedItemsFactor.id === editorCtx.selectedPopupModuleId
-                ? {
-                    ...mappedItemsFactor,
-                    ...popupModuleDraftEntryState,
-                  }
-                : mappedItemsFactor,
-            )
-          : [...(columnGapWidth?.modules || []), popupModuleDraftEntryState]
-      if (!columnGapWidth || !packPopupModules(overheadWidth, columnGapWidth.layout).fits) {
-        handleOperationError(new Error('当前布局已超过 3 行，可增加列数或删除其它模块。'))
-        return
-      }
-      closePopupModuleEntityMenu();
-      popupModuleDialogElement.close();
-      mutateDocument((popupModulePopupMatchState: any) => {
-          const popupModuleExisting = (popupModulePopupMatchState.customPopups || []).find(
-            (bindDocumentPointerSectionValue: any) => bindDocumentPointerSectionValue.id === modulePopupId,
-          )
-          if (!popupModuleExisting) return
-          const editorRenderedPanelWidthState = popupModuleExisting.modules.find(
-            (editorRenderedPanelWidth: any) => editorRenderedPanelWidth.id === editorCtx.selectedPopupModuleId,
-          )
-          if (editorRenderedPanelWidthState) {
-            if (
-              ((editorRenderedPanelWidthState.type = popupModuleTypeKey),
-              (editorRenderedPanelWidthState.entityId = shellWidth),
-              popupModuleTitleValue
-                ? (editorRenderedPanelWidthState.title = popupModuleTitleValue)
-                : delete editorRenderedPanelWidthState.title,
-              popupModuleTypeKey === 'climate')
-            )
-              editorRenderedPanelWidthState.properties = {
-                ...(editorRenderedPanelWidthState.properties || {}),
-                deviceType: popupModuleDeviceTypeValue,
-              }
-            else {
-              if (editorRenderedPanelWidthState.properties?.deviceType) {
-                const { deviceType: properties, ...propertiesWithoutDeviceType } = editorRenderedPanelWidthState.properties
-                Object.keys(propertiesWithoutDeviceType).length
-                  ? (editorRenderedPanelWidthState.properties = propertiesWithoutDeviceType)
-                  : delete editorRenderedPanelWidthState.properties
-              }
-            }
-            delete editorRenderedPanelWidthState.deviceType
-            return
-          }
-          popupModuleExisting.modules.push({
-            id: newId('popup-module'),
-            type: popupModuleTypeKey,
-            entityId: shellWidth,
-            ...(popupModuleTitleValue
-              ? {
-                  title: popupModuleTitleValue,
-                }
-              : {}),
-            ...(popupModuleTypeKey === 'climate'
-              ? {
-                  properties: {
-                    deviceType: popupModuleDeviceTypeValue,
-                  },
-                }
-              : {}),
-          })
-        });
+        popupModuleFormElement.elements.modulePage?.value || '',
+      )
+      if (!saved) return
+      closePopupModuleEntityMenu()
+      popupModuleDialogElement.close()
     })
     const onEditorDocumentPointerDownDismissMenus = (panelId: PointerEvent) => {
       componentMenuElement.contains(panelId.target) || closeComponentMenu();

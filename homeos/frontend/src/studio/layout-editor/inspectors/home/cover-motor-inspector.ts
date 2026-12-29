@@ -383,6 +383,8 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
     isPageBackground ||
     navigationLabelInput
   ctx.inspectorEmptyElement.hidden = hasInspector
+  // 独立动作区（点按 / 双击 / 长按）：所有非组合控件底部常驻，由 supportsScriptActions 决定显隐。
+  ctx.syncScriptActionsInspector?.(hasInspector ? createdInstanceConfig : null)
   isGroup &&
     (ctx.inspectorEmptyElement.querySelector('p').textContent =
       '组合支持整体移动、复制、旋转和缩放；双击组合可进入组内编辑。')

@@ -848,12 +848,29 @@
     align-items: center;
     gap: var(--wk-space-2);
     min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
     padding: var(--wk-space-2) var(--wk-space-2-5);
     border-radius: var(--hos-r-2);
+    font-family: inherit;
     font-size: var(--set-fs-caption);
+    text-align: left;
     color: var(--hos-fg-2);
     background: rgba(255, 255, 255, 0.02);
     border: var(--hos-hairline) solid var(--hos-line-2);
+    cursor: pointer;
+    transition:
+      border-color var(--hos-dur-base) ease,
+      background-color var(--hos-dur-base) ease;
+  }
+
+  .family-status-pref:hover:not(:disabled) {
+    border-color: rgba(var(--hos-color-info-rgb), 0.34);
+  }
+
+  .family-status-pref:disabled {
+    opacity: 0.55;
+    cursor: wait;
   }
 
   .family-status-pref > span {

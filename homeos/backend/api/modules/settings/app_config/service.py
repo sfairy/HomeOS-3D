@@ -338,8 +338,6 @@ class AppConfigService:
         self._section_cache[section] = (self._generation, cloned)
         return cloned
 
-    def get_section(self, section: str) -> Any:
-        return self.get(section)
 
     def get_home_timezone(self) -> str | None:
         tz = (self.get("ops") or {}).get("homeTimezone")
@@ -347,9 +345,6 @@ class AppConfigService:
             return tz.strip()
         return None
 
-    def get_raw_section(self, section: str) -> Any:
-        """读取未脱敏分区（内部服务使用）。"""
-        return copy.deepcopy(self._config.get(section))
 
     def get_public(self) -> dict[str, Any]:
         out: dict[str, Any] = {"_version": APP_CONFIG_SCHEMA_VERSION}

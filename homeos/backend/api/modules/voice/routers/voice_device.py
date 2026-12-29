@@ -135,12 +135,6 @@ class WakeWordPermissionRequest(BaseModel):
     allowVoiceWakeWordAdd: Any = None
 
 
-class NotifyMembersRequest(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-    memberIds: Any = None
-
-
 class PlacementRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -221,19 +215,6 @@ async def set_wake_word_permission(
         return await asyncio.to_thread(
             _devices(request).set_wake_word_permission, grant_id, payload.allowVoiceWakeWordAdd
         )
-    except VoiceDeviceError as error:
-        _raise(error)
-
-
-@router.put("/voice-devices/{grant_id}/notify-members")
-async def set_notify_members(
-    grant_id: str,
-    payload: NotifyMembersRequest,
-    request: Request,
-    _owner: Any = Depends(owner_only_user),
-):
-    try:
-        return await asyncio.to_thread(_devices(request).set_notify_members, grant_id, payload.memberIds)
     except VoiceDeviceError as error:
         _raise(error)
 

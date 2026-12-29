@@ -246,20 +246,6 @@ class LicenseLifecycleMixin(_LicenseLifecycleHost):
             if failure:
                 self._log_event("success", f"""授权本地校验已恢复；此前校验失败 {failure["count"]} 次。""")
 
-    def _raise_credential_error(self, error: LicenseClientError) -> None:
-        if error.requires_rebind:
-            self._mark_binding_released(str(error))
-        elif error.is_instance_mismatch:
-            self._mark_instance_conflict(str(error))
-        elif error.is_access_expired:
-            self._mark_access_expired(str(error))
-            raise LicenseClientError(str(error), status_code=error.status_code, code="ACCESS_EXPIRED") from error
-        elif error.is_confirmed_revocation:
-            self._mark_revoked(str(error), error.code or "LICENSE_REVOKED")
-            raise LicenseClientError(str(error), status_code=error.status_code, code=error.code) from error
-        else:
-            return
-        raise LicenseClientError(str(error), status_code=error.status_code, code=error.code) from error
 
     def _activation_credentials(self) -> tuple[bool, str | None, str]:
         with self.database.session_factory() as database:
@@ -448,8 +434,6 @@ class LicenseLifecycleMixin(_LicenseLifecycleHost):
             return max(0.0, self._next_attempt - time.monotonic())
         return self._heartbeat_wait_seconds(state, now, expires_at=expires_at)
 
-    def _can_auto_check(self) -> bool:
-        return not self._prepare_check(recover=False, manual=False)
 
     async def _heartbeat_loop(self) -> None:
         self._schedule_loop = asyncio.get_running_loop()

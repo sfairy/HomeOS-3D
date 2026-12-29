@@ -1,3 +1,5 @@
+import { createMotionGroundShadow } from '../../core/stage/device-ground-shadow'
+
 const {
     normalizeCurtainTrack: normalizeTrack,
     createCurtainTrack: createTrack,
@@ -233,11 +235,14 @@ function locateCurtainRig(environmentRoot: any) {
 }
 export function createCurtainMotion({
   THREE: three,
+  api: groundShadowApi = null,
   requestRender: requestRender = () => {},
 }: {
   THREE?: typeof import('three')
+  api?: any
   requestRender?: () => void
 } = {}) {
+  const shadowHost = groundShadowApi || {}
   let syncedModelRoot: any = null,
     syncedSceneRevision: any,
     syncedBindingsSignature = '',
@@ -408,9 +413,57 @@ export function createCurtainMotion({
       motionFrom: null as any,
       motionStart: null as any,
       statePositionHint: null as any,
+      shadow: null as any,
+      deferred: null as any,
     }
   }
+  function shadowTracksFor(rig: any) {
+    const { track, roller, panels, direction } = rig
+    if (!panels.some((panel: any) => panel.castShadow)) return []
+    if (roller) {
+      const bandPanel = panels.find((panel: any) => panel.userData.curtainPart === 'band')
+      if (!bandPanel) return []
+      const { y, z } = bandPanel.position
+      return [{ start: -roller.width / 2, end: roller.width / 2, y, z }]
+    }
+    if (track) {
+      const position = rig.position ?? resolvePoseFallback(rig),
+        radius =
+          rig.dream || rig.binding.coverKind === 'dream'
+            ? 0.1 + 0.045 * Math.sin(((rig.bladePosition ?? 50) * Math.PI) / 100)
+            : 0.13
+      return samplePanelRanges(track, position, direction).map((panelRange: any) => ({
+        ...panelRange,
+        track,
+        y: 0.06,
+        radius,
+      }))
+    }
+    return panels
+      .filter((panel: any) => panel.visible)
+      .map((panel: any) => ({
+        start: panel.position.x,
+        end: panel.position.x + panel.scale.x,
+        y: panel.position.y,
+        z: panel.position.z,
+      }))
+  }
+  function syncRigShadow(rig: any, immediate = false) {
+    if (!shadowHost?.regionLighting) {
+      rig.shadow?.dispose?.()
+      rig.shadow = null
+      return
+    }
+    const moving = rig.target !== rig.position
+    if (moving && !rig.shadow) {
+      const trackedPanels = rig.panels.filter((panel: any) => panel.userData.curtainPart !== 'cap')
+      rig.shadow = createMotionGroundShadow(shadowHost, rig.rig, rig.binding.floorId, rig.model, trackedPanels)
+    }
+    rig.shadow?.sync?.(moving, immediate, () => shadowTracksFor(rig))
+  }
   function disposeRig(discardedRig: any) {
+    discardedRig.shadow?.dispose?.()
+    discardedRig.shadow = null
     for (const [restoredPart, wasVisible] of discardedRig.originals) restoredPart.visible = wasVisible
     if (
       (discardedRig.rig.removeFromParent(),
@@ -424,6 +477,9 @@ export function createCurtainMotion({
     discardedRig.material.dispose()
   }
   function resetRigMotion(resetTargetRig: any) {
+    resetTargetRig.shadow?.dispose?.()
+    resetTargetRig.shadow = null
+    resetTargetRig.deferred = null
     resetTargetRig.position = null
     resetTargetRig.target = null
     resetTargetRig.motionFrom = null
@@ -444,9 +500,14 @@ export function createCurtainMotion({
       for (const trackHiddenPart of posedRig.originals.keys()) trackHiddenPart.visible = false
       const trackPoseKey = positionRatio + ':' + posedRig.direction + ':' + (posedRig.bladePosition ?? 50)
       if (posedRig.geometryPose === trackPoseKey) return
+      posedRig.deferred = null
       samplePanelRanges(posedRig.track, positionRatio, posedRig.direction).forEach((panelRange, sideIndex) => {
         const panel = posedRig.panels[sideIndex]
         panel.visible = panelRange.visible
+        if (!panelRange.visible) {
+          posedRig.deferred = { range: panelRange, side: sideIndex }
+          return
+        }
         const panelPose = {
           ...panelRange,
           side: sideIndex,
@@ -634,10 +695,15 @@ export function createCurtainMotion({
           ? [1, 1, 1]
           : [nextRig.basis[0] / 1.8, nextRig.basis[1] / 2.4, nextRig.basis[2] / 0.18]),
       )
-      nextRig.direction !== nextDirection && ((nextRig.direction = nextDirection), applyRigPose(nextRig))
+      nextRig.direction !== nextDirection &&
+        ((nextRig.direction = nextDirection),
+        nextRig.shadow?.dispose?.(),
+        (nextRig.shadow = null),
+        applyRigPose(nextRig))
       rigsByBindingId.set(entryBinding.id, nextRig)
       coverStatesByEntityId.has(entryBinding.id) && updateRigTarget(nextRig, coverStatesByEntityId.get(entryBinding.id))
       nextRig.position === null && applyRigPose(nextRig)
+      syncRigShadow(nextRig, true)
     }
     isStructureKeyDirty = true
     markPoseDirty()
@@ -652,7 +718,11 @@ export function createCurtainMotion({
       }
     coverStatesByEntityId.set(coverBindingIdKey, nextMotionState)
     const boundRig = rigsByBindingId.get(coverBindingIdKey)
-    boundRig && updateRigTarget(boundRig, nextMotionState, isImmediate) && markPoseDirty()
+    if (boundRig) {
+      const poseChanged = updateRigTarget(boundRig, nextMotionState, isImmediate)
+      syncRigShadow(boundRig, true)
+      poseChanged && markPoseDirty()
+    }
   }
   function isMoving() {
     if (isDisposed) return false
@@ -674,9 +744,42 @@ export function createCurtainMotion({
             ? movingRig.target
             : movingRig.motionFrom + (movingRig.target - movingRig.motionFrom) * easingFactor
       nextPosition !== movingRig.position &&
-        ((movingRig.position = nextPosition), applyRigPose(movingRig), (hasAnimated = true))
+        ((movingRig.position = nextPosition),
+        applyRigPose(movingRig),
+        syncRigShadow(movingRig, true),
+        (hasAnimated = true))
     }
     return hasAnimated
+  }
+  function materializeDeferredPanel(posedRig: any, range: any, side: number) {
+    const panel = posedRig.panels[side]
+    if (!panel) return
+    const panelPose = { ...range, side, split: posedRig.direction === 'split' }
+    posedRig.dream
+      ? poseBladeGeometry(panel.geometry, posedRig.track, panelPose, posedRig.bladePosition ?? 50)
+      : poseClothGeometry(panel.geometry, posedRig.track, panelPose)
+  }
+  function prepareBounds(floorId: any, modelId: any) {
+    const floorKey = String(floorId ?? ''),
+      modelKeyValue = String(modelId)
+    for (const posedRig of rigsByBindingId.values())
+      if (
+        String(posedRig.binding.floorId ?? '') === floorKey &&
+        String(posedRig.binding.modelId) === modelKeyValue &&
+        posedRig.deferred
+      ) {
+        materializeDeferredPanel(posedRig, posedRig.deferred.range, posedRig.deferred.side)
+        posedRig.deferred = null
+      }
+    return hasLocalShadow({ floorId, modelId })
+  }
+  function hasLocalShadow({ floorId, modelId }: { floorId?: any; modelId?: any }) {
+    const floorKey = String(floorId ?? ''),
+      modelKeyValue = String(modelId)
+    for (const posedRig of rigsByBindingId.values())
+      if (String(posedRig.binding.floorId ?? '') === floorKey && String(posedRig.binding.modelId) === modelKeyValue)
+        return posedRig.panels.some((panel: any) => panel.userData?.movingGroundShadow)
+    return false
   }
   function poseKey() {
     return (
@@ -747,6 +850,8 @@ export function createCurtainMotion({
     isMoving: isMoving,
     poseKey: poseKey,
     structureKey: structureKey,
+    prepareBounds: prepareBounds,
+    hasLocalShadow: hasLocalShadow,
     dispose: dispose,
   }
 }

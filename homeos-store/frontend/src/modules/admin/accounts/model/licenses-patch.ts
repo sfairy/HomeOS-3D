@@ -4,10 +4,11 @@ import { utcInput } from "@store/modules/admin/shared/model/format";
 
 interface LicensePatchInput {
   userLabel: string;
-  extendDays: string;
+  /** `<input type="number">` 在 Vue 运行时会回写 number，留空为 `""`。 */
+  extendDays: string | number;
   accessExpiresAt: string;
   permanent: boolean;
-  validityDays: string;
+  validityDays: string | number;
 }
 
 type LicensePatchResult = { ok: true; payload: Record<string, unknown> } | { ok: false; message: string };
@@ -18,8 +19,8 @@ const VALIDITY_DAYS_MESSAGE = "有效天数必须是不小于 1 的整数。";
 const EXPIRES_AT_MESSAGE = "新的到期时间无法解析，请重新选择。";
 
 /** 解析「天数」输入：留空返回 ``null``，非法返回 ``undefined``（调用方据此报错）。 */
-export function parseDaysInput(raw: string): number | null | undefined {
-  const text = raw.trim();
+export function parseDaysInput(raw: string | number): number | null | undefined {
+  const text = String(raw).trim();
   if (!text) return null;
   const days = Number(text);
   if (!Number.isFinite(days) || !Number.isInteger(days) || days < 1) return undefined;
@@ -38,9 +39,9 @@ function resolveAccessExpiresAt(input: LicensePatchInput): ExpiryResolution {
 export function buildLicensePatch(input: LicensePatchInput): LicensePatchResult {
   // 三种到期口径互斥（后端会按「绝对时间 → 顺延 → 有效天数」的顺序互相覆盖，同时提交不会报错，只会有一条被静默丢弃）。
   const modes = [
-    Boolean(input.extendDays.trim()),
+    Boolean(String(input.extendDays).trim()),
     Boolean(input.accessExpiresAt) || input.permanent,
-    Boolean(input.validityDays.trim()),
+    Boolean(String(input.validityDays).trim()),
   ].filter(Boolean).length;
   if (modes > 1) return { ok: false, message: MIXED_EXPIRY_MESSAGE };
 

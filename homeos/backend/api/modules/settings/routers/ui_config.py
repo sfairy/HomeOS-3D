@@ -52,9 +52,6 @@ class SaveProjectConfigDto(StrictModel):
     #: 乐观锁：客户端读取该方案时的 updatedAt。带上它且与库里不一致时返回 409，避免多终端并发改布局时后写方静默覆盖先写方（与系统配置的 expectedUpdatedAt 一致）。
     expectedUpdatedAt: str | None = None
 
-class ImportAllConfigsDto(StrictModel):
-    configs: list[dict[str, Any]] | None = None
-
 class MkdirDto(StrictModel):
     path: str
 
@@ -127,22 +124,6 @@ async def remove_terminal_binding(
 @router.get("/profiles")
 async def list_profiles(request: Request, user: dict[str, Any] = Depends(require_user)):
     return {"success": True, "data": await asyncio.to_thread(_service(request).list_profiles)}
-
-@router.get("/all/export")
-async def export_configs(
-    request: Request, user: dict[str, Any] = Depends(require_user)
-):
-    return {"success": True, "data": await asyncio.to_thread(_service(request).export_all_configs)}
-
-@router.post("/all/import")
-async def import_configs(
-    payload: ImportAllConfigsDto,
-    request: Request,
-    user: dict[str, Any] = Depends(require_user),
-):
-    return await _service(request).import_all_configs_validated(
-        payload.model_dump(exclude_none=True)
-    )
 
 @router.get("/project/{projectId}", response_model=None)
 async def get_config(

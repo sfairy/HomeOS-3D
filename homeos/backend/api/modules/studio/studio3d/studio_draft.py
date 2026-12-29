@@ -99,6 +99,14 @@ def has_curtain_arcs(scene: object) -> bool:
     )
 
 
+def has_curtain_bends(scene: object) -> bool:
+    """场景中是否有窗帘设置了分段弯曲量（用于拦截旧编辑器的整段覆盖保存）。"""
+    return any(
+        item.get("type") == "curtain" and item.get("curtainBends")
+        for item in _draft_records(scene, "items")
+    )
+
+
 def has_height_bases(scene: object) -> bool:
     return any(
         item.get("heightBase") in HEIGHT_BASES or "surfaceRatio" in item
@@ -168,6 +176,52 @@ def _validate_curtain_arc(item: dict, path: str) -> None:
         item.pop("curtainArcBulge", None)
 
 
+def _validate_curtain_bends(item: dict, path: str) -> bool:
+    """校验并规范化 L/U 型窗帘的分段弯曲量；返回是否发生了改动。"""
+    bends = item["curtainBends"]
+    track = item.get("curtainTrack")
+    if (
+        item.get("type") != "curtain"
+        or item.get("curtainForm") == "roller"
+        or track not in ("l", "u")
+        or not isinstance(bends, dict)
+    ):
+        raise HTTPException(422, f"{path}.curtainBends 仅适用于 L 型、U 型窗帘。")
+
+    def dimension(key: str, default: float, maximum: float) -> float:
+        value = item.get(key, default)
+        if type(value) not in (int, float) or not (0.2 <= value <= maximum):
+            raise HTTPException(422, f"{path}.{key} 超出分段轨道尺寸范围。")
+        return value
+
+    lengths: dict[str, float] = {"main": dimension("width", 1.8, 8)}
+    corner = item.get("curtainCorner", "right")
+    if track == "l" and corner not in ("left", "right"):
+        raise HTTPException(422, f"{path}.curtainCorner 转角位置无效。")
+    for side in ("left", "right"):
+        if track != "u" and side == corner:
+            continue
+        lengths[side] = dimension(f"curtain{side.title()}Length", 1.2, 7.8)
+    inward = min(0.2, 0.04 + 0.75 * (min(lengths.values()) - 0.2))
+    saved: dict[str, float] = {}
+    for key, value in bends.items():
+        if key not in lengths or type(value) not in (int, float):
+            raise HTTPException(422, f"{path}.curtainBends 包含无效的边或弯曲量。")
+        limit = inward
+        if key != "main" and track == "u":
+            limit = min(limit, (lengths["main"] - 0.18) / lengths[key])
+        if not (-limit <= value <= 0.4):
+            raise HTTPException(422, f"{path}.curtainBends.{key} 超出可用弯曲范围。")
+        if abs(value) < 1e-6:
+            continue
+        saved[key] = value
+    if saved:
+        item["curtainBends"] = saved
+    else:
+        del item["curtainBends"]
+    return not saved or len(saved) != len(bends)
+
+
 def _validate_height_base(item: dict, path: str) -> None:
     if "heightBase" not in item and "surfaceRatio" not in item:
         return
@@ -221,5 +275,7 @@ def validate_studio_scene(scene: Any) -> dict:
                 continue
             item_path = f"{path}.items[{item_index}]"
             _validate_curtain_arc(item, item_path)
+            if "curtainBends" in item:
+                _validate_curtain_bends(item, item_path)
             _validate_height_base(item, item_path)
     return normalized

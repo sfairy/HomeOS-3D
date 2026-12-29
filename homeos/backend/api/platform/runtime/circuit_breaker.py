@@ -124,15 +124,5 @@ class CircuitBreaker:
             self._metrics["lastOpenedAt"] = self._now_ms()
             logger.error("%s: 连续失败 %s 次,断路器打开", self.name, self._failure_count)
 
-    def get_state(self) -> dict[str, Any]:
-        """当前状态与运行指标快照（指标为浅拷贝）。"""
-        return {
-            "name": self.name,
-            "state": self._state,
-            "failureCount": self._failure_count,
-            "lastFailureTime": self._last_failure_ms,
-            "metrics": dict(self._metrics),
-        }
-
 
 __all__ = ["CircuitBreaker", "CircuitOpenError"]

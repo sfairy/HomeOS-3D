@@ -5,8 +5,9 @@ from __future__ import annotations
 import re
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from .action_rules import valid_action_data
 from .page_background import validate_page_backgrounds
 from ....platform.entity.ids import valid_entity_id, valid_ha_entity_id
 from ....platform.filesystem.fonts import valid_font_selection
@@ -95,28 +96,82 @@ class EntityBinding(ExtensibleModel):
         return self
 
 
-class ScenePopupItem(ExtensibleModel):
+class ScriptTarget(BaseModel):
+    """独立动作的脚本目标：只接受 `script.*` 实体。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    entity_id: str = Field(alias="entityId", pattern=r"^script\.[a-z0-9_]+$", max_length=255)
+
+
+class IndependentTarget(BaseModel):
+    """独立动作的非脚本目标：实体 + 操作 + 严格参数。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    entity_id: str = Field(alias="entityId", max_length=255)
+    operation: str
+    data: dict[str, Any] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def validate_target(self) -> IndependentTarget:
+        domain = self.entity_id.partition(".")[0]
+        if not valid_ha_entity_id(self.entity_id) or not valid_action_data(domain, self.operation, self.data):
+            raise ValueError("实体不支持此操作或动作参数无效。")
+        return self
+
+
+class GestureOwner(ExtensibleModel):
+    """控件 / 情景项的点按、双击、长按独立动作。"""
+
+    script_actions: dict[Literal["tap", "doubleTap", "hold"], ScriptTarget] = Field(
+        default_factory=dict, alias="scriptActions", exclude_if=lambda value: not value
+    )
+    independent_actions: dict[Literal["tap", "doubleTap", "hold"], IndependentTarget] = Field(
+        default_factory=dict, alias="independentActions", exclude_if=lambda value: not value
+    )
+
+    @model_validator(mode="after")
+    def validate_gestures(self) -> GestureOwner:
+        if self.independent_actions.keys() & self.script_actions.keys():
+            raise ValueError("每个手势只能指定一个独立动作。")
+        return self
+
+
+class ScenePopupItem(GestureOwner):
     """情景弹窗里的一条控件。
 
-    约束三条，都是「不这样就会画出坏界面」的硬边界：
-
-    - 最多 80 条：弹窗是移动端尺寸，再多只能滚动到看不见；
-    - 标题 ≤128：与其它控件的 ``label`` 同一档；
-    - 必须绑实体：允许 ``virtual.`` 前缀（前端自造的虚拟实体，如"全部关闭"聚合项）。
+    兼容两种形态：1.0.1 的 `type/bindings/properties` 条目，以及早期的
+    `entityId/mode` 条目。约束：最多 80 条、标题 ≤128、必须绑定实体。
     """
 
     id: str = Field(min_length=1, max_length=128)
-    entity_id: str = Field(alias="entityId", min_length=1, max_length=255)
+    entity_id: str | None = Field(default=None, alias="entityId", min_length=1, max_length=255)
     label: str | None = Field(default=None, max_length=128)
-    mode: Literal["toggle", "switch", "number", "select", "button"] = "toggle"
+    mode: Literal["toggle", "switch", "number", "select", "button"] | None = None
     icon: str | None = Field(default=None, max_length=128)
+    type: Literal["scene-mode"] = "scene-mode"
+    bindings: dict[str, EntityBinding] = Field(default_factory=dict)
+    properties: dict[str, Any] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def validate_item(self) -> ScenePopupItem:
         if not IDENTIFIER.fullmatch(self.id):
-            raise ValueError(f"无效情景弹窗条目 ID：{self.id}")
-        if not self.entity_id.startswith("virtual.") and not valid_ha_entity_id(self.entity_id):
-            raise ValueError(f"无效实体 ID：{self.entity_id}")
+            raise ValueError("情景项 ID 无效。")
+        if self.mode is not None and self.mode not in ("toggle", "switch", "number", "select", "button"):
+            raise ValueError("情景项控制模式无效。")
+        control_mode = self.properties.get("controlMode", "scene")
+        if not isinstance(control_mode, str) or control_mode not in ("scene", "switch"):
+            raise ValueError("情景项控制模式无效。")
+        if self.properties.get("popupEnabled") or "popupItems" in self.properties:
+            raise ValueError("情景项不支持嵌套弹窗。")
+        bound_entity = self.bindings.get("entity")
+        if bound_entity is not None and bound_entity.entity_id:
+            if not valid_ha_entity_id(bound_entity.entity_id) and not bound_entity.entity_id.startswith("virtual."):
+                raise ValueError("情景项必须绑定 Home Assistant 实体。")
+        if self.entity_id is not None:
+            if not self.entity_id.startswith("virtual.") and not valid_ha_entity_id(self.entity_id):
+                raise ValueError("情景项必须绑定 Home Assistant 实体。")
         return self
 
 
@@ -151,7 +206,34 @@ class CustomPopupLayout(ExtensibleModel):
     height: int = Field(default=520, ge=240, le=1440)
 
 
+class CustomPopupPage(BaseModel):
+    """分页组合弹窗的一页。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(min_length=1, max_length=128)
+    name: str = Field(min_length=1, max_length=128)
+
+    @field_validator("id")
+    @classmethod
+    def validate_id(cls, value: str) -> str:
+        if not IDENTIFIER.fullmatch(value):
+            raise ValueError("组合弹窗的页面 ID 无效。")
+        return value
+
+    @field_validator("name")
+    @classmethod
+    def trim_name(cls, value: str) -> str:
+        name = value.strip()
+        if not 1 <= len(name) <= 32:
+            raise ValueError("组合弹窗的页面名称应为 1 至 32 个字符。")
+        return name
+
+
 class CustomPopupModule(ExtensibleModel):
+    page_id: str | None = Field(
+        default=None, alias="pageId", min_length=1, max_length=128, exclude_if=lambda value: value is None
+    )
     id: str = Field(min_length=1, max_length=128)
     type: Literal[
         "light",
@@ -173,6 +255,14 @@ class CustomPopupModule(ExtensibleModel):
     width: int = Field(default=1, ge=1, le=24)
     height: int = Field(default=1, ge=1, le=8)
 
+    @property
+    def column_span(self) -> int:
+        properties = getattr(self, "properties", None)
+        device_type = properties.get("deviceType") if isinstance(properties, dict) else None
+        if device_type == "electric-bed":
+            return 2
+        return 2 if self.type in WIDE_POPUP_MODULE_TYPES else 1
+
     @model_validator(mode="after")
     def validate_module(self) -> CustomPopupModule:
         if not IDENTIFIER.fullmatch(self.id):
@@ -182,7 +272,14 @@ class CustomPopupModule(ExtensibleModel):
         return self
 
 
+#: 跨两列的弹窗模块类型（与前端 `popupModuleColumnSpan` 同一口径）。
+WIDE_POPUP_MODULE_TYPES = frozenset(
+    {"camera", "climate", "line-chart", "air-purifier", "electric-bed", "media-player", "water-heater"}
+)
+
+
 class CustomPopup(ExtensibleModel):
+    pages: list[CustomPopupPage] | None = Field(default=None, exclude_if=lambda value: value is None)
     id: str = Field(min_length=1, max_length=128)
     name: str = Field(min_length=1, max_length=128)
     layout: CustomPopupLayout = Field(default_factory=CustomPopupLayout)
@@ -196,10 +293,35 @@ class CustomPopup(ExtensibleModel):
         module_ids = [module.id for module in self.modules]
         if len(module_ids) != len(set(module_ids)):
             raise ValueError(f"组合弹窗 {self.name} 的模块 ID 不能重复。")
+        if "pages" not in self.model_fields_set:
+            if any(module.page_id is not None for module in self.modules):
+                raise ValueError("弹窗模块指定了页面，但组合弹窗未定义页面。")
+            return self
+        if not self.pages:
+            raise ValueError("组合弹窗至少保留一页。")
+        if self.layout.columns not in (2, 3, 4):
+            raise ValueError("分页组合弹窗应使用 2 至 4 列。")
+        page_ids = [page.id for page in self.pages]
+        if len(set(page_ids)) != len(self.pages):
+            raise ValueError("组合弹窗内的页面 ID 不能重复。")
+        remaining: dict[str, list[int]] = {page_id: [self.layout.columns] * 3 for page_id in page_ids}
+        for module in self.modules:
+            if module.page_id not in remaining:
+                raise ValueError(f"弹窗模块 {module.id} 未指定有效页面。")
+            rows = remaining[module.page_id]
+            width = module.column_span
+            packed = False
+            for index, available in enumerate(rows):
+                if available >= width:
+                    rows[index] -= width
+                    packed = True
+                    break
+            if not packed:
+                raise ValueError(f"组合弹窗 {self.name} 的单页布局超过 3 行。")
         return self
 
 
-class PanelComponent(ExtensibleModel):
+class PanelComponent(GestureOwner):
     id: str = Field(min_length=1, max_length=128)
     type: str = Field(min_length=1, max_length=128)
     component_version: int = Field(default=1, alias="componentVersion", ge=1)
@@ -215,6 +337,8 @@ class PanelComponent(ExtensibleModel):
     def validate_id(self) -> PanelComponent:
         if not IDENTIFIER.fullmatch(self.id):
             raise ValueError(f"无效组件 ID：{self.id}")
+        if (self.script_actions or self.independent_actions) and self.type in frozenset({"group", "interaction3d"}):
+            raise ValueError("独立动作仅支持 2D 控件。")
         validate_component_properties(self)
         return self
 
@@ -240,6 +364,19 @@ def validate_component_properties(component: PanelComponent) -> None:
         calendar_enabled = properties.get("calendarEnabled")
         if calendar_enabled is not None and not isinstance(calendar_enabled, bool):
             raise ValueError("时间或日期组件的 calendarEnabled 必须是布尔值")
+    if component.type == "scene-mode":
+        if "popupEnabled" in properties and type(properties["popupEnabled"]) is not bool:
+            raise ValueError("情景弹窗开关必须为布尔值。")
+        if "popupTitle" in properties:
+            popup_title = properties["popupTitle"]
+            if not isinstance(popup_title, str) or len(popup_title) > 128:
+                raise ValueError("情景弹窗标题不能超过 128 个字符。")
+        items = properties.get("popupItems", [])
+        if not isinstance(items, list) or len(items) > MAX_SCENE_POPUP_ITEMS:
+            raise ValueError("情景弹窗最多支持 80 个情景项。")
+        validated = [ScenePopupItem.model_validate(item) for item in items]
+        if len({item.id for item in validated}) != len(validated):
+            raise ValueError("情景弹窗中的情景项 ID 不能重复。")
 
 
 class PanelPage(ExtensibleModel):

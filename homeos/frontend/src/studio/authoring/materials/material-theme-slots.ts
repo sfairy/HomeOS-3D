@@ -1,9 +1,9 @@
-/** 材质主题的槽位表（对齐上游 `material-theme-slots.js`）。20 个槽位按分组展示；每组字段能力（贴图 / 旋转 / 镜像 / 金属度 / 明暗）与后端 `SLOT_FIELDS` 逐项一致，前端工作台只渲染允许的能力，后端入口也拒绝不支持的字段。 */
+/** 材质主题的槽位表（对齐上游 `material-theme-slots.js`）。21 个槽位按分组展示；每组字段能力（贴图 / 旋转 / 镜像 / 金属度 / 明暗）与后端 `SLOT_FIELDS` 逐项一致，前端工作台只渲染允许的能力，后端入口也拒绝不支持的字段。 */
 
 import { WARM_WOOD_STYLE } from '../scene/studio-scene-style'
 import { NATURAL_WOOD_STYLE } from '../scene/natural-wood-style'
 
-/** 20 个材质槽位（顺序即工作台里的展示顺序）。 */
+/** 21 个材质槽位（顺序即工作台里的展示顺序）。 */
 const MATERIAL_THEME_SLOT_IDS = Object.freeze([
   'floorWood',
   'floorTile',
@@ -21,6 +21,7 @@ const MATERIAL_THEME_SLOT_IDS = Object.freeze([
   'interiorDoor',
   'entryDoor',
   'metalFrame',
+  'buildingGlass',
   'appliance',
   'courtyardGrass',
   'courtyardStone',
@@ -46,6 +47,8 @@ export interface MaterialThemeSlot {
   rotate: boolean
   /** 贴图是否允许镜像拼接。 */
   mirror: boolean
+  /** 是否只允许纯色（对齐上游 `colorOnly`：不暴露贴图 / 粗糙度 / 金属度 / 明暗，只保留颜色）。 */
+  colorOnly: boolean
   /** 是否暴露金属度滑块。 */
   metalness: boolean
   /** 是否暴露明暗（±20）滑块。 */
@@ -71,7 +74,7 @@ function defineSlot(
   target: MaterialThemeSlotTarget | null,
   paletteKey: string,
   fallbackColor: number,
-  flags: Partial<Pick<MaterialThemeSlot, 'rotate' | 'mirror' | 'metalness' | 'tone'>> = {},
+  flags: Partial<Pick<MaterialThemeSlot, 'rotate' | 'mirror' | 'metalness' | 'tone' | 'colorOnly'>> = {},
   fallbackPaletteKeys: readonly string[] = [],
 ): MaterialThemeSlot {
   return Object.freeze({
@@ -82,6 +85,7 @@ function defineSlot(
     texture: target !== null,
     rotate: flags.rotate ?? false,
     mirror: flags.mirror ?? false,
+    colorOnly: flags.colorOnly ?? false,
     metalness: flags.metalness ?? false,
     tone: flags.tone ?? false,
     paletteKey,
@@ -130,6 +134,7 @@ export const MATERIAL_THEME_SLOTS: Readonly<Record<MaterialThemeSlotId, Material
   metalFrame: defineSlot('metalFrame', '窗框与金属五金', GROUP_OPENINGS, null, 'windowFrame', 0x7d8799, {
     metalness: true,
   }),
+  buildingGlass: defineSlot('buildingGlass', '建筑玻璃', GROUP_OPENINGS, null, 'glass', 0xa9c5d3, { colorOnly: true }),
   appliance: defineSlot('appliance', '家电主色', GROUP_OPENINGS, null, 'appliance', 0x9aa5b7, {
     metalness: true,
   }),
@@ -193,6 +198,7 @@ export function hexToColor(value: unknown): number | null {
 
 /** 默认基底调色板（上游 `material-theme-slots.js` 的 `W`）。 */
 const DEFAULT_STYLE_PALETTE: Readonly<Record<string, number>> = Object.freeze({
+  glass: 0xa9c5d3,
   floor: 0x586174,
   floorEdge: 0xf6a14a,
   wall: 0x9099aa,
@@ -228,6 +234,7 @@ const SLOT_PALETTE_KEY: Readonly<Record<MaterialThemeSlotId, string>> = Object.f
   interiorDoor: 'doorLeaf',
   entryDoor: 'entryDoorLeaf',
   metalFrame: 'windowFrame',
+  buildingGlass: 'glass',
   appliance: 'appliance',
   courtyardGrass: 'leafColor',
   courtyardStone: 'countertop',
@@ -242,6 +249,7 @@ const SLOT_FALLBACK_BASE: Readonly<Partial<Record<MaterialThemeSlotId, number>>>
   curtain: 0xc0cad7,
   entryDoor: 0x525d71,
   metalFrame: 0x7d8799,
+  buildingGlass: 0xa9c5d3,
   courtyardGrass: 0x6b8653,
   courtyardStone: 0x9c927e,
   courtyardWood: 0x9b7550,

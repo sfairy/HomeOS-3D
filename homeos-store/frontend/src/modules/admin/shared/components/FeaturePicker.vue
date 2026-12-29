@@ -9,8 +9,9 @@ const props = withDefaults(
     modelValue: string[];
     multiple?: boolean;
     empty?: string;
+    disabled?: boolean;
   }>(),
-  { multiple: true, empty: "未选择" },
+  { multiple: true, empty: "未选择", disabled: false },
 );
 
 const emit = defineEmits<{ "update:modelValue": [string[]] }>();
@@ -127,6 +128,7 @@ function close() {
 }
 
 function onToggle() {
+  if (props.disabled) return;
   if (open.value) close();
   else openPicker();
 }
@@ -181,6 +183,7 @@ defineExpose({ close });
       class="feature-picker__control"
       aria-haspopup="listbox"
       :aria-expanded="open"
+      :disabled="disabled"
       @click="onToggle"
     >
       <span class="feature-picker__value" :class="{ 'is-empty': !selected.length }">{{ summary }}</span>

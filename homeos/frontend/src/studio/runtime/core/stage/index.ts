@@ -63,7 +63,8 @@ import { startSceneSync } from '../scene-sync'
 import { createStateUpdatePlanner, lightBindingsForUpdate } from '../state-update-plan'
 import { createLightColorPicker, createLightModeMenu } from '../../devices/light/light'
 import { createStageLightCard } from '../../devices/light/light-card'
-import { createCombinationPanel, lightEntries } from '@/studio/shared/light-combinations'
+import { createCombinationPanel, lightCombinationBulbIcon } from '../../devices/light/light-combination-panel'
+import { incompatibleLight, lightEntries } from '@/studio/shared/light-combinations'
 import {
   createLightPreview,
   createLightStateCache,
@@ -171,6 +172,7 @@ import { installNativeSelectionGuard } from '../native-selection'
 import { createMarkerHold } from '../marker-input'
 import { runStageDisposeSteps } from './dispose-pagehide'
 import { installStageViewGestures } from './view-gestures'
+import { immersiveCamera } from './immersive-camera'
 import { settleControlRequest, trackControlRequest } from './control-requests'
 import { createFocusExitListeners } from './focus-exit-listeners'
 import { createStageMotionInputs } from './motion-inputs'
@@ -184,6 +186,12 @@ export function mountStage(mountOptions: any) {
   // 换层 / 页面卸载时解绑
   let viewGestureHandle: { dispose: () => void } | null = null
   let stageOffscreenObserver: IntersectionObserver | null = null
+  let immersivePhase: 'home' | 'entering' | 'active' | 'leaving' = 'home'
+  let immersiveHomePose: any = null
+  let lastImmersiveScale = 110
+  let viewMagnification = 1
+  let viewBrowsingActive = false
+  let viewBasePose: any = null
   const ctx = createStageContext()
   ctx.pageBehavior = resolvePageBehavior()
   // 外移到 stage/preview-markers.ts 的两个函数在这里收口宿主值：调用点保持不变，签名收敛在入口。
@@ -199,6 +207,18 @@ export function mountStage(mountOptions: any) {
       ctx.activeModule === 'overview' || (!ctx.isEditing && ctx.selectedFloorId === 'all'),
     matchesSelectedFloor = (floorBinding: any) =>
       ctx.selectedFloorId === 'all' || floorBinding.floorId === ctx.selectedFloorId
+  const groundShadowHost = {
+    THREE: three,
+    get regionLighting() {
+      return mountOptions.regionLighting
+    },
+    refreshDeviceContactShadow: (floorId: any, options?: { localHandoff?: boolean }) =>
+      mountOptions.refreshDeviceContactShadow?.(floorId, options),
+    afterDeviceContactShadow: (floorId: any, callback: () => void, options?: { entering?: boolean }) =>
+      mountOptions.afterDeviceContactShadow?.(floorId, callback, options),
+    groundAtWorld: (floorId: any, worldX: number, worldZ: number) =>
+      mountOptions.groundAtWorld?.(floorId, worldX, worldZ) ?? 0,
+  }
   const wakeSceneBackground = () => ctx.sceneBackground?.wake(),
     wakeBackgroundAnimation = () => ctx.sceneBackground?.wakeAnimation(),
     sceneBackgroundController = createSceneBackground(mountOptions, wakeSceneBackground),
@@ -1257,8 +1277,7 @@ export function mountStage(mountOptions: any) {
         })
       }),
   })
-  const lightPanelBody = createStageElement('div', 'i3d-popup-body i3d-light-panel-body'),
-    lightCombinationBody = createStageElement('div', 'i3d-popup-body i3d-combination-body')
+  const lightPanelBody = createStageElement('div', 'i3d-popup-body i3d-light-panel-body')
   lightPanelBody.append(lightControlsElement, controlErrorElement)
   lightPanelSection.append(
     lightPanelHeader,
@@ -1273,7 +1292,8 @@ export function mountStage(mountOptions: any) {
     lockPanel.root,
   )
   const lightCombinationPanel = createCombinationPanel({
-    makeElement: (tagName: string, className?: string, text?: string) =>
+    panel: lightPanelSection,
+    element: (tagName: string, className?: string, text?: string) =>
       createStageElement(tagName, className, text) as HTMLElement,
     makeCard: (slotElement: HTMLElement, getItem: any, onControl: any) =>
       createStageLightCard({
@@ -1295,10 +1315,24 @@ export function mountStage(mountOptions: any) {
         source: () => 0,
       }),
     lightPanelState: (lightItem: any) => resolveLightState(lightItem),
-    control: (serviceName: any, serviceValue: any, commandItem: any) => {
-      void sendLightCommand(serviceName, serviceValue, commandItem)
+    control: (serviceName: any, serviceValue: any, commandItem: any, queued?: boolean) => {
+      void sendLightCommand(serviceName, serviceValue, commandItem, queued)
     },
     pending: lightGroupByKey as any,
+    markerHold,
+    bulb: lightCombinationBulbIcon,
+    refresh: () => {
+      syncMarkers()
+      updateDevicePanel()
+    },
+    preview: () => {
+      if (ctx.isEditing) return
+      wakeSceneBackground()
+      applyLightStates({ preview: true })
+    },
+    discardQueuedLightControl: (pendingEntry: any, field?: string) => {
+      discardQueuedLightControl(pendingEntry, field)
+    },
     enabled: () =>
       !ctx.isEditing &&
       ctx.isControlReady &&
@@ -1306,10 +1340,10 @@ export function mountStage(mountOptions: any) {
       ctx.activeModule === 'light' &&
       !isOverviewOrAllFloors(),
   })
-  lightCombinationBody.append(lightCombinationPanel.root)
-  lightPanelSection.append(lightCombinationBody)
+  lightPanelSection.append(lightCombinationPanel.root)
   const curtainMotion = createCurtainMotion({
     THREE: three,
+    api: groundShadowHost,
     requestRender: () => wakeBackgroundAnimation(),
   })
   function syncCoverIconStates() {
@@ -1837,6 +1871,7 @@ export function mountStage(mountOptions: any) {
       },
     }),
     airerMotion = createAirerMotion({
+      api: groundShadowHost,
       requestFrame: () => {
         mountOptions.requestRender?.()
         wakeBackgroundAnimation()
@@ -1864,6 +1899,7 @@ export function mountStage(mountOptions: any) {
     }),
     /** 车辆「在家 / 离家」驶离动画。与 `carCharging` 同一套节流通道：`setDynamicRenderObjects('car-presence', …)` 把在动的车交给反射 / 阴影重算，`requestFrame` 只做唤醒。 */
     carPresence = createCarPresence({
+      THREE: three,
       requestFrame: () => {
         mountOptions.requestRender?.()
         wakeBackgroundAnimation()
@@ -1878,12 +1914,17 @@ export function mountStage(mountOptions: any) {
         mountOptions.invalidateContactShadow?.()
       },
       // 车长取摆放物品的 depth：同一套车模可以按用户缩放，位移要跟着变。
+      vehicleSize: (presenceBinding: any) => {
+        const vehicleItem = stageModelIndex.item(presenceBinding.floorId, presenceBinding.modelId)
+        return vehicleItem ? { width: vehicleItem.width, depth: vehicleItem.depth } : null
+      },
       vehicleLength: (presenceBinding: any) =>
         stageModelIndex.item(presenceBinding.floorId, presenceBinding.modelId)?.depth ?? null,
     }),
     /** 车辆四门 / 前后备箱开合。开合件是独立模型，索引靠 (floorId, modelId) 配对。 */
     carOpenings = createCarOpeningMotion({
       THREE: three,
+      api: groundShadowHost,
       requestFrame: () => {
         mountOptions.requestRender?.()
         wakeBackgroundAnimation()
@@ -2482,12 +2523,26 @@ export function mountStage(mountOptions: any) {
   function collectVacuumShortcuts() {
     return collectVacuumShortcutsView(stageVacuumDeps())
   }
+  const isIncompatibleCombinationLight = (lightBinding: any) => incompatibleLight(resolveLightState(lightBinding))
+  const currentLightCombinationSignature = () =>
+    ctx.activeModule === 'light' && ctx.options.lightCombinations?.length
+      ? ctx.options.lightCombinations
+          .flatMap((combination: any) => combination.memberIds || [])
+          .map((memberId: string) => {
+            const memberLight = (ctx.options.lights || []).find((light: any) => light.id === memberId)
+            return memberId + (memberLight ? (isIncompatibleCombinationLight(memberLight) ? ':x' : ':o') : ':?')
+          })
+          .join('|')
+      : ''
   const currentLightEntries = () =>
     ctx.options.lightCombinations?.length
-      ? (lightEntries({
-          lights: ctx.options.lights || [],
-          lightCombinations: ctx.options.lightCombinations || [],
-        }) as any[])
+      ? (lightEntries(
+          {
+            lights: ctx.options.lights || [],
+            lightCombinations: ctx.options.lightCombinations || [],
+          },
+          (memberLight: any) => isIncompatibleCombinationLight(memberLight),
+        ) as any[])
       : ctx.options.lights || []
   /** 绑定表的缓存键：仅在配置对象、楼层、模块或编辑预览状态变化时重算。 */
   let bindingCacheKey: any[] | null = null,
@@ -2516,6 +2571,7 @@ export function mountStage(mountOptions: any) {
       // 扫地机快捷绑定按状态过滤（清扫中/暂停隐藏），位置由 offset 决定。
       vacuumModule ? ctx.deviceStates : null,
       vacuumModule ? vacuumMotion.poseRevision : 0,
+      currentLightCombinationSignature(),
     ]
   }
   function isBindingKeyMatched(cachedKey: any[] | null) {
@@ -2537,7 +2593,8 @@ export function mountStage(mountOptions: any) {
       cachedKey[12] === mountOptions.environmentRevision &&
       cachedKey[13] === ctx.selectedSecurityKind &&
       cachedKey[14] === (vacuumModule ? ctx.deviceStates : null) &&
-      cachedKey[15] === (vacuumModule ? vacuumMotion.poseRevision : 0)
+      cachedKey[15] === (vacuumModule ? vacuumMotion.poseRevision : 0) &&
+      cachedKey[16] === currentLightCombinationSignature()
     )
   }
   const currentModuleBindings = () => {
@@ -2665,6 +2722,15 @@ export function mountStage(mountOptions: any) {
       previewReference: true,
     })
   }
+  function setFloorTravelBusy(targetFloorId: any) {
+    if (targetFloorId) floorTabsElement.setAttribute('aria-busy', 'true')
+    else floorTabsElement.removeAttribute('aria-busy')
+    for (const floorTabElement of floorTabsElement.children) {
+      if (targetFloorId && floorTabElement.dataset.floor === targetFloorId)
+        floorTabElement.setAttribute('aria-busy', 'true')
+      else floorTabElement.removeAttribute('aria-busy')
+    }
+  }
   function syncFloorTabs() {
     navigationLayerElement.hidden =
       !ctx.isNavigationVisible && (ctx.isEditing || ctx.isAwaitingFloorViewAdjust || ctx.isRangeEditorOpen)
@@ -2699,6 +2765,7 @@ export function mountStage(mountOptions: any) {
     }
     for (const floorTabElement of floorTabsElement.children)
       floorTabElement.setAttribute('aria-pressed', String(floorTabElement.dataset.floor === ctx.selectedFloorId))
+    setFloorTravelBusy(ctx.pendingFloorTravel?.target || null)
   }
   let stageRefreshDepsCache: any = null
   function stageRefreshDeps() {
@@ -2743,6 +2810,13 @@ export function mountStage(mountOptions: any) {
       set pendingFloorId(value) {
         ctx.pendingFloorId = value
       },
+      get pendingFloorTravel() {
+        return ctx.pendingFloorTravel
+      },
+      set pendingFloorTravel(value) {
+        ctx.pendingFloorTravel = value
+      },
+      setFloorTravelBusy,
       get animateModuleSwitch() {
         return animateModuleSwitch
       },
@@ -3657,6 +3731,7 @@ export function mountStage(mountOptions: any) {
     motionOwner = 'focus',
     floorFrame: any = null,
   ) {
+    ;(motionOwner === 'floor' || (motionOwner === 'focus' && !isFocused)) && resetViewMagnificationState()
     const normalizedCameraPose =
         motionOwner === 'follow-return' ? targetCameraPose : normalizeCameraPose(targetCameraPose),
       beginCameraMotion = mountOptions.beginCameraMotion(normalizedCameraPose.mode, normalizedCameraPose, motionOwner)
@@ -3685,6 +3760,225 @@ export function mountStage(mountOptions: any) {
     ctx.cameraMotionSnapshot && (ctx.cameraMotionSnapshot.firstFrame = true)
     wakeSceneBackground()
   }
+  const currentImmersiveConfigId = () => Number(stageHandlersHost?.lastAppliedConfigId || 0)
+  function setImmersivePhase(nextPhase: 'home' | 'entering' | 'active' | 'leaving') {
+    if (immersivePhase === nextPhase) return
+    immersivePhase = nextPhase
+    if (nextPhase === 'home') {
+      delete element.dataset.immersive
+      immersiveHomePose = null
+    } else {
+      element.dataset.immersive = nextPhase
+    }
+    if (presentationLayerElement) {
+      presentationLayerElement.inert = nextPhase === 'entering' || nextPhase === 'leaving'
+      if (nextPhase === 'entering' || nextPhase === 'leaving')
+        presentationLayerElement.setAttribute('aria-hidden', 'true')
+      else presentationLayerElement.removeAttribute('aria-hidden')
+    }
+  }
+  function cameraPoseDistance(cameraPose: any) {
+    if (!cameraPose) return 1
+    const position = cameraPose.position || [],
+      target = cameraPose.target || []
+    return Math.hypot(
+      Number(position[0] || 0) - Number(target[0] || 0),
+      Number(position[1] || 0) - Number(target[1] || 0),
+      Number(position[2] || 0) - Number(target[2] || 0),
+    )
+  }
+  function resetViewMagnificationState(shouldPost = true) {
+    const wasBrowsing = viewBrowsingActive
+    viewMagnification = 1
+    viewBrowsingActive = false
+    viewBasePose = null
+    wasBrowsing &&
+      shouldPost &&
+      ctx.options.hideSidebarWhenZoomed === true &&
+      postHostMessage({
+        type: 'view-browsing',
+        configId: currentImmersiveConfigId(),
+        active: false,
+      })
+  }
+  function syncViewBrowsingFromCamera() {
+    if (immersivePhase !== 'home' || ctx.isEditing || !ctx.isControlReady) return
+    const currentPose = mountOptions.cameraState(true)
+    if (!currentPose) return
+    viewBasePose || (viewBasePose = structuredClone(currentPose))
+    const nextMagnification =
+      currentPose.mode === 'orthographic' && viewBasePose.mode === 'orthographic'
+        ? Number(currentPose.zoom || 1) / Math.max(1e-6, Number(viewBasePose.zoom || 1))
+        : cameraPoseDistance(viewBasePose) / Math.max(1e-6, cameraPoseDistance(currentPose))
+    viewMagnification = Math.max(1, Math.min(10, Number.isFinite(nextMagnification) ? nextMagnification : 1))
+    const isBrowsing = viewMagnification > 1 + 1e-6
+    if (isBrowsing !== viewBrowsingActive) {
+      viewBrowsingActive = isBrowsing
+      ctx.options.hideSidebarWhenZoomed === true &&
+        postHostMessage({
+          type: 'view-browsing',
+          configId: currentImmersiveConfigId(),
+          active: isBrowsing,
+        })
+    }
+  }
+  function resolveImmersiveScale() {
+    const rawScale = Number(ctx.options.immersiveScale)
+    return Number.isFinite(rawScale) && rawScale >= 50 && rawScale <= 150 ? rawScale : 110
+  }
+  function canEnterImmersive() {
+    return (
+      ctx.isStagePresented &&
+      ctx.isControlReady &&
+      !ctx.isEditing &&
+      !ctx.isAwaitingFloorViewAdjust &&
+      !ctx.isRangeEditorOpen &&
+      !ctx.followVacuumId &&
+      !ctx.focusedItemId &&
+      !ctx.panelDisplayMode &&
+      !ctx.cameraMotionSnapshot
+    )
+  }
+  function buildImmersivePose(basePose: any) {
+    const normalizedBasePose = normalizeCameraPose(
+      basePose || ctx.options.camera || ctx.activeCameraPose || mountOptions.cameraState(true),
+    )
+    if (!normalizedBasePose) return null
+    const immersivePose = immersiveCamera(
+      three,
+      normalizedBasePose,
+      mountOptions.getOrbitCenter?.(),
+      ctx.options.immersiveScale,
+    )
+    return {
+      ...immersivePose,
+      up: normalizedBasePose.up || [0, 1, 0],
+    }
+  }
+  function enterImmersive() {
+    if (immersivePhase !== 'home' || ctx.options.immersiveMode !== true || ctx.options.layoutMode !== 'fill') return
+    if (!canEnterImmersive()) return
+    const currentCameraPose = mountOptions.cameraState(true),
+      savedHomePose =
+        ctx.options.camera ||
+        ctx.activeCameraPose ||
+        mountOptions.floorDefaultCamera?.(ctx.selectedFloorId) ||
+        currentCameraPose,
+      targetPose = buildImmersivePose(currentCameraPose)
+    if (!targetPose) return
+    immersiveHomePose = structuredClone(savedHomePose)
+    lastImmersiveScale = resolveImmersiveScale()
+    idleRotationControl.activity()
+    idleIconVisibilityControl.activity()
+    setImmersivePhase('entering')
+    mountOptions.setOrbitPivot(null)
+    postHostMessage({
+      type: 'immersive-state',
+      configId: currentImmersiveConfigId(),
+      active: true,
+    })
+    startCameraMotion(
+      targetPose,
+      false,
+      false,
+      () => {
+        if (immersivePhase !== 'entering') return
+        setImmersivePhase('active')
+        idleRotationControl.activity()
+        idleIconVisibilityControl.activity()
+        syncAvailability()
+        wakeSceneBackground()
+      },
+      'immersive',
+    )
+  }
+  function exitImmersive() {
+    if (immersivePhase !== 'active' && immersivePhase !== 'entering') return
+    const multiFloor = (mountOptions.document?.floors || []).length > 1
+    if (ctx.options.floorSelection !== 'all' && multiFloor) {
+      selectFloor('all')
+      mountOptions.finishFloorTransition?.()
+    }
+    const homePose =
+      ctx.options.floorSelection === 'all'
+        ? ctx.options.camera || ctx.activeCameraPose || immersiveHomePose
+        : immersiveHomePose || ctx.options.camera || ctx.activeCameraPose
+    resetViewMagnificationState()
+    setImmersivePhase('leaving')
+    idleRotationControl.activity()
+    idleIconVisibilityControl.activity()
+    mountOptions.setOrbitPivot(null)
+    postHostMessage({
+      type: 'immersive-state',
+      configId: currentImmersiveConfigId(),
+      active: false,
+    })
+    startCameraMotion(
+      homePose,
+      false,
+      false,
+      () => {
+        if (immersivePhase !== 'leaving') return
+        setImmersivePhase('home')
+        idleRotationControl.activity()
+        idleIconVisibilityControl.activity()
+        syncAvailability()
+        wakeSceneBackground()
+      },
+      'immersive',
+    )
+  }
+  function resetImmersive() {
+    if (immersivePhase === 'home') return
+    const savedHomePose = immersiveHomePose
+    if (ctx.cameraMotionSnapshot && ['immersive', 'idle', 'view-return'].includes(ctx.cameraMotionSnapshot.owner)) {
+      ctx.cameraMotionSnapshot = null
+      mountOptions.endCameraMotion()
+    }
+    resetViewMagnificationState()
+    setImmersivePhase('home')
+    savedHomePose &&
+      !ctx.focusedItemId &&
+      !ctx.panelDisplayMode &&
+      (mountOptions.restoreCamera(normalizeCameraPose(savedHomePose)),
+      (ctx.activeCameraPose = structuredClone(normalizeCameraPose(savedHomePose))))
+    syncCameraInteraction()
+    syncAvailability()
+    wakeSceneBackground()
+  }
+  function syncImmersiveMode() {
+    const shouldBeImmersive =
+      ctx.options.immersiveMode === true &&
+      ctx.options.layoutMode === 'fill' &&
+      ctx.isControlReady &&
+      !ctx.isEditing &&
+      !ctx.isAwaitingFloorViewAdjust
+    if (!shouldBeImmersive) {
+      resetImmersive()
+      return
+    }
+    if (immersivePhase === 'home') {
+      enterImmersive()
+      return
+    }
+    const nextScale = resolveImmersiveScale()
+    if (nextScale !== lastImmersiveScale && (immersivePhase === 'active' || immersivePhase === 'entering')) {
+      lastImmersiveScale = nextScale
+      const targetPose = buildImmersivePose(immersiveHomePose || ctx.options.camera || mountOptions.cameraState(true))
+      targetPose &&
+        immersivePhase === 'active' &&
+        (mountOptions.restoreCamera(normalizeCameraPose(targetPose)),
+        (ctx.activeCameraPose = structuredClone(normalizeCameraPose(targetPose))),
+        syncCameraInteraction(),
+        syncAvailability())
+    }
+  }
+  function handleImmersiveMessage(data: any) {
+    if (data.configId !== currentImmersiveConfigId() || immersivePhase === 'home') return
+    if (data.type === 'immersive-reset') resetImmersive()
+    else if (data.type === 'immersive-escape') exitImmersive()
+  }
+
   const idleRotationControl = createIdleRotation({
       returnToBase(returnCallback: any) {
         ctx.isCameraRotating = true
@@ -3820,11 +4114,14 @@ export function mountStage(mountOptions: any) {
   }
   window.addEventListener('blur', clearActivityState)
   function handleVisibilityChange() {
-    document.hidden &&
+    if (document.hidden) {
       ctx.focusExitPointer &&
-      releaseFocusExit({
-        pointerId: ctx.focusExitPointer.pointerId,
-      })
+        releaseFocusExit({
+          pointerId: ctx.focusExitPointer.pointerId,
+        })
+      // 切后台时取消未提交的灯光批量预览；回到前台再按当前实体状态重建，避免渐变/预览状态丢失。
+      lightCombinationPanel.cancelBatch?.()
+    } else lightCombinationPanel.restore?.()
     syncAvailability()
   }
   document.addEventListener && document.addEventListener('visibilitychange', handleVisibilityChange)
@@ -3869,8 +4166,13 @@ export function mountStage(mountOptions: any) {
   function updateLampButton(mountOptionsLightState: any, visualOptions?: { pending?: boolean }) {
     return updateLampButtonCore(stageLightingDeps(), mountOptionsLightState, visualOptions)
   }
-  function sendLightCommand(serviceName: any, serviceValue: any, commandTargetItem = getFocusedEntry()) {
-    return sendLightCommandCore(stageLightingDeps(), serviceName, serviceValue, commandTargetItem)
+  function sendLightCommand(
+    serviceName: any,
+    serviceValue: any,
+    commandTargetItem = getFocusedEntry(),
+    queued = false,
+  ) {
+    return sendLightCommandCore(stageLightingDeps(), serviceName, serviceValue, commandTargetItem, queued)
   }
   function dispatchControlCommand(controlCommand: any, previewToken: any) {
     const requestId = String(++ctx.num),
@@ -3892,6 +4194,24 @@ export function mountStage(mountOptions: any) {
       requestId: requestId,
       command: controlCommand,
     })
+  }
+  /** 丢弃排队中的下一条灯光命令（可选只丢弃某类字段；清空后若命令无剩余字段则整条取消）。 */
+  function discardQueuedLightControl(pendingEntry: any, field?: string) {
+    if (!pendingEntry?.next) return
+    const { command, previewToken } = pendingEntry.next
+    if (field && command.service === 'turn_on') {
+      const droppedFields =
+        field === 'brightness'
+          ? ['brightness', 'brightness_pct', 'white']
+          : ['color_temp_kelvin', 'hs_color', 'rgb_color', 'white']
+      if (!droppedFields.some((droppedField) => droppedField in command.data)) return
+      const remainingData = { ...command.data }
+      for (const droppedField of droppedFields) delete remainingData[droppedField]
+      pendingEntry.next = Object.keys(remainingData).length
+        ? { ...pendingEntry.next, command: { ...command, data: remainingData } }
+        : null
+    } else pendingEntry.next = null
+    vector.reject(pendingEntry.entityId, previewToken)
   }
   function enqueueControlCommand(nextCommand: any, nextPreviewToken: any) {
     const existingCommandEntry = [...lightGroupByKey.values()].find(
@@ -4729,6 +5049,15 @@ export function mountStage(mountOptions: any) {
   stageHandlersHost.syncMarkers = syncMarkers
   const handleHostMessage = createHandleHostMessage(stageHandlersHost)
   stageHandlersHost.handleHostMessage = handleHostMessage
+  stageHandlersHost.handleImmersiveMessage = handleImmersiveMessage
+  stageHandlersHost.syncImmersiveMode = syncImmersiveMode
+  stageHandlersHost.resetViewMagnification = resetViewMagnificationState
+  Object.defineProperty(stageHandlersHost, 'immersiveActive', {
+    get: () => immersivePhase === 'active' || immersivePhase === 'entering',
+  })
+  Object.defineProperty(stageHandlersHost, 'browsingView', {
+    get: () => viewBrowsingActive,
+  })
   const renderStageFrame = createRunFrame(stageHandlersHost)
   stageHandlersHost.runFrame = renderStageFrame
 
@@ -4770,7 +5099,13 @@ export function mountStage(mountOptions: any) {
     clearPointerTap: () => {
       ctx.pointerGesture = null
     },
-    onCameraChanged: () => renderMarkerPositions(),
+    onBeforeCameraChange: () => {
+      if (!viewBasePose) viewBasePose = structuredClone(mountOptions.cameraState(true))
+    },
+    onCameraChanged: () => {
+      renderMarkerPositions()
+      syncViewBrowsingFromCamera()
+    },
     requestRender: () => mountOptions.requestRender?.(),
   })
   const uninstallNativeSelectionGuard = installNativeSelectionGuard(element)

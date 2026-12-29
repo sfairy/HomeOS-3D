@@ -187,19 +187,6 @@
         "confidence": 0.7
       }
     ],
-    "floor-lamp": [
-      {
-        "type": "topology",
-        "reason": "导出器把薄片与装饰件拆成独立壳，逐壳闭合但整件不是单一闭合体；本轮只做焊接 / 退化面清理 / 平面补洞，不强行重拓扑",
-        "evidence": {
-          "nonManifoldEdges": 270,
-          "boundaryEdges": 29,
-          "shells": 17
-        },
-        "risk": "形态风格差异",
-        "confidence": 0.7
-      }
-    ],
     "floorac": [
       {
         "type": "topology",

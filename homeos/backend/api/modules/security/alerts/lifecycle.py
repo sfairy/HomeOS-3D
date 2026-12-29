@@ -106,10 +106,6 @@ class AlertLifecycle:
         """条件恢复：摘掉登记并返回它（调用方据此决定是否发 ``resolved``）。"""
         return self._alerts.pop(edge_key, None)
 
-    def resolve_all(self) -> list[ActiveAlert]:
-        alerts = list(self._alerts.values())
-        self._alerts.clear()
-        return alerts
 
     def due_escalations(self, escalation_minutes_of: dict[str, float]) -> list[ActiveAlert]:
         """挑出到期待升级的告警（**不改状态**）。

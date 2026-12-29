@@ -3,6 +3,7 @@
 import type { PanelRenderer } from './renderer-types'
 import { weatherCalendarDialogSizing } from './renderer-primitives'
 import { createSceneActionRequests } from './scene-mode'
+import { gestureTarget, hasGestureTargets } from '../shared/independent-actions'
 import { WEATHER_CALENDAR_LANDSCAPE } from '../shared/runtime-dialog-layout'
 import { createTimeCalendar } from './controls/time-calendar'
 import { createScenePopupView } from './scene-popup'
@@ -47,6 +48,15 @@ export function showScenePopup(
         callEntityService: (...serviceCallArgs: [any, any, any, any?]) => this.callEntityService(...serviceCallArgs),
         sceneActionRequests: this.sceneActionRequests,
         sceneActionScope: this.document?.projectId,
+        ...(hasGestureTargets(scenePopupComponent)
+          ? {
+              gestureContext: {
+                bindSceneGestures: (sceneGestureHost: any, sceneGestureHandler: any) =>
+                  this.bindRuntimeActions(sceneGestureHost, scenePopupComponent, sceneGestureHandler),
+                hasTapOverride: !!gestureTarget(scenePopupComponent, 'tap'),
+              },
+            }
+          : {}),
         onError: (sceneError: any) => this.options.onError?.(sceneError),
       },
     }),

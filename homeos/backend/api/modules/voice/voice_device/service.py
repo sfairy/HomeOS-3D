@@ -225,36 +225,6 @@ class VoiceDeviceService:
                 raise VoiceDeviceError("未找到有效的音箱配对授权", 404)
         return {"allowVoiceWakeWordAdd": allowed}
 
-    def set_notify_members(self, grant_id: str, member_ids: Any) -> dict[str, Any]:
-        """设置「发到手机」未点名时的默认接收人。
-
-        空数组合法（= 回退发言人本人）。非空时必须每个 id 都存在且启用 ——
-        静默丢弃无效 id 会让用户以为已经配好了。
-        """
-        if not isinstance(member_ids, list) or any(
-            not isinstance(item, str) or not item.strip() for item in member_ids
-        ):
-            raise VoiceDeviceError("默认推送成员名单必须是有效的成员 ID 列表")
-        unique = list(dict.fromkeys(item.strip() for item in member_ids))
-        with self._session_factory() as session:
-            if unique:
-                found = session.scalars(select(User.id).where(User.id.in_(unique), User.is_active.is_(True))).all()
-                if len(found) != len(unique):
-                    raise VoiceDeviceError("默认推送名单中包含无效或已停用的账号", 409)
-            updated = session.execute(
-                update(VoiceDeviceGrant)
-                .where(
-                    VoiceDeviceGrant.id == grant_id,
-                    VoiceDeviceGrant.revoked_at.is_(None),
-                    VoiceDeviceGrant.credential_hash.is_not(None),
-                )
-                .values(notify_member_ids=json.dumps(unique, ensure_ascii=False) if unique else None)
-            )
-            session.commit()
-            if updated.rowcount != 1:
-                raise VoiceDeviceError("未找到有效的音箱配对授权", 404)
-        return {"notifyMemberIds": unique}
-
     def get_notify_member_ids(self, grant_id: str) -> list[str]:
         with self._session_factory() as session:
             row = session.scalars(

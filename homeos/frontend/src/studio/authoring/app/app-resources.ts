@@ -2373,6 +2373,18 @@ import {
   isStudioCompatMode,
 } from '../render/gpu-compat'
 
+/** 按视口像素面积自适应倒影分辨率：<800×600 -> 128，≥1920×1080 -> 512，其余 256，最后受 maxResolution 上限约束。 */
+export function viewportResolution(
+  width: number,
+  height: number,
+  lowPower = false,
+  maxResolution: number = Infinity,
+): number {
+  const pixels = width * height
+  const resolution = lowPower || pixels < 800 * 600 ? 128 : pixels >= 1920 * 1080 ? 512 : 256
+  return Math.min(maxResolution, resolution)
+}
+
 export const interactionResourcePolicy = Object.freeze({
   contactShadows: Object.freeze({
     /** 运动 / 冷启动预算（嵌入式舞台）。 */
@@ -2384,6 +2396,10 @@ export const interactionResourcePolicy = Object.freeze({
     idleSurfaceResolution: 256,
   }),
   reflections: Object.freeze({
+    /** 视口自适应分辨率（传入当前视口像素与外观上限）。 */
+    viewportResolution,
+    /** 非活跃记录延迟降级释放，避免切层时整批重建。 */
+    lazyInactive: true,
     /** 运动中上限（低端/拖拽时保帧）。 */
     maxResolution: 256,
     /** 闲时 / 高端墙板：大墙面地板清晰到 512（外观设置仍可自行选 256/512/768）。 */

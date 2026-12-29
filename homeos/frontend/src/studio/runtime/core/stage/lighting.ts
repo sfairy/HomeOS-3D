@@ -75,6 +75,7 @@ export async function sendLightCommandCore(
   serviceName: any,
   serviceValue: any,
   commandTargetItem = deps.getFocusedEntry(),
+  queued = false,
 ) {
   // 忙时不再静默吞掉用户操作：给出可见的「处理中」反馈，滑杆失焦后自动回写实体值。
   if (commandTargetItem && !deps.isEditing && deps.isControlBusy) {
@@ -119,13 +120,14 @@ export async function sendLightCommandCore(
           (delete commandPayload.data.brightness, (commandPayload.data.brightness_pct = serviceValue.brightness))
       } else commandPayload = lightCommand(commandTargetItem.entityId, serviceName, serviceValue, commandLightState)
       const previewTokenFromSet = deps.vector.set(commandTargetItem.entityId, serviceName, commandValue, true)
-      deps.applyLightStates({
-        preview: serviceName !== 'power',
-      })
+      queued ||
+        deps.applyLightStates({
+          preview: serviceName !== 'power',
+        })
       deps.enqueueControlCommand(commandPayload, previewTokenFromSet)
       deps.controlErrorElement.textContent = ''
       deps.combinationPanel?.feedback(commandTargetItem.entityId, '')
-      deps.syncMarkers()
+      queued || deps.syncMarkers()
     } catch (lightCommandError: any) {
       const feedbackHandled = deps.combinationPanel?.feedback(commandTargetItem?.entityId, lightCommandError.message)
       !feedbackHandled &&

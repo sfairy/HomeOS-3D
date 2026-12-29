@@ -12,8 +12,8 @@ const toast = useToastStore();
 
 const dialog = ref<HTMLDialogElement | null>(null);
 const submitting = ref(false);
-const delta = ref("0");
-const frozen = ref("0");
+const delta = ref<string | number>("0");
+const frozen = ref<string | number>("0");
 const note = ref("");
 
 watch(

@@ -86,6 +86,28 @@
   opacity: 1;
   transform: scale(1);
 }
+.interaction3d-stage .i3d-floor-tabs button[data-floor][aria-busy="true"] {
+  background: #80a5d23d;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.interaction3d-stage .i3d-floor-tabs button[aria-busy="true"]:after {
+  content: "";
+  position: absolute;
+  inset: auto 24% 3px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: left;
+  animation: i3d-floor-pending 0.65s ease-in-out infinite alternate;
+}
+@keyframes i3d-floor-pending {
+  0% {
+    transform: scaleX(0.34);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
 .interaction3d-stage .i3d-module-empty {
   top: var(--i3d-navigation-bottom, 24px);
   max-width: calc(100% / var(--i3d-navigation-scale, 2) - 24px);
@@ -195,6 +217,9 @@
   .interaction3d-stage .i3d-navigation .i3d-module-tabs button {
     transition: none;
     animation: none !important;
+  }
+  .interaction3d-stage .i3d-floor-tabs button[aria-busy="true"]:after {
+    animation: none;
   }
 }
 /* 导航位置调整态（只在编辑器画布开） */

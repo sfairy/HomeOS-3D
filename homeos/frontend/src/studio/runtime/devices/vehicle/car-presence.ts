@@ -1,6 +1,7 @@
 /** 车辆「在家 / 离家」的驶离与倒回动画（`car-presence.js`）。为什么单独成控制器：它必须与其余动画共用同一条节流通道（`setRenderObjects` → 反射 / 阴影重算），并且要在**编辑态**下直接落位、不补间：编辑器里拖家具时车在动会让人以为拖错了对象。 */
 
 import { carPresenceMappingError, carPresenceReading } from './vehicle'
+import { mountDeviceGroundShadow } from '../../core/stage/device-ground-shadow'
 
 /** 驶离（在家 → 离家）的基础时长。 */
 const CAR_PRESENCE_AWAY_MS = 1350
@@ -68,6 +69,18 @@ type CarPresencePose = {
   forward: any
   /** 该副本当前是否在动。 */
   moving: boolean
+  /** 首次记录的模型可见性：绑定移除 / 切层清理时还原。 */
+  visible: boolean
+  hadShadowFlag?: boolean
+  shadowFlag?: boolean
+  contactShadowDisabled?: boolean
+  removeShadow?: (() => void) | null
+}
+
+type CarPresenceModelState = CarPresencePose & {
+  key: string
+  floorId?: string
+  resident: boolean
 }
 
 type CarPresenceEntry = {
@@ -79,12 +92,18 @@ type CarPresenceEntry = {
   progress: number
   motion: CarPresenceMotion | null
   distance: number
-  poses: Map<any, CarPresencePose>
+  width: number
+  depth: number
+  regionLighting: boolean
 }
 
 type CarPresenceOptions = {
   requestFrame?: () => void
   setRenderObjects?: (renderObjects: unknown[]) => void
+  THREE?: any
+  api?: any
+  /** 车模宽 / 深（米）：柔光下动态地面阴影用。 */
+  vehicleSize?: (binding: CarPresenceBinding) => { width?: number; depth?: number } | null | undefined
   /** 车长（米）。上游从摆放物品的 depth 取，这里让调用方注入。 */
   vehicleLength?: (binding: CarPresenceBinding) => number | null | undefined
   /** 接触阴影需要重烘焙（车影修复：移动中/离场后不能保留旧影子）。 */
@@ -92,25 +111,20 @@ type CarPresenceOptions = {
   now?: () => number
 }
 
-/** 车影与接触阴影的开关（上游 `disableContactShadow`）。车在移动中或已驶离时，脚底那圈烘焙影子不能停留在原车位。 */
-function disableContactShadow(model: any, disabled: boolean): boolean {
-  if (!model?.userData) return false
-  const nextDisabled = disabled === true
-  if (model.userData.disableContactShadow === nextDisabled) return false
-  model.userData.disableContactShadow = nextDisabled
-  return true
-}
-
 export function createCarPresence({
   requestFrame: requestFrame = () => {},
   setRenderObjects: setRenderObjects = () => {},
+  THREE: threeNamespace = null,
+  vehicleSize: vehicleSizeOf = () => null,
   vehicleLength: vehicleLengthOf = () => null,
   onShadowChange: onShadowChange = () => {},
   now: now = () => performance.now(),
 }: CarPresenceOptions = {}) {
   let entries = new Map<string, CarPresenceEntry>(),
     /** 模型 → (key, floorId)。同时存在同一辆车的多个副本。 */
-    modelIndex = new Map<any, { key: string; floorId?: string }>(),
+    modelIndex = new Map<any, { key: string; floorId?: string; resident: boolean }>(),
+    /** 模型 → 位姿状态。跨条目重建保留本位（上游 `m`），条目被删 / 模型离场时据此复原。 */
+    modelStates = new Map<any, CarPresenceModelState>(),
     indexedRoots: any[] = [],
     indexedRevision: any,
     movingModels: any[] = [],
@@ -132,7 +146,7 @@ export function createCarPresence({
     indexedRoots = rootList
     indexedRevision = revision
     modelIndex = new Map()
-    for (const root of rootList)
+    rootList.forEach((root, rootIndex) => {
       root?.traverse?.((sceneObject: any) => {
         const { environmentModelType, environmentFloorId, environmentModelId } = sceneObject.userData || {}
         // 只认车模：其它环境模型带同样字段，误收会把地板/墙当车开走。
@@ -140,8 +154,10 @@ export function createCarPresence({
         modelIndex.set(sceneObject, {
           key: modelKey(environmentFloorId, environmentModelId),
           floorId: environmentFloorId,
+          resident: rootIndex === 0,
         })
       })
+    })
   }
 
   /** 该 (floorId, modelId) 对应的模型是否在给定根之下（决定要不要为它补间）。 */
@@ -153,58 +169,112 @@ export function createCarPresence({
     return false
   }
 
-  /** 取（必要时创建）某台车模的位姿记录。 */
-  function poseOf(entry: CarPresenceEntry, model: any): CarPresencePose {
-    let pose = entry.poses.get(model)
-    if (!pose) {
-      pose = {
+  /** 取（必要时创建）某台车模的位姿记录；跨条目重建保留本位。 */
+  function modelStateOf(
+    model: any,
+    record: { key: string; floorId?: string; resident: boolean },
+  ): CarPresenceModelState {
+    let state = modelStates.get(model)
+    if (!state) {
+      state = {
         rest: model.position.clone(),
         applied: model.position.clone(),
         forward: model.position.clone(),
         moving: false,
+        visible: model.visible,
+        removeShadow: null,
+        key: record.key,
+        floorId: record.floorId,
+        resident: record.resident,
       }
-      entry.poses.set(model, pose)
+      modelStates.set(model, state)
+    } else {
+      state.key = record.key
+      state.floorId = record.floorId
+      state.resident = record.resident
     }
-    return pose
+    return state
   }
 
-  /** 应用一台车的位姿：本位 + 朝向 × (位移 × progress)，到位后隐藏。 */
-  function applyPose(entry: CarPresenceEntry, model: any): boolean {
-    const pose = poseOf(entry, model),
-      amount = entry.progress
+  /** 应用一台车的位姿：本位 + 朝向 × (位移 × progress)，到位后隐藏；`entry` 为空时复原到本位。 */
+  function applyPose(entry: CarPresenceEntry | null, model: any, state: CarPresenceModelState): boolean {
     // 有人从外部挪过模型（拖拽 / 换楼层）→ 重抄本位，否则车会「飞回去」。
-    model.position.equals(pose.applied) || pose.rest.copy(model.position)
-    const targetPosition = pose.rest.clone(),
-      isMoving = amount > 0 && amount < 1
-    if (entry.distance > 0 && amount > 0) {
-      pose.forward.set(0, 0, 1).applyQuaternion(model.quaternion)
-      targetPosition.addScaledVector(pose.forward, entry.distance * amount)
+    model.position.equals(state.applied) || state.rest.copy(model.position)
+    const amount = entry?.progress || 0,
+      isMoving = !!entry?.motion,
+      visible = state.visible && amount < 1,
+      targetPosition = state.rest.clone()
+    if (entry && entry.distance > 0 && amount > 0) {
+      state.forward.set(0, 0, 1).applyQuaternion(model.quaternion)
+      targetPosition.addScaledVector(state.forward, entry.distance * amount)
     }
-    // 驶离到位即隐藏：车不留在远处。回来途中（amount < 1）已经可见。
-    const visible = amount < 1
-    // 移动中与已驶离都要把接触阴影标记为禁用，否则车影会拖在车后 / 留在原车位。
-    const shadowFlagChanged = disableContactShadow(model, isMoving || !visible)
-    const movingFlagChanged = model.userData.vehiclePresenceMoving !== isMoving
-    movingFlagChanged && (model.userData.vehiclePresenceMoving = isMoving)
+    // 移动中与已驶离都要把接触阴影标记为禁用，否则车影会拖在车后 / 留在原车位；复原时还原原值。
+    const shouldDisableShadow = isMoving || !visible
+    let shadowFlagChanged = false
+    if (shouldDisableShadow !== state.contactShadowDisabled && model.userData) {
+      if (shouldDisableShadow) {
+        state.hadShadowFlag = Object.hasOwn(model.userData, 'disableContactShadow')
+        state.shadowFlag = model.userData.disableContactShadow
+        model.userData.disableContactShadow = true
+      } else if (state.hadShadowFlag) model.userData.disableContactShadow = state.shadowFlag
+      else delete model.userData.disableContactShadow
+      state.contactShadowDisabled = shouldDisableShadow
+      shadowFlagChanged = true
+    }
+    let movingFlagChanged = false
+    if (model.userData && !!model.userData.vehiclePresenceMoving !== isMoving) {
+      if (isMoving) model.userData.vehiclePresenceMoving = true
+      else delete model.userData.vehiclePresenceMoving
+      movingFlagChanged = true
+    }
+    // 柔光（区域光照）下移动中的车需要自带动态地面阴影；停稳 / 离场 / 复原后销毁并交还接触阴影。
+    const useDynamicShadow =
+      isMoving && visible && !!entry?.regionLighting && state.resident && !!threeNamespace && !!model.parent
+    if (useDynamicShadow !== !!state.removeShadow) {
+      state.removeShadow?.()
+      state.removeShadow = useDynamicShadow
+        ? mountDeviceGroundShadow(threeNamespace, model, entry?.width || 1.8, entry?.depth || 4.8)
+        : null
+      onShadowChange()
+    }
     shadowFlagChanged && onShadowChange()
-    if (model.visible === visible && model.position.equals(targetPosition) && pose.moving === isMoving)
+    if (model.visible === visible && model.position.equals(targetPosition) && state.moving === isMoving)
       return shadowFlagChanged || movingFlagChanged
     return (
       model.position.copy(targetPosition),
       (model.visible = visible),
       model.updateMatrix(),
-      pose.applied.copy(model.position),
-      (pose.moving = isMoving),
+      state.applied.copy(model.position),
+      (state.moving = isMoving),
       true
     )
   }
 
-  /** 逐模型落地一次，返回是否有变化（有变化才请求重画）。 */
+  /** 逐模型落地一次，返回是否有变化（有变化才请求重画）。条目被删 / 模型不再索引时先复原。 */
   function applyAll(): boolean {
     let hasChanged = false
-    for (const [model, record] of modelIndex) {
+    for (const [model, state] of [...modelStates]) {
+      const record = modelIndex.get(model)
+      if (!record) {
+        applyPose(null, model, state) && (hasChanged = true)
+        modelStates.delete(model)
+        continue
+      }
       const entry = entries.get(record.key)
-      if (entry && applyPose(entry, model)) hasChanged = true
+      if (entry) modelStateOf(model, record)
+      else {
+        state.key = record.key
+        state.floorId = record.floorId
+        state.resident = record.resident
+      }
+      if (applyPose(entry || null, model, state)) hasChanged = true
+    }
+    for (const [model, record] of modelIndex) {
+      if (modelStates.has(model)) continue
+      const entry = entries.get(record.key)
+      if (!entry) continue
+      const state = modelStateOf(model, record)
+      applyPose(entry, model, state) && (hasChanged = true)
     }
     syncRenderObjects()
     hasChanged && requestFrame()
@@ -214,9 +284,10 @@ export function createCarPresence({
   /** 把「正在动的车」同步给宿主的动态渲染名单（反射 / 阴影据此决定重算）。 */
   function syncRenderObjects() {
     const nextMovingModels: any[] = []
-    for (const [model, record] of modelIndex) {
-      const pose = entries.get(record.key)?.poses.get(model)
-      pose?.moving && nextMovingModels.push(model)
+    for (const model of modelStates.keys()) {
+      const record = modelIndex.get(model)
+      if (!record) continue
+      entries.get(record.key)?.motion && nextMovingModels.push(model)
     }
     nextMovingModels.length === movingModels.length &&
     nextMovingModels.every((candidate, index) => candidate === movingModels[index])
@@ -245,6 +316,7 @@ export function createCarPresence({
       bindings: presenceBindings = [],
       states: entityStates = {},
       editing: isEditing = false,
+      regionLighting = false,
       canAnimate: canAnimateBinding = () => true,
       time: timestamp = now(),
     }: {
@@ -256,6 +328,7 @@ export function createCarPresence({
       bindings?: readonly CarPresenceBinding[]
       states?: Record<string, any>
       editing?: boolean
+      regionLighting?: boolean
       canAnimate?: (binding: CarPresenceBinding) => boolean
       time?: number
     }): boolean {
@@ -296,12 +369,20 @@ export function createCarPresence({
                   progress: 0,
                   motion: null,
                   distance: 0,
-                  poses: new Map(),
+                  width: 1.8,
+                  depth: 4.8,
+                  regionLighting: false,
                 }
         // 读数匹配上才更新 home；`null`（未匹配）保留上次的判定，避免瞬时抖动把车开走。注意：`reusableEntry` 可能是 `previousEntry` 本身，所以**先存旧值再写**，否则下面的「home 变化了没」永远比对成未变化，补间一步都不会起。
         const previousHome = reusableEntry.home
         reading.home !== null && (reusableEntry.home = reading.home)
-        reusableEntry.distance = carPresenceDistance(vehicleLengthOf(binding))
+        reusableEntry.regionLighting = regionLighting === true
+        if (!reusableEntry.distance || reusableEntry.regionLighting || reusableEntry.motion) {
+          const vehicleSize = vehicleSizeOf(binding)
+          reusableEntry.width = vehicleSize?.width || 1.8
+          reusableEntry.depth = vehicleSize?.depth || vehicleLengthOf(binding) || 4.8
+          reusableEntry.distance = carPresenceDistance(reusableEntry.depth)
+        }
         if (isEditing || !canAnimateBinding(binding)) {
           // 编辑态 / 不允许动画：直接落位，不补间。
           reusableEntry.progress = isEditing ? 0 : targetProgress
@@ -364,7 +445,9 @@ export function createCarPresence({
     dispose() {
       if (isDisposed) return
       isDisposed = true
+      for (const state of modelStates.values()) state.removeShadow?.()
       entries.clear()
+      modelStates.clear()
       modelIndex.clear()
       indexedRoots = []
       movingModels = []

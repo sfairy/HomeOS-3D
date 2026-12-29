@@ -25,7 +25,6 @@ from collections.abc import Callable
 from typing import Any
 
 from fastapi import HTTPException
-from pydantic import BaseModel, Field
 
 from .config import (
     validate_appearance_sections,
@@ -44,12 +43,6 @@ from .config_ctx import (
 from ....platform.http.errors import BusinessException, ErrorCode, api_error
 
 logger = logging.getLogger("homeos.interaction3d.config")
-
-
-class ConfigDiagnosticsRequest(BaseModel):
-    """只读诊断的请求体：把一份 3D 控件 properties 交给同一套规则检查。"""
-
-    properties: dict[str, Any] = Field(default_factory=dict)
 
 
 # 路由在 `modules/studio/routers/interaction3d_studio.py`（鉴权在路由层，校验纯函数留在这里）。
@@ -125,15 +118,6 @@ def check_configuration(properties: Any) -> list[dict[str, Any]]:
     return findings[:MAX_FINDINGS]
 
 
-def diagnostic_payload(properties: Any) -> dict[str, object]:
-    """诊断接口的响应体：``valid`` + ``findings``（与保存路径同口径的 path/label/reason）。"""
-    findings = check_configuration(properties)
-    return {
-        "valid": not findings,
-        "findings": findings,
-    }
-
-
 def configured_validate_config(properties: dict, *, findings: list[dict[str, Any]] | None = None) -> None:
     """保存路径的入口：失败时抛出带 ``apiErrorCode``、分区头与 ``configuration`` 详情的业务异常。
 
@@ -191,5 +175,4 @@ __all__ = [
     "ConfigurationCheck",
     "check_configuration",
     "configured_validate_config",
-    "diagnostic_payload",
 ]

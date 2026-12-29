@@ -968,6 +968,7 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
         revision: deps.editorCtx.activeProject.revision,
         globalPopupRevision: deps.editorCtx.activeProject.globalPopupRevision,
         globalPopupsDirty: isPopupsDirty,
+        popupPagesSupported: true,
         document: draftBeforeSave,
         // 声明「这份文档里的实体 id 是按哪台 HA 的目录选的」。
         ...(deps.editorCtx.haSource ? { expectedHaSource: deps.editorCtx.haSource } : {}),
@@ -1074,6 +1075,7 @@ export async function loadHaConnection(deps: WorkspaceHistoryDeps, keepHaForm: a
         revision: deps.editorCtx.activeProject.revision,
         globalPopupRevision: deps.editorCtx.activeProject.globalPopupRevision,
         globalPopupsDirty: isPopupsChangedActive,
+        popupPagesSupported: true,
         ...(keepHaForm.popupUndo ? { popupUndo: keepHaForm.popupUndo } : {}),
         document: beforeSavedDocument,
       }),

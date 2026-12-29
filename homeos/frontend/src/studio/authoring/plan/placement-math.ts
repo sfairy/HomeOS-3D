@@ -1,5 +1,6 @@
 /** 平面摆放的**数学**：OBB 四角、投影区间、吸附、标尺几何。 */
 import { isArcWall, projectWallArc, wallArcFrame, wallArcMetrics } from '@/studio/shared/scene/arc'
+import { curtainBox } from '@/studio/shared/scene/curtain-track'
 
 export type Point = { x: number; y: number }
 
@@ -19,6 +20,8 @@ export type PlanRectLike = {
 
 /** 物件四角（平面像素），顺序 `[-1,-1] [1,-1] [1,1] [-1,1]`，随 `rotation` 旋转。 */
 export function itemPlanCorners(item: PlanRectLike, pixelsPerMeter: number): Point[] {
+  const sourceItem = item.type === 'curtain' ? curtainBox(item, 1) : item
+  item = { ...sourceItem }
   const rotation = ((Number(item.rotation) || 0) * Math.PI) / 180
   const cos = Math.cos(rotation)
   const sin = Math.sin(rotation)

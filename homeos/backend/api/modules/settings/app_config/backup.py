@@ -29,18 +29,6 @@ class AppConfigBackupService:
     def __init__(self, app_config: AppConfigService) -> None:
         self._app_config = app_config
 
-    def get_config_summary(self) -> dict[str, Any]:
-        config = self._app_config.export_raw()
-        sections = []
-        for section, value in config.items():
-            field_count = len(value) if isinstance(value, dict) else 0
-            sections.append({"section": section, "fieldCount": field_count})
-        return {
-            "schemaVersion": APP_CONFIG_BACKUP_SCHEMA,
-            "sectionCount": len(sections),
-            "totalFields": sum(s["fieldCount"] for s in sections),
-            "sections": sections,
-        }
 
     def export(self, mask_secrets: bool = True) -> dict[str, Any]:
         raw = self._app_config.export_raw()

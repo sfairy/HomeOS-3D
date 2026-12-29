@@ -1121,3 +1121,22 @@
     margin: 0;
   }
 }
+
+/* 沉浸式 3D 交互：只保留当前 3D 组件与页面背景，其余组件隐藏并禁用交互。 */
+.hb-renderer-canvas[data-i3d-immersive] > :not([data-i3d-current], .i3d-alarm-overlay, .hb-component-page-background) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: visibility 0s 0.58s !important;
+}
+.hb-renderer-canvas[data-i3d-immersive]
+  > :not([data-i3d-current], .i3d-alarm-overlay, .hb-component-page-background, [data-i3d-sidebar]) {
+  opacity: 0 !important;
+  transition:
+    opacity 0.24s ease,
+    visibility 0s 0.24s !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-renderer-canvas[data-i3d-immersive] > :not([data-i3d-current], .i3d-alarm-overlay) {
+    transition: none !important;
+  }
+}

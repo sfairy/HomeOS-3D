@@ -50,7 +50,7 @@ export const NATURAL_WOOD_RENDER_PROFILE = Object.freeze({
     fov: 34,
     focalLength: 35 / (2 * Math.tan((34 * Math.PI) / 360)),
     nearMin: 0.02,
-    nearMax: 0.6,
+    fallbackNearMax: 0.6,
     nearDistanceRatio: 0.01,
     farDistanceRatio: 6,
     farMin: 100,
@@ -97,3 +97,62 @@ type NaturalWoodPhase = 'day' | 'evening'
 export function naturalWoodPhase(backgroundTheme: unknown): NaturalWoodPhase {
   return backgroundTheme === 'warm-dusk' || backgroundTheme === 'evening' ? 'evening' : 'day'
 }
+
+/** 相机导航用的近裁剪面：按目标距离自适应，避免拉远时深度精度抖动、推近时切进模型。 */
+export function cameraNavigationNear(camera: any, target: any): number {
+  const cameraProfile = NATURAL_WOOD_RENDER_PROFILE.camera
+  return camera.isPerspectiveCamera
+    ? Math.max(
+        cameraProfile.nearMin,
+        Math.min(cameraProfile.fallbackNearMax, camera.position.distanceTo(target) * cameraProfile.nearDistanceRatio),
+      )
+    : cameraProfile.nearMin
+}
+
+function resolveSceneDepthNear(camera: any, distance: number, near: number, bounds: any, groundHeight: any): number {
+  if (!bounds || bounds.isEmpty?.() || distance <= 1) return near
+  const { min, max } = bounds
+  if (!Number.isFinite(min.x + min.y + min.z + max.x + max.y + max.z)) return near
+  camera.updateWorldMatrix(true, false)
+  const viewMatrix = camera.matrixWorldInverse.elements
+  const depth = -(
+    viewMatrix[14] +
+    viewMatrix[2] * (viewMatrix[2] > 0 ? max.x : min.x) +
+    viewMatrix[6] * (viewMatrix[6] > 0 ? max.y : min.y) +
+    viewMatrix[10] * (viewMatrix[10] > 0 ? max.z : min.z)
+  )
+  if (!Number.isFinite(depth) || depth <= 1) return near
+  let boundedNear = Math.min(distance * 0.25, (depth - 1) * 0.5)
+  if (Number.isFinite(groundHeight)) {
+    const projection = camera.projectionMatrix.elements
+    const obliqueScale = Math.hypot(
+      1,
+      (1 + Math.abs(projection[8])) / projection[0],
+      (1 + Math.abs(projection[9])) / projection[5],
+    )
+    boundedNear = Math.min(boundedNear, ((camera.matrixWorld.elements[13] - groundHeight) * 0.9) / obliqueScale)
+  }
+  return Math.max(near, boundedNear)
+}
+
+/** 将动态近裁剪面与远裁剪面写回相机；返回是否实际修改了投影矩阵。 */
+export function applySceneCameraDepth(camera: any, target: any, bounds: any = null, groundHeight: any = null): boolean {
+  if (!camera || !target) return false
+  const cameraProfile = NATURAL_WOOD_RENDER_PROFILE.camera
+  const distance = Math.max(camera.position.distanceTo(target), 1)
+  const navNear = cameraNavigationNear(camera, target)
+  const near = camera.isPerspectiveCamera
+    ? resolveSceneDepthNear(camera, distance, navNear, bounds, groundHeight)
+    : navNear
+  const far = Math.max(
+    distance * (camera.isPerspectiveCamera ? cameraProfile.farDistanceRatio : 5),
+    cameraProfile.farMin,
+  )
+  if (Math.abs(camera.near - near) < 1e-6 && Math.abs(camera.far - far) < 1e-4) return false
+  camera.near = near
+  camera.far = far
+  camera.updateProjectionMatrix()
+  return true
+}
+
+export { applySceneCameraDepth as applyNaturalWoodCameraDepth }

@@ -108,3 +108,22 @@ body.interaction3d-stage.is-background-hidden,
   font: 12px sans-serif;
   cursor: pointer;
 }
+/* 沉浸式过渡：进入/退出动画期间隐藏舞台 HUD 与描边，active 后恢复。 */
+.interaction3d-stage #preview-3d[data-immersive] .i3d-presentation {
+  transition: opacity 0.18s ease;
+}
+.interaction3d-stage
+  #preview-3d[data-immersive]:is([data-immersive="entering"], [data-immersive="leaving"])
+  :is(.i3d-presentation, .i3d-model-outlines) {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+.interaction3d-stage #preview-3d[data-immersive="home"] canvas[data-engine] {
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .interaction3d-stage #preview-3d[data-immersive] .i3d-presentation {
+    transition: none;
+  }
+}

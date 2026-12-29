@@ -187,9 +187,14 @@ async def export_draft_to_ha(
     except BusinessException:
         reloaded = False
         LOGGER.warning("HA 自动化已写入但 reload 失败：%s", automation_id, exc_info=True)
-    # 先释放 APPLYING 占用，再标成 APPLIED：同一份草案不能再本地落地成计划任务，也不能再导出一次。
-    await asyncio.to_thread(service.release_claim, draft_id)
-    await asyncio.to_thread(service.mark_exported, draft_id, automation_id)
+    exported = await asyncio.to_thread(service.mark_exported, draft_id, automation_id)
+    if not exported:
+        # HA 已写入但草案状态更新失败：释放占用并如实报错，避免返回成功却留下可重复导出的状态。
+        await asyncio.to_thread(service.release_claim, draft_id)
+        raise BusinessException(
+            ErrorCode.VALIDATION_FAILED,
+            "HA 自动化已写入但草案状态未更新，请刷新后检查自动化配置，必要时停用重复规则后再试。",
+        )
     return {
         "success": True,
         "draftId": draft_id,

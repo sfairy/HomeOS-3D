@@ -80,8 +80,13 @@ export function airerState(coverStatus: any, binding: any = {}) {
           ...source.memory,
           position: airerVisualPosition(source.memory.position, binding),
           target: airerVisualPosition(source.memory.target, binding),
+          ...((source.memory as any).probeEnd !== undefined
+            ? { probeEnd: airerVisualPosition((source.memory as any).probeEnd, binding) }
+            : {}),
         }
       : null,
+    // 升降反向时，学习到的「上升/下降」行程时长与视觉方向相反，供反馈层换算。
+    travelReversed: !!(binding.positionReversed === true) !== !!(binding.liftReversed === true),
     position: visualPosition,
     visualPosition,
     opening,
@@ -271,6 +276,7 @@ export function coverState(
     raw: rawState,
     available: isAvailable,
     dream: isDreamCover,
+    assumed: stateAttributes.assumed_state === true,
     hasTiltFeedback: hasTiltFeedback,
     overallFeedbackAvailable: hasOverallFeedback,
     // 开窗器附带行程参数，渲染层据此做「开门 20s」那类补间。
@@ -300,7 +306,11 @@ export function coverState(
             : null
         : null,
     features: supportedFeatures,
-    closedConfirmed: isAvailable && effectiveState === 'closed' && effectivePosition === 0,
+    closedConfirmed:
+      isAvailable &&
+      !(stateAttributes.assumed_state === true) &&
+      effectiveState === 'closed' &&
+      effectivePosition === 0,
     tiltPosition: computedTiltPosition === null ? null : Math.max(0, Math.min(100, computedTiltPosition)),
     tiltPositionKnown: computedTiltPosition !== null,
     opening: isAvailable && effectiveState === 'opening',
@@ -425,3 +435,13 @@ export function coverControl(coverDevice: any, serviceName: any, targetPosition:
         : {}),
   }
 }
+
+export {
+  coverRailClosedAt,
+  coverTravel,
+  continueCoverTravel,
+  echoUntil,
+  motionAge,
+  previewCoverTravel,
+  travelMillis,
+} from '@/studio/runtime/core/reported-motion'

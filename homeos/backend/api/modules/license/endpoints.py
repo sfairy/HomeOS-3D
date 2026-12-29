@@ -79,6 +79,3 @@ class LicenseEndpointPool:
         with self._lock:
             self._blacklist_until.clear()
 
-    def is_blacklisted(self, base_url: str) -> bool:
-        with self._lock:
-            return self._blacklist_until.get(base_url, 0) > self._clock()

@@ -494,38 +494,6 @@ def _scene_triangles(
     return default_count, largest_scene
 
 
-def _png_dimensions(data: bytes) -> tuple[int, int] | None:
-    """从 PNG 的 IHDR 读宽高（签名 8 + 长度 4 + 类型 4，宽高紧随其后）。"""
-    if len(data) < 24 or not data.startswith(b"\x89PNG\r\n\x1a\n"):
-        return None
-    width, height = struct.unpack_from(">II", data, 16)
-    return (width, height) if width and height else None
-
-
-def _jpeg_dimensions(data: bytes) -> tuple[int, int] | None:
-    """遍历 JPEG 的段，在 SOF0-SOF15（除 DHT/JPG/DAC）里读宽高。"""
-    if len(data) < 4 or not data.startswith(b"\xff\xd8"):
-        return None
-    offset = 2
-    while offset + 9 <= len(data):
-        if data[offset] != 0xFF:
-            offset += 1
-            continue
-        marker = data[offset + 1]
-        # SOF0..SOF3 / SOF5..SOF7 / SOF9..SOF11 / SOF13..SOF15 都带尺寸。
-        if marker in {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}:
-            height, width = struct.unpack_from(">HH", data, offset + 5)
-            return (width, height) if width and height else None
-        if marker in {0xD8, 0xD9} or 0xD0 <= marker <= 0xD7:
-            offset += 2
-            continue
-        segment_length = struct.unpack_from(">H", data, offset + 2)[0]
-        if segment_length < 2:
-            return None
-        offset += 2 + segment_length
-    return None
-
-
 def _validate_images(
     images: list[dict],
     views: list[tuple[int, int, int | None]],

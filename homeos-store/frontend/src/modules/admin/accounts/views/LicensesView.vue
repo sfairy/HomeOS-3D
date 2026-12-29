@@ -87,16 +87,16 @@ const tabs = computed<AdminTabItem[]>(() => [
 
 const { active, pick, reveal } = useAdminTabs("licenses", tabs);
 
-const issue = reactive({ email: "", productId: "", validityDays: "" });
+const issue = reactive({ email: "", productId: "", validityDays: "" as string | number });
 const issueResult = ref<IssueResult | null>(null);
 const patchingCode = ref("");
 const patch = reactive({
   licenseId: "",
   userLabel: "",
-  extendDays: "",
+  extendDays: "" as string | number,
   accessExpiresAt: "",
   permanent: false,
-  validityDays: "",
+  validityDays: "" as string | number,
 });
 
 function reload() {
@@ -154,7 +154,7 @@ async function submitIssue() {
   if (issuing.value) return;
   // 空 = 取商品默认；填了就必须是正整数，否则 `Number("abc")` 会变成 NaN，序列化成 null 又悄悄退回默认值，操作者以为设了天数其实没设。
   let validityDays: number | null = null;
-  if (issue.validityDays.trim()) {
+  if (String(issue.validityDays).trim()) {
     const days = parseDaysInput(issue.validityDays);
     if (!days) {
       toast.push("有效期必须是不小于 1 的整数，留空则取商品默认。", "danger");

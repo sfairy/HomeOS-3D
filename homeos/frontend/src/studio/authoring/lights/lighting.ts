@@ -1190,6 +1190,7 @@ async function saveAutoDiagramLighting(
       'X-Studio-Wall-Arcs': '1',
       'X-Studio-Curtain-Arcs': '1',
       'X-Studio-Height-Bases': '1',
+      'X-Studio-Curtain-Bends': '1',
     },
     body: JSON.stringify({ revision: draft.revision, scene }),
   })

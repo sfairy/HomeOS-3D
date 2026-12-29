@@ -42,7 +42,6 @@ def build_blocked_entity_ids(
     return blocked
 
 
-
 class HaEntitySyncFilterService:
     """HA 实体同步过滤策略（共享内存视图）。"""
 
@@ -81,13 +80,6 @@ class HaEntitySyncFilterService:
     @property
     def sync_only_enabled(self) -> bool:
         return self._sync_only_enabled_entities
-
-    def is_registry_loaded(self) -> bool:
-        return self._registry_loaded
-
-    def get_blocked_entity_ids(self) -> set[str]:
-        """当前屏蔽集快照（供配置热更新时重推共享过滤视图）。"""
-        return set(self._blocked_entity_ids)
 
 
 __all__ = [

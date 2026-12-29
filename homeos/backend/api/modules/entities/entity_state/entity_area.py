@@ -234,8 +234,6 @@ class EntityAreaEnrichmentService:
         """区域清单（单读模型）：直接读 3D ``ha_areas`` 表，不再维护本地副本。"""
         return self._load_areas_from_catalog()
 
-    def has_index(self) -> bool:
-        return bool(self._index)
 
     def get_entity_ids_by_area_id(self, area_id: str) -> list[str]:
         """返回某区域下的实体 ID（依赖 ensure_loaded 后的注册表索引）。"""
@@ -403,10 +401,6 @@ class EntityAreaEnrichmentService:
         """
         return self._load_gen
 
-    def enrich_entities_sync(self, entities: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        if not self._index:
-            return entities
-        return enrich_entities_areas(entities, self._index)
 
     async def enrich_entities(self, entities: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """异步补全（注册表慢时最多等 400ms，超时用已有索引，避免列表接口卡顿）。"""
@@ -418,15 +412,6 @@ class EntityAreaEnrichmentService:
             logger.warning("区域索引构建失败，实体补全降级返回: %s", exc)
         return enrich_entities_areas(entities, self._index)
 
-    def enrich_state_change_event_sync(self, event: dict[str, Any]) -> dict[str, Any]:
-        """同步补全状态变更事件中 new_state 的区域信息。"""
-        new_state = event.get("new_state")
-        if not new_state:
-            return event
-        enriched = self.enrich_entity_sync(new_state)
-        if enriched is new_state:
-            return event
-        return {**event, "new_state": enriched}
 
     async def publish_entity_area_updates(self, entity_ids: list[str]) -> None:
         """对外广播指定实体的区域变更（分批比对 area_id/area_name 后补发变更）。"""

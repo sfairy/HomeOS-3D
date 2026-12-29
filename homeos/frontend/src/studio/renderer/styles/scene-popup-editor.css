@@ -262,3 +262,45 @@
     }
   }
 }
+
+/* 情景项属性底部的独立动作区（与 2D 控件检查器同一控制器）。 */
+.hb-scene-popup-editor-properties .script-actions {
+  margin-top: 20px;
+}
+.hb-scene-popup-editor-properties .script-actions > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.hb-scene-popup-editor-properties .script-actions > div > span {
+  flex: 0 0 36px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.hb-scene-popup-editor-properties .script-actions button {
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  padding: 6px 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--muted);
+  background: var(--field);
+  font-size: 12px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hb-scene-popup-editor-properties .script-actions button.active {
+  border-color: var(--wk-accent-line-strong, #ff9d2e99);
+  color: var(--wk-accent-text, #ffe3ae);
+  background: var(--wk-accent-soft, #ff9d2e1f);
+}
+.hb-scene-popup-editor-properties .script-actions p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}

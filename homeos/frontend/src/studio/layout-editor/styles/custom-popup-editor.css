@@ -404,3 +404,62 @@
   color: var(--wk-muted, #7d8990);
   text-align: center;
 }
+
+/* 分页导航与分页设置（1.0.1） */
+.popup-page-bar {
+  width: 100%;
+  display: flex;
+  gap: var(--wk-space-2, 8px);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.popup-page-bar button {
+  flex: none;
+  white-space: nowrap;
+}
+.custom-popup-editor-toolbar .popup-page-picker {
+  flex: 1 1 140px;
+  min-width: 0;
+  gap: var(--wk-space-1, 4px);
+}
+.custom-popup-editor-toolbar .popup-page-tabs {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  gap: var(--wk-space-1-5, 5px);
+  scrollbar-width: thin;
+}
+.popup-page-tabs button {
+  flex: 0 1 auto;
+  min-width: min(60px, 100%);
+  max-width: min(15em, 100%);
+  padding: 0 9px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  background: transparent;
+  color: var(--wk-muted, #7f8a91);
+  border-color: transparent;
+}
+.popup-page-tabs button.active {
+  background: var(--wk-accent-soft, #ff9d2e1f);
+  color: var(--wk-accent-text, #ff9d2e);
+  border-color: var(--wk-accent-line, #ff9d2e80);
+  font-weight: 600;
+}
+.popup-page-tabs button:focus-visible {
+  outline-offset: -3px;
+}
+.custom-popup-editor-toolbar .popup-page-step {
+  width: 28px;
+  padding: 0;
+  font-size: 20px;
+}
+.popup-page-commands {
+  display: flex;
+  margin-top: 16px;
+  gap: var(--wk-space-2, 8px);
+}
+.popup-page-commands button {
+  font-size: var(--wk-fs-base, 12px);
+}

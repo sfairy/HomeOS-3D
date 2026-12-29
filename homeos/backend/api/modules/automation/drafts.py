@@ -445,15 +445,18 @@ class AutomationDraftService:
         }
 
     def mark_exported(self, draft_id: str, automation_id: str) -> bool:
-        """记下「已导出到 HA」，并把草案标成已落地，避免同一份草案再生成一条本机任务。"""
+        """原子地把 APPLYING 草案标为已导出到 HA，关闭「释放后重抢」的窗口。"""
         with self._session_factory() as session:
-            draft = session.get(AutomationDraft, draft_id)
-            if draft is None:
-                return False
-            draft.execution_id = text(automation_id)[:64] or None
-            draft.status = STATUS_APPLIED
+            result = session.execute(
+                update(AutomationDraft)
+                .where(AutomationDraft.id == draft_id, AutomationDraft.status == STATUS_APPLYING)
+                .values(
+                    execution_id=text(automation_id)[:64] or None,
+                    status=STATUS_APPLIED,
+                )
+            )
             session.commit()
-            return True
+            return int(result.rowcount or 0) == 1
 
     def claim_for_apply(self, draft_id: str) -> dict[str, Any]:
         """原子领取一份草案（``READY → APPLYING``）。

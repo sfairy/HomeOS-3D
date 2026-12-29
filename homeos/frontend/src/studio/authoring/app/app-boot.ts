@@ -50,7 +50,12 @@ import { bindStudioChrome, syncCameraFocalAvailability } from '../editor/chrome-
 import { refreshWorkspaceViewFor } from '../editor/workspace'
 import { naturalWoodRuntimeFor } from '../editor/preview-style'
 import { placeSelectedItemOnSurface } from '../editor/placement'
-import { curtainFootprintDepth, fitCurtainToNearbyArcWall, normalizeCurtainTrack } from '@/studio/shared/scene/curtain-track'
+import {
+  curtainEdges,
+  curtainFootprintDepth,
+  fitCurtainToNearbyArcWall,
+  normalizeCurtainTrack,
+} from '@/studio/shared/scene/curtain-track'
 import { installOverlapAndPreview } from '../editor/overlap-and-preview'
 import { exactHeightBoundsOf } from '../editor/editor-3d'
 import type { StudioAppRuntime } from './runtime/contract'
@@ -3354,6 +3359,66 @@ export function bootStudio(): void {
         'curtain-arc-direction',
       ])
         selectElement('#' + lightingOptionInput).addEventListener('change', () => applyToolSetting('item'))
+      for (const bendEdgeButton of document.querySelectorAll<HTMLButtonElement>('[data-curtain-edge]'))
+        bendEdgeButton.addEventListener('click', () => {
+          const selected = getSelectedObject()
+          if (!selected || selected.type !== 'curtain') return
+          const edge = bendEdgeButton.dataset.curtainEdge || 'main'
+          ;(selectElement('#curtain-bend-edge') as HTMLInputElement).value = edge
+          const directionInput = selectElement('#curtain-bend-direction') as HTMLSelectElement
+          directionInput.dataset.auto = '0'
+          const segment = curtainEdges(normalizeCurtainTrack(selected)).find((item) => item.key === edge)
+          directionInput.value = segment?.b && segment.b < 0 ? '-1' : '1'
+          refreshStudioView()
+        })
+      function applyCurtainBend(target: EventTarget | null) {
+        const selected = getSelectedObject()
+        if (!selected || selected.type !== 'curtain' || !target) return
+        const edge = (selectElement('#curtain-bend-edge') as HTMLInputElement).value || 'main'
+        const segment = curtainEdges(normalizeCurtainTrack(selected)).find((item) => item.key === edge)
+        if (!segment) return
+        const directionInput = selectElement('#curtain-bend-direction') as HTMLSelectElement
+        const direction = Number(directionInput.value) || 1
+        const distanceInput = selectElement('#curtain-bend-distance') as HTMLInputElement
+        const rawValue = target === distanceInput || (target as HTMLElement).id === 'curtain-bend-direction'
+          ? Math.abs(segment.b)
+          : (target as HTMLElement).id === 'curtain-bend-flat'
+            ? 0
+            : distanceInput.value.trim() === ''
+              ? Number.NaN
+              : Number(distanceInput.value) / (segment.chord * 50)
+        const bend = rawValue * direction
+        if (!Number.isFinite(bend) || rawValue < 0 || bend < segment.min - 1e-10 || bend > segment.max + 1e-10) {
+          const limit = (direction < 0 ? -segment.min : segment.max) * segment.chord * 50
+          showToast(
+            (direction < 0 ? '向内' : '向外') +
+              '弯曲距离应在 0 至 ' +
+              Math.floor(limit * 1000 + 1e-8) / 1000 +
+              ' cm 之间，已保留原值。',
+            'error',
+          )
+          directionInput.dataset.auto = '0'
+          refreshStudioView()
+          return
+        }
+        const snapshot = captureUndoSnapshot()
+        const bends = { ...(selected.curtainBends || {}), [edge]: bend }
+        const next = { ...selected, curtainBends: bends, width: bends ? Math.max(0.2, selected.width) : selected.width }
+        const normalized = normalizeCurtainTrack(next)
+        if (normalized.curtainBends) selected.curtainBends = normalized.curtainBends
+        else delete selected.curtainBends
+        selected.width = next.width
+        selected.depth = curtainFootprintDepth({ ...selected, curtainBends: normalized.curtainBends })
+        void snapshot
+        markDocumentDirty()
+        refreshStudioView()
+      }
+      for (const bendInput of [
+        'curtain-bend-distance',
+        'curtain-bend-direction',
+        'curtain-bend-flat',
+      ])
+        selectElement('#' + bendInput).addEventListener('change', (event: Event) => applyCurtainBend(event.currentTarget))
       selectElement('#curtain-arc-fit').addEventListener('click', () => {
         const selected = getSelectedObject()
         if (!selected || selected.type !== 'curtain') return

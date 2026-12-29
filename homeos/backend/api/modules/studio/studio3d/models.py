@@ -221,15 +221,6 @@ class ModelLibrary:
         """是否「被删除过」（墓碑存在）。用来区分「从未存在」与「刚被删」。"""
         return MODEL_UUID.match(asset_id) is not None and self.tombstone_path(asset_id).exists()
 
-    def read_model_bytes(self, asset_id: str) -> bytes:
-        """读取模型字节。用于 3D 舞台按场景引用下发。"""
-        record = self.get(asset_id)
-        if record is None:
-            raise BusinessException(ErrorCode.NOT_FOUND, api_error("STUDIO3D_MODEL_NOT_FOUND"), 404)
-        try:
-            return self.model_path(asset_id).read_bytes()
-        except OSError as error:  # pragma: no cover - 磁盘异常
-            raise BusinessException(ErrorCode.NOT_FOUND, api_error("STUDIO3D_MODEL_NOT_FOUND"), 404) from error
 
     # ── 写入
     def store(self, asset_id: str, name: str, payload: bytes) -> ModelRecord:
@@ -394,9 +385,6 @@ class ModelLibrary:
         return removed
 
     # ── 场景引用
-    def missing_scene_models(self, scene_ids: set[str]) -> list[str]:
-        """场景引用里「已删除」的模型 id 列表（保存前核对用）。"""
-        return sorted(asset_id for asset_id in scene_ids if MODEL_UUID.match(asset_id) and not self.exists(asset_id))
 
 
 def _validate_restored_flat_models(

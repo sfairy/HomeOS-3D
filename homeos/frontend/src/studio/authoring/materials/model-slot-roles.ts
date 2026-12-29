@@ -667,8 +667,6 @@ export const MODEL_SLOT_ROLES_SEMANTIC: Readonly<Record<string, Readonly<Record<
   /** `right` 用中性强调色角色：`accent` 本身没有外观配方。 */
   'switch-console': { detail: 'trim', left: 'panel', right: 'accentNeutral' },
   'xbox-series-x': { detail: 'grille' },
-  /** 落地灯（`floor-lamp.glb`，C6 孤儿文件）：旧工作流命名，只有 `white` / `shiny` 能被token 直读；其余（`white_ppc1`、`*5`、`[Color_008]1`）靠下面的完整名覆盖。 */
-  'floor-lamp': { white: 'lit', shiny: 'metal' },
   /** 单材质柱体（`pillar-material-0`）：结构本体。 */
   pillar: { 0: 'body' },
   /** 滑板车：灯带是 `scooter-lamp` / `-lamp-2` / `-lamp-3` / `-lamp-4`（旧名 `Yellow_Light` / `Green_Light` / `White_Light` / `Red_Light`）。车辆家族 token 表没有 `lamp`，不登记就会落到家族兜底 `body` —— 灯带被刷成车漆。 */
@@ -701,15 +699,6 @@ const MODEL_MATERIAL_ROLE_SEMANTIC: Readonly<Record<string, Readonly<Record<stri
     'tv_standard-material-0': 'screen',
     'material-0': 'screen',
     0: 'screen',
-  },
-  /** 落地灯（`floor-lamp.glb`）：旧工作流命名，尾词是颜色 / 缩略词（`*5`、`white_ppc1`、`[Color_008]1`），token 化后取不到构件，只能按完整材质名覆盖。按几何位置定：灯罩透光、杆件金属、灯体漆面、罩口环饰、底盘 + 配重。 */
-  'floor-lamp': {
-    'frosted-white': 'lit',
-    metal_corrogated_shiny: 'metal',
-    white_ppc1: 'body',
-    '[<0011_seashell>]': 'trim',
-    '*5': 'lit',
-    '[color_008]1': 'base',
   },
   'garden-tree': {
     'garden-tree-garden-base': 'trunk',

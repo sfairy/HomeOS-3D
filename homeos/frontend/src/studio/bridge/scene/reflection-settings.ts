@@ -28,10 +28,11 @@ type GroundReflectionQualityPreset = {
   detailMaxResolution: number
 }
 
-/** 清晰度档 → 反射通道开销策略。 */
-const GROUND_REFLECTION_QUALITY: Record<GroundReflectionResolution, GroundReflectionQualityPreset> = {
+/** 清晰度档 → 反射通道开销策略（含视口自适应可能返回的 128 档）。 */
+const GROUND_REFLECTION_QUALITY: Record<number, GroundReflectionQualityPreset> = {
   // 所有档位都不再做捕获后高斯模糊：清晰度交给锐利采样 + mipmap/各向异性；
   // 高分辨率档改用反射专用简化几何（覆盖到最高档），用更低的顶点/绘制开销换取更高的捕获分辨率。
+  128: { blur: false, detailMaxResolution: 128 },
   256: { blur: false, detailMaxResolution: 256 },
   512: { blur: false, detailMaxResolution: 512 },
   768: { blur: false, detailMaxResolution: 768 },
@@ -54,7 +55,17 @@ export function normalizeGroundReflection(settings: unknown = {}): GroundReflect
   }
 }
 
-/** 取某一清晰度档对应的反射通道开销策略。 */
-export function groundReflectionQuality(resolution: GroundReflectionResolution): GroundReflectionQualityPreset {
-  return GROUND_REFLECTION_QUALITY[resolution]
+/** 取某一清晰度档对应的反射通道开销策略；未知档位回落到最近的已知档，避免渲染期空指针。 */
+export function groundReflectionQuality(resolution: number): GroundReflectionQualityPreset {
+  const exact = GROUND_REFLECTION_QUALITY[resolution]
+  if (exact) return exact
+  const known = Object.keys(GROUND_REFLECTION_QUALITY)
+    .map(Number)
+    .sort((a, b) => a - b)
+  const target = Number.isFinite(resolution) ? resolution : 512
+  let nearest = known[0]
+  for (const candidate of known) {
+    if (Math.abs(candidate - target) < Math.abs(nearest - target)) nearest = candidate
+  }
+  return GROUND_REFLECTION_QUALITY[nearest]
 }

@@ -243,6 +243,7 @@ export function bindEditorDialogs(deps: Record<string, any>) {
                 revision: editorCtx.copyTargetDraft.revision,
                 globalPopupRevision: editorCtx.copyTargetDraft.globalPopupRevision,
                 globalPopupsDirty: false,
+                popupPagesSupported: true,
                 document: copyTargetDocument,
               }),
             },

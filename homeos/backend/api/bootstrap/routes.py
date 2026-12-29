@@ -1,4 +1,4 @@
-"""业务路由注册表：合并 ``main.py`` 与 ``studio3d_plane.mount`` 的 ``include_router`` 顺序。
+"""业务路由注册表：统一维护 ``main.py`` 及各业务平面的 ``include_router`` 顺序。
 
 顺序不可改：业务路由须在 SPA catch-all 之前；3D 数据面紧随 homeos ``/api/v1`` 路由之后。
 """
@@ -111,7 +111,7 @@ def register_homeos_routers(app: FastAPI) -> None:
 
 
 def register_studio3d_routers(app: FastAPI) -> None:
-    """3D Studio 数据面路由（原 ``studio3d_plane.mount`` 顺序）。"""
+    """3D Studio 数据面路由。"""
     app.include_router(assets_router, prefix=API_PREFIX)
     app.include_router(materials_router, prefix=API_PREFIX)
     app.include_router(material_themes_router, prefix=API_PREFIX)

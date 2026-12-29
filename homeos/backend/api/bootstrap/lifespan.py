@@ -559,7 +559,7 @@ async def _build_ui_and_system_services(app: FastAPI, startup: _StartupContext) 
     media_scene.start()
     app.state.media_scene = media_scene
 
-    # 系统运维域：外部数据源（天气/电价/日历）+ MoviePilot 透明代理 + 内嵌反代
+    # 系统运维域：外部数据源（天气/日历）+ MoviePilot 透明代理 + 内嵌反代
     external_api = ExternalApiService(
         app_config,
         event_bus=startup.security_bus,

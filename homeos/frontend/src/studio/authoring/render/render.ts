@@ -589,12 +589,14 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     renderStudioFrame,
   })
   const motionPresentation = createMotionPresentation({
-    reflections(reflectionsSuspended: any) {
+    liveFloorReflections: true,
+    reflections(reflectionsSuspended: any, floorActive: any) {
       ctx.shouldSuspendReflections = reflectionsSuspended
       groundReflections.setSuspended?.(
         ctx.previousReflectionEnabled || ctx.isReflectionsSuspended || reflectionsSuspended,
         {
           fade: !ctx.isReflectionsSuspended && !ctx.previousReflectionEnabled,
+          fadeIn: !floorActive,
         },
       )
       applyMotionIdleQuality(reflectionsSuspended)
@@ -783,7 +785,8 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
             ctx.shadowLights.push(sceneShadowNode)
         }))
       for (const shadowUpdateLight of ctx.shadowLights) shadowUpdateLight.shadow.needsUpdate = true
-      appCtx.contactShadowController?.invalidate(ctx.invalidationBounds, true)
+      if (appCtx.curtainContactShadowHandled) appCtx.curtainContactShadowHandled = false
+      else appCtx.contactShadowController?.invalidate(ctx.invalidationBounds, true)
     }
     if (
       (scheduleTask('lighting-and-contact', () => onBeforeRender?.apply(this, renderArgs)),
@@ -1067,11 +1070,20 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       structure: curtainStructure,
       floorIds: curtainFloorIds = [],
       moving: runStudioRenderLoopIsCurtainMoving,
+      hasLocalShadow: curtainHasLocalShadow = null,
     }: any) {
       const hasCurtainKeyChanged = curtainKey !== appCtx.curtainStructureJson,
-        curtainMovingNow = appCtx.isCurtainMoving
-      if (!(!hasCurtainKeyChanged && curtainMovingNow === runStudioRenderLoopIsCurtainMoving)) {
-        if (hasCurtainKeyChanged)
+        curtainMovingNow = appCtx.isCurtainMoving,
+        curtainStopped = curtainMovingNow && !runStudioRenderLoopIsCurtainMoving,
+        curtainStructureUnchanged = curtainStructure === appCtx.curtainFrameKey
+      if (
+        hasCurtainKeyChanged ||
+        !curtainStructureUnchanged ||
+        curtainMovingNow !== runStudioRenderLoopIsCurtainMoving
+      ) {
+        let changedCurtainEntries: { floorId: string; modelId: string; pose: string }[] = [],
+          parsedCurtainPoses = false
+        if (hasCurtainKeyChanged) {
           try {
             const parseCurtainFrame = (curtainPayloadJson: any) => {
                 const curtainPanelsByKey = new Map()
@@ -1091,15 +1103,71 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
                   JSON.stringify(currentCurtainPanels.get(curtainPanelKey)),
               ),
             )
+            const parseCurtainPoses = (curtainPayloadJson: any) => {
+                const posesByKey = new Map<string, { floorId: string; modelId: string; pose: string }>()
+                for (const curtainPoseEntry of JSON.parse(curtainPayloadJson)) {
+                  if (!Array.isArray(curtainPoseEntry) || curtainPoseEntry.length < 3) continue
+                  const floorId = String(curtainPoseEntry[1] ?? ''),
+                    modelId = String(curtainPoseEntry[2] ?? '')
+                  posesByKey.set(floorId + ':' + modelId, {
+                    floorId,
+                    modelId,
+                    pose: JSON.stringify(curtainPoseEntry),
+                  })
+                }
+                return posesByKey
+              },
+              previousPoses = parseCurtainPoses(appCtx.curtainStructureJson),
+              currentPoses = parseCurtainPoses(curtainKey)
+            changedCurtainEntries = [...currentPoses.entries()]
+              .filter(([poseKeyValue, poseEntry]) => previousPoses.get(poseKeyValue)?.pose !== poseEntry.pose)
+              .map(([, poseEntry]) => poseEntry)
+            for (const [poseKeyValue, poseEntry] of previousPoses)
+              currentPoses.has(poseKeyValue) || changedCurtainEntries.push(poseEntry)
+            parsedCurtainPoses = true
           } catch {
             groundReflections.changed(curtainFloorIds)
           }
+        }
+        const previousMovingFloors = new Set(appCtx.curtainShadowFloorIds),
+          nextMovingFloors = new Set(previousMovingFloors),
+          changedCurtainFloorSet = new Set<string>()
+        if (hasCurtainKeyChanged) {
+          if (parsedCurtainPoses)
+            for (const changedEntry of changedCurtainEntries)
+              changedEntry.floorId && changedCurtainFloorSet.add(changedEntry.floorId)
+          else
+            for (const floorIdValue of [...ctx.backgroundBoundaries, ...curtainFloorIds])
+              floorIdValue != null && changedCurtainFloorSet.add(String(floorIdValue))
+        }
+        if (runStudioRenderLoopIsCurtainMoving)
+          for (const floorIdValue of changedCurtainFloorSet) nextMovingFloors.add(floorIdValue)
+        else nextMovingFloors.clear()
+        if (curtainStopped) for (const floorIdValue of previousMovingFloors) changedCurtainFloorSet.add(floorIdValue)
+        const everyChangedCurtainHasLocalShadow =
+            typeof curtainHasLocalShadow === 'function' &&
+            changedCurtainEntries.length > 0 &&
+            changedCurtainEntries.every((changedEntry) => curtainHasLocalShadow(changedEntry)),
+          skipCurtainContactShadow =
+            !!appCtx.contactShadowController &&
+            curtainStructureUnchanged &&
+            everyChangedCurtainHasLocalShadow &&
+            !curtainStopped
+        if (appCtx.contactShadowController) {
+          if (!skipCurtainContactShadow)
+            for (const floorIdValue of changedCurtainFloorSet)
+              appCtx.contactShadowController.invalidate(floorIdValue, true, {
+                transient: runStudioRenderLoopIsCurtainMoving,
+              })
+          appCtx.curtainContactShadowHandled = hasCurtainKeyChanged
+        }
+        appCtx.curtainShadowFloorIds = [...nextMovingFloors]
         curtainStructure !== appCtx.curtainFrameKey &&
           (appCtx.lightPrecompileController?.prepareRoot(appCtx.sceneRootNode),
           appCtx.regionLightController?.invalidate())
         ctx.invalidationBounds = [...new Set([...ctx.backgroundBoundaries, ...curtainFloorIds])]
         ctx.backgroundBoundaries = curtainFloorIds
-        ;(hasCurtainKeyChanged || runStudioRenderLoopIsCurtainMoving) &&
+        ;(hasCurtainKeyChanged || runStudioRenderLoopIsCurtainMoving || curtainStopped) &&
           (curtainMovingNow || (resetLightEffectStates(), sampleLightTransitions(performance.now(), true)),
           hasCurtainKeyChanged && (ctx.shouldRefreshGeometry = true),
           (appCtx.modelRevisionCounter += 1),
@@ -2182,6 +2250,38 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       }
     },
     worldPoint: planToWorldForFloor,
+    refreshDeviceContactShadow(floorIds: any = null, { localHandoff = false }: { localHandoff?: boolean } = {}) {
+      const targetFloorIds =
+        floorIds == null
+          ? null
+          : new Set<string>(
+              (Array.isArray(floorIds) ? floorIds : [floorIds]).filter((floorId: any) => floorId != null).map(String),
+            )
+      let transient = false
+      appCtx.sceneRootNode?.traverse((node: any) => {
+        if (transient || !(node.userData?.vehiclePresenceMoving || node.userData?.movingGroundShadow)) return
+        let cursor = node
+        while (cursor && cursor.userData?.regionFloorId === undefined && cursor.userData?.floorId === undefined)
+          cursor = cursor.parent
+        const nodeFloorId = String(cursor?.userData?.regionFloorId ?? cursor?.userData?.floorId ?? 'default')
+        if (!targetFloorIds || targetFloorIds.has(nodeFloorId)) transient = true
+      })
+      appCtx.contactShadowController?.invalidate?.(floorIds, true, {
+        transient,
+        refreshPose: true,
+        localHandoff,
+      })
+    },
+    afterDeviceContactShadow(floorId: any, callback: () => void, options?: { entering?: boolean }) {
+      return appCtx.contactShadowController?.afterCapture?.(floorId, callback, options)
+    },
+    groundAtWorld(floorId: any, worldX: number, worldZ: number) {
+      const layoutRecord = appCtx.floorGroundLayout
+      if (!layoutRecord || String(layoutRecord.floorId) !== String(floorId) || !layoutRecord.levels) return 0
+      const planPointX = worldX * layoutRecord.ppm + layoutRecord.origin.x,
+        planPointY = worldZ * layoutRecord.ppm + layoutRecord.origin.y
+      return layoutRecord.levels.at?.(planPointX, planPointY, 0) ?? 0
+    },
     presentationPoint(pointFloorId: any, pointPlanX: any, pointPlanY: any, pointElevation = 0.1) {
       const pointFloorRecord = floorTransition.records.find(
           (pointRecordEntry: any) => pointRecordEntry.id === pointFloorId,

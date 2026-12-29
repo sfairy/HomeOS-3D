@@ -22,7 +22,7 @@ from .layout import schedule_security_event
 from ...platform.database.exec import run_db
 from ...platform.database.models import AwayPatternBucket
 from ...platform.entity.domain import get_entity_domain
-from ...platform.runtime.clock import iso_ms_or_none, iso_now_ms
+from ...platform.runtime.clock import iso_now_ms
 from ...platform.runtime.zoned_time import zoned_date_parts
 
 logger = logging.getLogger("homeos.security.away_sim")
@@ -220,23 +220,6 @@ class AwaySimulationService:
             "lastCoverToggled": self._last_cover_toggled,
         }
 
-    async def get_learned_pattern(self) -> dict[str, Any]:
-        rows = await run_db(self._load_learned_pattern_rows)
-        return {
-            "bucketCount": len(rows),
-            "loadedInMemory": len(self._pattern_buckets),
-            "buckets": [
-                {
-                    "dow": row.dow,
-                    "hour": row.hour,
-                    "lightOnProb": row.light_on_prob,
-                    "sampleCount": row.sample_count,
-                    "updatedAt": iso_ms_or_none(row.updated_at),
-                }
-                for row in rows
-            ],
-        }
-
     async def _load_pattern_buckets(self) -> None:
         try:
             rows = await run_db(self._load_pattern_bucket_rows)
@@ -250,18 +233,6 @@ class AwaySimulationService:
             logger.debug("离家模拟已加载 %s 个时段模式", len(rows))
         except Exception as exc:
             logger.warning("加载 AwayPatternBucket 失败: %s", exc)
-
-    def _load_learned_pattern_rows(self) -> list[AwayPatternBucket]:
-        with self._session_factory() as session:
-            return list(
-                session.execute(
-                    select(AwayPatternBucket)
-                    .order_by(AwayPatternBucket.dow.asc(), AwayPatternBucket.hour.asc())
-                    .limit(500)
-                )
-                .scalars()
-                .all()
-            )
 
     def _load_pattern_bucket_rows(self) -> list[AwayPatternBucket]:
         with self._session_factory() as session:
@@ -447,16 +418,12 @@ class AwaySimulationService:
         # 跨零点：20 → 6 表示 20–23 与 0–5
         return hour >= self._active_start_hour or hour < self._active_end_hour
 
-    def _is_active_hour(self) -> bool:
-        return self._is_active_hour_for(self._local_parts()["hour"])
 
     def _should_toggle_light_for(self, bucket: dict[str, Any] | None) -> bool:
         if not bucket:
             return random.random() < 0.5
         return random.random() < float(bucket.get("lightOnProb") or 0)
 
-    def _should_toggle_light(self) -> bool:
-        return self._should_toggle_light_for(self._current_bucket())
 
     async def _tick(self) -> None:
         if not self._enabled:

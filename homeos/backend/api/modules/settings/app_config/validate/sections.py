@@ -471,13 +471,6 @@ def _validate_external(section: str, payload: dict[str, Any], errors: list[Field
     if payload.get("weatherFallbackEntityId") not in (None, "") and "weatherFallbackEntityId" in payload:
         if not re.match(r"^[a-z0-9_]+\.", str(payload["weatherFallbackEntityId"]).strip(), re.IGNORECASE):
             errors.append({"section": section, "key": "weatherFallbackEntityId", "message": "须为合法实体 ID 或留空"})
-    if "dynamicPricingEnabled" in payload and not isinstance(payload["dynamicPricingEnabled"], bool):
-        errors.append({"section": section, "key": "dynamicPricingEnabled", "message": "须为布尔值"})
-    if "dynamicPricingRefreshHours" in payload:
-        num_in(section, "dynamicPricingRefreshHours", payload["dynamicPricingRefreshHours"], 1, 168, errors)
-    if payload.get("dynamicPricingUrl") not in (None, "") and "dynamicPricingUrl" in payload:
-        if not re.match(r"^https?://.+", str(payload["dynamicPricingUrl"]).strip(), re.IGNORECASE):
-            errors.append({"section": section, "key": "dynamicPricingUrl", "message": "须为 http(s) URL 或留空"})
     if "weatherAlertRefreshMs" in payload:
         num_in(section, "weatherAlertRefreshMs", payload["weatherAlertRefreshMs"], 60_000, 3_600_000, errors)
     if "weatherAlertEnabled" in payload and not isinstance(payload["weatherAlertEnabled"], bool):

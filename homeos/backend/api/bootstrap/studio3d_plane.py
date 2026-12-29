@@ -20,7 +20,6 @@ from typing import Any
 
 from fastapi import FastAPI
 
-from .routes import register_studio3d_routers
 from ..modules.home_assistant.ha.integration.service import HAConnectorService as StudioHAConnectorService
 from ..modules.logs.global_log import GlobalLogStore
 from ..modules.studio.routers.assets import AssetCatalog
@@ -38,7 +37,7 @@ async def install(
     *,
     global_log: GlobalLogStore | None = None,
 ) -> None:
-    """在 lifespan 内初始化 3D 平面服务（路由挂载见 ``mount``，须在 app 装配期完成）。
+    """在 lifespan 内初始化 3D 平面服务（路由注册已收敛到 ``bootstrap.routes``）。
 
     显式依赖注入：``database``（会话工厂所有者）与可选的 ``global_log`` 由调用方传入，
     不隐式读取 ``app.state``，便于在装配顺序调整时立刻暴露缺失依赖。
@@ -130,13 +129,3 @@ async def shutdown(app: FastAPI) -> None:
     connector = getattr(app.state, "studio_ha", None)
     if connector is not None:
         await connector.stop()
-
-
-def mount(app: FastAPI, settings: Any) -> None:
-    """挂载 3D 数据面路由（须在应用装配期调用，不能在 lifespan 内）。
-
-    授权路由用 homeos 侧现成实现，不重复挂载。中控设备配对（displays 路由）
-    已随配对码机制移除。路由注册已收敛到 ``bootstrap.router_registry``。
-    """
-    del settings  # 目前路由挂载不需要 settings，保留形参以便后续扩展。
-    register_studio3d_routers(app)

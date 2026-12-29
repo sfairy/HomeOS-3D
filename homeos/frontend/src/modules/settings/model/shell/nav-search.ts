@@ -24,13 +24,14 @@ const TAB_SEARCH_SYNONYMS: Record<string, string> = {
   family: '儿童模式 白名单 时段 关爱 媒体限时',
   floating: '浮动图层 安防面板 能源中心 关爱中心 门锁 智能中心',
   'life-accounts': '能源 电费 燃气 用水 电信',
-  'env-health': '居家环境 IAQ 空气质量 温湿度',
   'security-modes': '安防区域 布防 撤防 紧急求助',
   diagnostics: '运维诊断 系统健康 HA 连接 运行日志 后端日志 商业授权 许可证 HWID',
   retention: '数据保留 清理 保留天数 数据库 历史数据 删除',
   connection: 'HA 连接 Home Assistant HA 服务地址 HA 局域网 HA 局域网地址 HA 外网 HA 外网地址 令牌 Token 实体同步',
   access: '设置锁 访问 PIN 设置 PIN 密码 访客模式 锁屏 PIN 码 大屏入口',
-  orchestrator: '场景 脚本 自动化 简易自动化',
+  rooms: '房间 房间配置 区域 空间',
+  'home-mode': '家庭模式 场景 动作序列 自动触发 回家 离家',
+  'automation-drafts': '自动化草案 规则 预览 冲突 盲区',
 }
 
 // 判断单个 tab 是否匹配搜索词：综合 id / 标签 / 分组 / 描述 / 别名进行大小写不敏感包含匹配

@@ -19,7 +19,6 @@ interface HubTabConfig {
 const HUB_TAB_REGISTRY: Record<string, HubTabOption[]> = {
   mediaMini: [
     { id: 'player', label: '播放' },
-    { id: 'scene', label: '场景' },
     { id: 'playlist', label: '列表' },
   ],
   securityPanel: [{ id: 'arm', label: '布防' }],

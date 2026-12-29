@@ -50,14 +50,14 @@ interface ProductDraft {
   name: string;
   productCode: string;
   productType: string;
-  priceCents: string;
-  originalPriceCents: string;
-  validityDays: string;
-  sortOrder: string;
+  priceCents: string | number;
+  originalPriceCents: string | number;
+  validityDays: string | number;
+  sortOrder: string | number;
   featureCodes: string[];
   includedProductIds: string;
   badgeText: string;
-  stockQuantity: string;
+  stockQuantity: string | number;
   fulfillmentMode: string;
   note: string;
   displayDescription: string;
@@ -112,6 +112,8 @@ function emptyDraft(): ProductDraft {
 }
 
 const draft = reactive<ProductDraft>(emptyDraft());
+const originalProduct = ref<Product | null>(null);
+const lockedProduct = computed(() => Boolean(draft.id && draft.packageContentsLocked));
 
 const title = computed(() => (draft.id ? `编辑商品 · ${draft.name}` : "新增商品"));
 
@@ -124,6 +126,7 @@ const { keyword, status, params, editorOpen, saving, reload, reset, closeEditor,
   });
 
 function editProduct(product: Product | null) {
+  originalProduct.value = product ? { ...product } : null;
   const next = emptyDraft();
   if (product) {
     const numberText = (value: unknown) => (value == null ? "" : String(value));
@@ -152,7 +155,7 @@ function editProduct(product: Product | null) {
   beginEdit();
 }
 
-function numberOrNull(value: string): number | null {
+function numberOrNull(value: string | number): number | null {
   return value === "" ? null : Number(value);
 }
 
@@ -161,6 +164,37 @@ function list(value: string): string[] {
     .split(",")
     .map((item) => item.trim())
     .filter(Boolean);
+}
+
+function lockedPatch(payload: Record<string, unknown>): Record<string, unknown> {
+  const product = originalProduct.value;
+  if (!product || !draft.packageContentsLocked) return payload;
+  const baseline: Record<string, unknown> = {
+    name: product.name || "",
+    productCode: product.productCode || "",
+    productType: product.productType || "base",
+    priceCents: Number(product.priceCents ?? 0),
+    originalPriceCents: product.originalPriceCents ?? null,
+    validityDays: product.validityDays ?? null,
+    sortOrder: Number(product.sortOrder ?? 100),
+    featureCodes: [...(product.featureCodes || [])],
+    includedProductIds: product.includedProductIds || [],
+    badgeText: product.badgeText || null,
+    stockQuantity: product.stockQuantity ?? null,
+    fulfillmentMode: product.fulfillmentMode || "automatic",
+    note: product.note || null,
+    displayDescription: product.displayDescription || null,
+    active: Boolean(product.active),
+    featured: Boolean(product.featured),
+    isFullPrice: Boolean(product.isFullPrice),
+    packageContentsLocked: Boolean(product.packageContentsLocked),
+    requiresLicense: Boolean(product.requiresLicense),
+  };
+  const patch: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(payload)) {
+    if (JSON.stringify(value) !== JSON.stringify(baseline[key])) patch[key] = value;
+  }
+  return patch;
 }
 
 async function save() {
@@ -189,7 +223,7 @@ async function save() {
   saving.value = true;
   try {
     if (draft.id) {
-      await adminApi(`/products/${draft.id}`, { method: "PATCH", body: JSON.stringify(payload) });
+      await adminApi(`/products/${draft.id}`, { method: "PATCH", body: JSON.stringify(lockedPatch(payload)) });
       toast.push("商品已更新");
     } else {
       await adminApi("/products", { method: "POST", body: JSON.stringify(payload) });
@@ -398,7 +432,7 @@ void catalog.load().catch((error) => {
             </label>
             <label class="hb-field">
               <span>类型</span>
-              <select v-model="draft.productType" class="hb-select">
+              <select v-model="draft.productType" class="hb-select" :disabled="lockedProduct">
                 <option value="base">基础授权</option>
                 <option value="edition_full">全功能版</option>
                 <option value="bundle">全授权</option>
@@ -430,6 +464,7 @@ void catalog.load().catch((error) => {
               <FeaturePicker
                 v-model="draft.featureCodes"
                 :multiple="true"
+                :disabled="lockedProduct"
                 empty="未选择（该商品不发放任何能力）"
               />
               <small class="admin-field-hint">
@@ -438,7 +473,7 @@ void catalog.load().catch((error) => {
             </div>
             <label class="hb-field admin-grid__full">
               <span>套餐包含商品 ID（逗号分隔）</span>
-              <input v-model="draft.includedProductIds" class="hb-input is-mono" />
+              <input v-model="draft.includedProductIds" class="hb-input is-mono" :disabled="lockedProduct" />
             </label>
             <label class="hb-field"><span>角标文案</span><input v-model="draft.badgeText" class="hb-input" /></label>
             <label class="hb-field">
@@ -461,7 +496,7 @@ void catalog.load().catch((error) => {
             </div>
             <div class="hb-field admin-grid__full">
               <span>增量包（下单时必须挂到已有授权上）</span>
-              <label class="hb-check"><input v-model="draft.requiresLicense" type="checkbox" /> 启用</label>
+              <label class="hb-check"><input v-model="draft.requiresLicense" type="checkbox" :disabled="lockedProduct" /> 启用</label>
               <span class="admin-field-hint">
                 勾上以后客户端下单要选一张已有授权、增量包的功能码写进那张授权，而不是另发一张新码。商品类型选了 module 也等同于此。
               </span>

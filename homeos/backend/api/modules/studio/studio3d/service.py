@@ -50,7 +50,13 @@ from .lighting import (
 )
 from .projects.schema import Project, ProjectDraft
 from .schemas import Studio3DDraftUpdate
-from .studio_draft import has_curtain_arcs, has_height_bases, has_wall_arcs, validate_studio_scene
+from .studio_draft import (
+    has_curtain_arcs,
+    has_curtain_bends,
+    has_height_bases,
+    has_wall_arcs,
+    validate_studio_scene,
+)
 from .versioning import resolve_scene_version
 from ...dashboard.panel.asset_refs import validate_assets
 from ....platform.http.errors import BusinessException, ErrorCode, api_error
@@ -199,6 +205,8 @@ def _assert_save_capabilities(previous_scene: dict, headers) -> None:
         raise HTTPException(412, "当前户型已使用物件高度基准，请刷新绘制页后再保存。")
     if headers.get("X-Studio-Wall-Arcs") != "1" and has_wall_arcs(previous_scene):
         raise HTTPException(412, "当前户型包含弧墙，请刷新至支持弧墙的编辑器后再保存。")
+    if headers.get("X-Studio-Curtain-Bends") != "1" and has_curtain_bends(previous_scene):
+        raise HTTPException(412, "当前户型包含分段弧形窗帘，请刷新至支持分段拉弧的编辑器后再保存。")
     if headers.get("X-Studio-Curtain-Arcs") != "1" and has_curtain_arcs(previous_scene):
         raise HTTPException(412, "当前户型包含弧形窗帘轨道，请刷新至支持弧轨的编辑器后再保存。")
 

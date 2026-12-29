@@ -243,6 +243,16 @@ export function buildMetadata(
               curtainTrack: curtainMetadataItem.curtainTrack || 'straight',
               curtainForm: curtainMetadataItem.curtainForm === 'roller' ? 'roller' : 'standard',
               curtainFabric: curtainMetadataItem.curtainFabric,
+              ...(curtainMetadataItem.curtainCorner ? { curtainCorner: curtainMetadataItem.curtainCorner } : {}),
+              ...(curtainMetadataItem.curtainLeftLength != null
+                ? { curtainLeftLength: Number(curtainMetadataItem.curtainLeftLength) }
+                : {}),
+              ...(curtainMetadataItem.curtainRightLength != null
+                ? { curtainRightLength: Number(curtainMetadataItem.curtainRightLength) }
+                : {}),
+              ...(curtainMetadataItem.curtainBends && typeof curtainMetadataItem.curtainBends === 'object'
+                ? { curtainBends: { ...curtainMetadataItem.curtainBends } }
+                : {}),
               ...(curtainMetadataItem.curtainTrack === 'arc' &&
               Number.isFinite(Number(curtainMetadataItem.curtainArcBulge))
                 ? { curtainArcBulge: Number(curtainMetadataItem.curtainArcBulge) }

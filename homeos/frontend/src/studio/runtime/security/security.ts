@@ -15,6 +15,7 @@ import { doorOpenerReading, resolveDoorMotion, type DoorOpenerMotionBinding } fr
 import { windowModelIdSet } from '@/studio/shared/scene/window/models'
 import { setSlidePosition, slidePosition } from '@/studio/shared/scene/door-arc'
 import { setValueTone, type ValueTone } from '../devices/device/semantic-resolver'
+import { createLeafGroundShadow } from '../core/stage/device-ground-shadow'
 
 /** 铰链枢轴的最小结构：本文件只碰 `rotation.y` / `position.x` / `scale.x`。 */
 interface HingePivotLike {
@@ -96,7 +97,9 @@ export function createLockMotion(options: any) {
       (hingeMesh.scale.x = hingeScaleX)
   }
   function reset() {
+    for (const [, motion] of motionByMesh) motion.shadow?.dispose?.()
     for (const [mesh, motion] of motionByMesh) {
+      motion.shadow?.dispose?.()
       motion.kind === 'slide'
         ? setSlidePosition(mesh, motion.rest)
         : motion.kind === 'roller'
@@ -289,6 +292,9 @@ export function createLockMotion(options: any) {
               : restoreHingePose(doorMesh, stashedMotion),
           (shouldRedraw = true),
           bumpOutlineRevision(doorParent))
+        options.regionLighting &&
+          doorParent?.userData?.modelLayer === 'architecture' &&
+          options.refreshDeviceContactShadow?.(doorParent.userData?.environmentFloorId)
         return
       }
       seenMeshSet.add(doorMesh)
@@ -306,8 +312,11 @@ export function createLockMotion(options: any) {
         kind = slidePivot ? 'slide' : rollerPivot ? 'roller' : 'hinge'
       let trackedMotion = motionByMesh.get(doorMesh)
       if (!trackedMotion || trackedMotion.kind !== kind) {
+        trackedMotion?.shadow?.dispose?.()
         ;(trackedMotion = {
           kind: kind,
+          shadow: null as any,
+          shadowChecked: false,
           hingeX: hingeMotion.hingeX,
           hingeScaleX: hingeMotion.hingeScaleX,
           rest:
@@ -336,6 +345,14 @@ export function createLockMotion(options: any) {
               : (doorMesh.rotation.y = target.value),
           (shouldRedraw = true))
       }
+      if (options.regionLighting) {
+        if (!trackedMotion.shadow && !trackedMotion.shadowChecked)
+          trackedMotion.shadow = createLeafGroundShadow(options, doorMesh, matchedDoorModel.floorId)
+      } else {
+        trackedMotion.shadow?.dispose?.()
+        trackedMotion.shadow = null
+      }
+      trackedMotion.shadowChecked = !!options.regionLighting
       if (
         hingePivot &&
         // 固定铰链的门扇（子母门母门、双开门扇）位置和镜像已由几何侧摆好，运行时再挪一次会把门扇翻到铰链另一侧，表现就是「绕错边、朝反方向开」。
@@ -398,6 +415,18 @@ export function createLockMotion(options: any) {
         bumpOutlineRevision(doorParent)
       const latestPosition =
         kind === 'slide' ? slidePosition(doorMesh) : kind === 'roller' ? readRollerValue(doorMesh) : doorMesh.rotation.y
+      const poseChanged = poseBefore.some((beforeValue, axisIndex) => beforeValue !== poseAfter[axisIndex]),
+        motionActive = matchedDoorModel.poseMoving === true || Math.abs(trackedMotion.target - latestPosition) > 0.0001,
+        slideParked =
+          kind === 'slide' &&
+          Number.isFinite(doorMesh.userData?.doorSlideSide) &&
+          !latestPosition &&
+          !trackedMotion.target
+      trackedMotion.shadow?.sync?.(
+        (motionActive || matchedDoorModel.shadowDragging === true) && !slideParked,
+        poseChanged,
+      )
+      hasMotion ||= motionActive
       parentHasMotionByMesh.set(
         doorParent,
         !!parentHasMotionByMesh.get(doorParent) || Math.abs(trackedMotion.target - latestPosition) > 0.0001,
@@ -417,6 +446,7 @@ export function createLockMotion(options: any) {
             : departingMotion.kind === 'roller'
               ? applyRollerTranslation(departingMesh, departingMotion.rest)
               : restoreHingePose(departingMesh, departingMotion),
+        departingMotion.shadow?.dispose?.(),
         bumpOutlineRevision(departingMesh.parent),
         motionByMesh.delete(departingMesh),
         (shouldRedraw = true))

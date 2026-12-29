@@ -26,6 +26,98 @@ export interface StageLightCardOptions {
   source?: () => unknown
 }
 
+/** 灯光卡标题区（组合面板主卡片复用）：标题/状态 + 灯具按钮。 */
+export function lightHeading(create: (tag: string, className?: string, text?: string) => HTMLElement) {
+  const heading = create('header'),
+    headingText = create('div', 'i3d-light-heading-text'),
+    title = create('strong', '', '灯光'),
+    status = create('p', 'i3d-device-status')
+  headingText.append(title, status)
+  const power = create('button', 'i3d-power') as HTMLButtonElement
+  power.type = 'button'
+  power.append(buildLampDrawing(power.ownerDocument))
+  heading.append(headingText, power)
+  return { heading, headingText, title, status, power }
+}
+
+/** 紧凑滑条（组合面板统一调光/调色温复用）。 */
+export function lightSlider(
+  create: (tag: string, className?: string, text?: string) => HTMLElement,
+  label: string,
+  key: 'temperature' | 'brightness',
+  min: string,
+  max: string,
+) {
+  const root = create('label', `i3d-slider i3d-${key} i3d-aligned-range`),
+    name = create('span', '', label),
+    value = create('output') as HTMLOutputElement,
+    input = create('input') as HTMLInputElement
+  input.name = `i3d-light-${key}`
+  input.type = 'range'
+  input.min = min
+  input.max = max
+  input.step = key === 'temperature' ? '10' : '1'
+  input.classList.add('i3d-control-range')
+  input.setAttribute('aria-label', label)
+  const heading = create('div', 'i3d-slider-heading')
+  heading.append(name, value)
+  const legend = create('span', 'i3d-slider-legend')
+  legend.append(
+    create('small', '', key === 'temperature' ? '暖色' : '暗'),
+    create('small', '', key === 'temperature' ? '冷色' : '亮'),
+  )
+  root.append(heading, input, legend)
+  return {
+    root,
+    input,
+    value,
+    syncProgress: () => syncHtmlRangeProgress(input),
+  }
+}
+
+/** 灯光状态对应的灯具颜色（暖色 ↔ 冷色插值 / 彩光取实际色）。 */
+export function lampColor(lightState: any): string {
+  const kelvinRatio = (Math.max(2000, Math.min(6500, Number(lightState.kelvin) || 3000)) - 2000) / 4500,
+    warmColor = [255, 132, 42],
+    coolColor = [172, 225, 255],
+    rgb =
+      lightState.colorMode === 'white'
+        ? [255, 255, 255]
+        : lightState.colorSupported &&
+            !['color_temp', 'onoff', 'brightness', 'unknown'].includes(lightState.colorMode) &&
+            lightState.colorHs
+          ? lightState.colorRgb || hsToRgbColor(lightState.colorHs)
+          : warmColor.map((channel, index) => Math.round(channel + (coolColor[index] - channel) * kelvinRatio))
+  return `rgb(${rgb.join(',')})`
+}
+
+/** 刷新灯具按钮的开关/亮度/色温变量。 */
+export function paintLamp(button: HTMLElement, lightState: any, label = '') {
+  const available = lightState.available !== false,
+    lampOn = available && lightState.on === true,
+    brightnessPercent = Math.max(
+      1,
+      Math.min(100, Number(lightState.brightness) || (lightState.brightnessSupported ? 1 : 100)),
+    ),
+    kelvinRatio = (Math.max(2000, Math.min(6500, Number(lightState.kelvin) || 3000)) - 2000) / 4500
+  button.classList.toggle('is-on', lampOn)
+  button.classList.toggle('is-unavailable', !available)
+  button.setAttribute('aria-pressed', String(lampOn))
+  button.setAttribute(
+    'aria-label',
+    `${label || lightState.name}${available ? (lampOn ? '已开启，点击关闭' : '已关闭，点击开启') : '当前不可用'}`,
+  )
+  button.style.setProperty('--i3d-lamp-color', lampColor(lightState))
+  button.style.setProperty(
+    '--i3d-lamp-opacity',
+    lampOn && brightnessPercent > 0 ? String(0.08 + (brightnessPercent / 100) * 0.92) : '0',
+  )
+  button.style.setProperty('--i3d-lamp-scale', String(0.62 + (brightnessPercent / 100) * 1.05))
+  button.style.setProperty('--i3d-lamp-level', String(lampOn ? brightnessPercent / 100 : 0))
+  button.style.setProperty('--i3d-lamp-temperature', String(kelvinRatio))
+  return kelvinRatio
+}
+
 export function createStageLightCard({
   panel,
   element: create,
@@ -417,6 +509,14 @@ export function createStageLightCard({
     return 160 + controlsHeight
   }
 
+  function cancelInput() {
+    const hadColorPreview = colorPreviewActive || !!colorPreview
+    colorPicker.cancel()
+    const rejectedSliderPreview = [brightnessSlider.cancelPreview(), temperatureSlider.cancelPreview()].some(Boolean)
+    colorPreviewActive = false
+    return hadColorPreview || rejectedSliderPreview
+  }
+
   return {
     heading,
     controls,
@@ -426,6 +526,7 @@ export function createStageLightCard({
     brightness: brightnessSlider,
     temperature: temperatureSlider,
     update,
+    cancelInput,
     dispose() {
       disposed = true
       cancelPreviewFrame()

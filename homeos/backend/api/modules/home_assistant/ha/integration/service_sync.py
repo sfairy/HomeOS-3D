@@ -350,6 +350,10 @@ class HASyncMixin(HAConnectorHost):
                     source = self.cover_memory.connection_scope(connection)
                     same_source = self.state_hub.source_key in {"", source}
                     self.state_hub.source_key = source
+                    if self.cover_memory.scope != source:
+                        self.cover_memory.activate(connection)
+                    await asyncio.to_thread(self.configure_covers_from_projects)
+                    self._refresh_cover_times()
                     states = [
                         raw for raw in snapshot.states if str(raw.get("entity_id") or "") in watched
                     ]

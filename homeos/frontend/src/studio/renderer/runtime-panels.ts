@@ -33,6 +33,8 @@ import { componentSupportsAction, isDocumentHidden, maxRuntimeEntitySubscription
 import { includeSun } from '@/studio/shared/day-night/phase'
 import { effectiveAppearance } from '@/studio/shared/day-night/appearance'
 import { componentCalendarEnabled } from '../shared/action-rules'
+import { gestureTarget, hasGestureTargets, independentCommand } from '../shared/independent-actions'
+import { scriptTarget } from '../shared/script-actions'
 import { isVirtualEntityId } from '../shared/virtual-entities'
 import { interaction3dControlTimeout } from '../shared/util/control-timeout'
 import { EVENT_LOG_WALL_AUTO_ENTITY_LIMIT, isEventLogWallAutoEntity } from './controls/event-log-runtime'
@@ -557,9 +559,9 @@ export function applyOptimisticToggle(
 }
 
 /** 实体状态是否不可用（与上游 `Nt` 同口径）。`button` 的 `unknown` 视作可用。 */
-function runtimeEntityStateUnavailable(state: any, isButtonEntity = false): boolean {
+function runtimeEntityStateUnavailable(state: any, isButtonEntity = false, isInputText = false): boolean {
   const resolved = state?.newState || state
-  if (!resolved?.state) return true
+  if (isInputText ? resolved?.state == null : !resolved?.state) return true
   if (resolved.available === false || resolved.state === 'unavailable') return true
   return resolved.state === 'unknown' && !(isButtonEntity && resolved.available === true)
 }
@@ -591,7 +593,12 @@ export function guardTouchNavigationClick(self: PanelRenderer, { clientX, client
   containerElement.addEventListener('click', guardClick, true)
 }
 
-export function bindRuntimeActions(self: PanelRenderer, actionHostElement: any, actionOptions: any) {
+export function bindRuntimeActions(
+  self: PanelRenderer,
+  actionHostElement: any,
+  actionOptions: any,
+  sceneDefaultHandler: (() => any) | null = null,
+) {
   let tapTimeoutId: any = null,
     pointerUpTapTimeoutId: any = null,
     holdTimeoutId: any = null,
@@ -602,11 +609,17 @@ export function bindRuntimeActions(self: PanelRenderer, actionHostElement: any, 
     optimisticRollbackHandler: any = null,
     optimisticPreviousState: any,
     controlCheckEpoch: number | undefined = undefined
-  const tap = componentSupportsAction(actionOptions, actionOptions.actions?.tap) ? actionOptions.actions.tap : null,
-    doubleTap = componentSupportsAction(actionOptions, actionOptions.actions?.doubleTap)
-      ? actionOptions.actions.doubleTap
-      : null,
-    hold = componentSupportsAction(actionOptions, actionOptions.actions?.hold) ? actionOptions.actions.hold : null,
+  const hasGestureOverrides = hasGestureTargets(actionOptions),
+    resolveTriggerAction = (trigger: string) => {
+      if (scriptTarget(actionOptions, trigger)) return { type: 'run-script', trigger }
+      if (gestureTarget(actionOptions, trigger)) return { type: 'independent', trigger }
+      if (sceneDefaultHandler) return trigger === 'tap' ? { type: 'scene-default' } : null
+      const configuredAction = actionOptions.actions?.[trigger]
+      return componentSupportsAction(actionOptions, configuredAction) ? configuredAction : null
+    },
+    tap = resolveTriggerAction('tap'),
+    doubleTap = resolveTriggerAction('doubleTap'),
+    hold = resolveTriggerAction('hold'),
     hasTapAction = !!(tap?.type && tap.type !== 'none'),
     hasDoubleTapAction = !!(doubleTap?.type && doubleTap.type !== 'none'),
     hasHoldAction = !!(hold?.type && hold.type !== 'none'),
@@ -617,13 +630,19 @@ export function bindRuntimeActions(self: PanelRenderer, actionHostElement: any, 
         ? actionHostElement
         : null,
     runTapAction = (runtimeOptions: Record<string, any> = {}, activation: 'keyboard' | 'pointer' = 'pointer') =>
-      calendarTriggerElement
-        ? self.runAction(actionOptions, tap, {
-            ...runtimeOptions,
-            calendarTrigger: calendarTriggerElement,
-            calendarActivation: activation,
-          })
-        : self.runAction(actionOptions, tap, runtimeOptions),
+      tap?.type === 'scene-default'
+        ? sceneDefaultHandler?.()
+        : calendarTriggerElement
+          ? self.runAction(actionOptions, tap, {
+              ...runtimeOptions,
+              calendarTrigger: calendarTriggerElement,
+              calendarActivation: activation,
+            })
+          : self.runAction(
+              actionOptions,
+              tap,
+              hasGestureOverrides ? { ...runtimeOptions, gestureHost: actionHostElement } : runtimeOptions,
+            ),
     displayConnection = self.options?.displayConnection,
     actionAllowed = (actionRecord: any) => {
       if (
@@ -706,7 +725,7 @@ export function bindRuntimeActions(self: PanelRenderer, actionHostElement: any, 
       } else if (hasTapAction) {
         actionAllowed(tap) && runTapAction({}, 'keyboard')
       } else if (hasHoldAction && actionAllowed(hold)) {
-        self.runAction(actionOptions, hold)
+        self.runAction(actionOptions, hold, hasGestureOverrides ? { gestureHost: actionHostElement } : {})
       }
     },
     handleKeyboardActivation = (keyboardEvent: any) => {
@@ -787,7 +806,8 @@ export function bindRuntimeActions(self: PanelRenderer, actionHostElement: any, 
         lastTapRecord = null
         holdTriggered = true
         window.clearTimeout(pointerUpTapTimeoutId)
-        actionAllowed(hold) && self.runAction(actionOptions, hold)
+        actionAllowed(hold) &&
+          self.runAction(actionOptions, hold, hasGestureOverrides ? { gestureHost: actionHostElement } : {})
       }, 400)
     }
   })
@@ -818,7 +838,7 @@ export function bindRuntimeActions(self: PanelRenderer, actionHostElement: any, 
       lastTapRecord = null
       if (actionAllowed(doubleTap)) {
         doubleTap.type === 'navigate' && guardTouchNavigationClick(self, pointerUpEvent)
-        self.runAction(actionOptions, doubleTap)
+        self.runAction(actionOptions, doubleTap, hasGestureOverrides ? { gestureHost: actionHostElement } : {})
       }
       return
     }
@@ -871,7 +891,7 @@ export function bindRuntimeActions(self: PanelRenderer, actionHostElement: any, 
     tapTimeoutId = null
     clearTapState()
     if (!clickSingleTapReady && hasDoubleTapAction && actionAllowed(doubleTap)) {
-      self.runAction(actionOptions, doubleTap)
+      self.runAction(actionOptions, doubleTap, hasGestureOverrides ? { gestureHost: actionHostElement } : {})
     }
   })
   actionHostElement.addEventListener('keydown', handleKeyboardActivation)
@@ -890,14 +910,31 @@ export function triggerRuntimeAction(
 ) {
   !actionPayload?.type ||
     actionPayload.type === 'none' ||
-    self.dispatchAction(runtimeActionComponent, actionPayload, actionRuntimeOptions).catch((actionError: any) => {
-      window.HomeOSLog?.error!(actionError, {
-        componentId: runtimeActionComponent.id,
-        entityId: runtimeActionComponent.bindings?.entity?.entityId || '',
-        phase: 'component-action',
+    self
+      .dispatchAction(runtimeActionComponent, actionPayload, actionRuntimeOptions)
+      .then((actionResult: any) => {
+        const gestureHostElement = actionRuntimeOptions.gestureHost
+        if (
+          actionResult !== true ||
+          !gestureHostElement?.isConnected ||
+          self.destroyed ||
+          runtimeActionComponent.properties?.activationAnimation === 'none' ||
+          globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+        )
+          return
+        gestureHostElement.animate?.([{ filter: 'brightness(1.32)' }, { filter: 'brightness(1)' }], { duration: 320 })
       })
-      self.options.onError?.(actionError)!
-    })
+      .catch((actionError: any) => {
+        window.HomeOSLog?.error!(actionError, {
+          componentId: runtimeActionComponent.id,
+          entityId:
+            gestureTarget(runtimeActionComponent, actionPayload.trigger)?.entityId ||
+            runtimeActionComponent.bindings?.entity?.entityId ||
+            '',
+          phase: 'component-action',
+        })
+        self.options.onError?.(actionError)!
+      })
 }
 export function previewAction(self: PanelRenderer, actionPreviewComponent: any, previewActionPayload: any) {
   previewActionPayload?.type === 'more-info' &&
@@ -923,6 +960,39 @@ export async function dispatchAction(
     calendarActivation?: 'keyboard' | 'pointer'
   } = {},
 ) {
+  if (toggleActionRecord.type === 'run-script' || toggleActionRecord.type === 'independent') {
+    const actionTarget = gestureTarget(toggleComponentRecord, toggleActionRecord.trigger),
+      actionEntityId = actionTarget?.entityId,
+      isScriptAction = toggleActionRecord.type === 'run-script'
+    if (
+      !actionEntityId ||
+      self.options?.editable ||
+      isScriptAction !== !!scriptTarget(toggleComponentRecord, toggleActionRecord.trigger)
+    )
+      throw new Error(isScriptAction ? '脚本动作不可用。' : '独立动作不可用。')
+    const actionEntityState = self.states.get(actionEntityId),
+      isMomentaryEntity = /^(?:scene|input_button|button|input_datetime)\./.test(actionEntityId)
+    if (
+      self.removedRuntimeEntityIds?.has(actionEntityId) ||
+      (actionEntityState &&
+        runtimeEntityStateUnavailable(actionEntityState, isMomentaryEntity, actionEntityId.startsWith('input_text.')))
+    )
+      throw new Error(isScriptAction ? '脚本当前不可用，操作未发送。' : '动作实体当前不可用，操作未发送。')
+    const {
+        domain: actionDomain,
+        service: actionService,
+        data: actionData,
+      } = independentCommand(actionTarget!, actionEntityState),
+      pendingGestures: Set<string> = ((self as any).pendingGestures ??= new Set()),
+      gestureKey = JSON.stringify([actionEntityId, toggleActionRecord.trigger, actionTarget!.operation, actionData])
+    if (pendingGestures.has(gestureKey)) return
+    pendingGestures.add(gestureKey)
+    try {
+      return (await self.callEntityService(actionDomain, actionService, actionEntityId, actionData), true)
+    } finally {
+      pendingGestures.delete(gestureKey)
+    }
+  }
   if (toggleActionRecord.type === 'toggle') {
     const toggleEntityId = toggleComponentRecord.bindings?.entity?.entityId
     if (!toggleEntityId) throw new Error('该控件没有关联实体。')
@@ -1334,7 +1404,7 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
       // 组件引用变了但实体集合没变：只换引用，不打扰连接。
       runtimeSubscription.entityIds = collectedEntityIds
       runtimeSubscription.runtimeComponents = pageComponents
-      this.scheduleRuntimeHydrationRetry(runtimeSubscription, this.socketGeneration)
+      updateRuntimeChartHints(this, runtimeSubscription)
       return
     }
     if (isSocketOpen) {
@@ -1342,7 +1412,7 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
       runtimeSubscription.runtimeComponents = pageComponents
       runtimeSubscription.signature = entitySignature
       if (sendRuntimeSubscriptionUpdate(this, runtimeSubscription)) {
-        this.scheduleRuntimeHydrationRetry(runtimeSubscription, this.socketGeneration)
+        updateRuntimeChartHints(this, runtimeSubscription)
         return
       }
       // 发送失败（连接刚好断开）：退化成重连，下面的逻辑会重建连接。
@@ -1351,10 +1421,12 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
   runtimeSubscription?.signature !== entitySignature && (this.runtimeHydrationRetryAttempt = 0)
   this.disconnectRuntime()
   const socketGeneration = this.socketGeneration,
-    runtimeSubscriptionOptions = {
+    runtimeSubscriptionOptions: RuntimeSubscriptionFrame = {
       entityIds: collectedEntityIds,
       runtimeComponents: pageComponents,
       signature: entitySignature,
+      hintedCharts: undefined,
+      haOffline: false,
     }
   this.runtimeSubscription = runtimeSubscriptionOptions
   const webSocketProtocol = window.location.protocol === 'https:' ? 'wss' : 'ws',
@@ -1371,15 +1443,23 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
       // 握手期也要有上限：服务端若一直不回快照（订阅帧丢失 / 反代挂住），
       // 看门狗会在 65s 后主动重连，而不是让面板永久停在旧值。
       armRuntimeWatchdog(this),
-      webSocket.send(
-        JSON.stringify({
+      (() => {
+        const subscribeFrame: Record<string, any> = {
           type: 'subscribe',
           entityIds: runtimeSubscriptionOptions.entityIds,
           // 服务端据此决定是否把同一瞬间的多条状态合并成一帧（旧缓存不认识批量帧，
           // 所以必须显式协商，不能默认开启）。
           supportsStateBatch: true,
-        }),
-      ))
+        }
+        if (this.options?.displayConnection) {
+          // 展示连接把折线图实体作为 chart-hint 交给后端：后端只对缺失/不可用图表
+          // 走 CHART_RETRY_DELAYS 后台补取，避免客户端用重连来重试拖累其它设备。
+          const chartEntityIds = runtimeChartEntityIds(this, runtimeSubscriptionOptions)
+          runtimeSubscriptionOptions.hintedCharts = chartEntityIds
+          if (chartEntityIds.size) subscribeFrame.chartEntityIds = [...chartEntityIds]
+        }
+        webSocket.send(JSON.stringify(subscribeFrame))
+      })())
   })
   webSocket.addEventListener('message', (socketMessageEvent) => {
     if (socketGeneration !== this.socketGeneration) return
@@ -1406,6 +1486,7 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
       // 发生的变更不会补发，重连后的快照会覆盖，这里只需要刷新展示态）。
       const haStatus = String(runtimeMessage.status || '')
       this.runtimeHaConnected = haStatus === 'connected'
+      runtimeSubscriptionOptions.haOffline = haStatus !== 'connected'
       this.options.onRuntimeHaStatus?.(haStatus, runtimeMessage)
       window.dispatchEvent?.(
         new CustomEvent('hb-ha-status', {
@@ -1421,6 +1502,7 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
     }
     if (runtimeMessage.type === 'snapshot') {
       this.runtimeSnapshotReady = true
+      runtimeSubscriptionOptions.haOffline = runtimeMessage.haConnected === false
       const snapshotStates = runtimeMessage.states || [],
         restoredEntityIdSet = new Set(
           [...this.removedRuntimeEntityIds].filter((removedRuntimeEntityId) =>
@@ -1470,12 +1552,6 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
           this.detailsStateSync.apply(detailsSyncState.newState || detailsSyncState)
       }
       this.refreshRuntimeComponents([...activeEntityIdSet, ...this.removedRuntimeEntityIds]),
-        snapshotStates.some(
-          (stateNeedingHydration: any) => !lineChartRuntimeStateNeedsHydrationImpl(stateNeedingHydration),
-        ) &&
-          (window.clearTimeout(this.runtimeHydrationRetryTimer!),
-          (this.runtimeHydrationRetryTimer = null),
-          (this.runtimeHydrationRetryAttempt = 0)),
         this.scheduleRuntimeHydrationRetry(runtimeSubscriptionOptions, socketGeneration)
     } else {
       if (runtimeMessage.type === 'entity_catalog_changed') {
@@ -1615,7 +1691,59 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
 /**
  * 增量订阅帧的载荷：只需实体集合，其余字段（签名 / 组件列表）由调用方自己持有。
  */
-type RuntimeSubscriptionFrame = { entityIds: string[] }
+type RuntimeSubscriptionFrame = {
+  entityIds: string[]
+  runtimeComponents?: any[]
+  signature?: string
+  hintedCharts?: Set<string>
+  haOffline?: boolean
+}
+
+/**
+ * 当前订阅中的折线图实体（页面组件 + 当前打开的弹窗当前页模块）。
+ *
+ * 与上游 `renderer.js::runtimeChartEntityIds` 同口径：只统计已在订阅集合里的实体，
+ * 供展示连接在 subscribe / update_subscription 后上报 `chartEntityIds`/`chart-hint`。
+ */
+export function runtimeChartEntityIds(self: PanelRenderer, subscription: RuntimeSubscriptionFrame): Set<string> {
+  const entityIds = new Set(subscription.entityIds || [])
+  const chartEntityIds = new Set(
+    collectComponents(subscription.runtimeComponents || [], (chartComponent) => chartComponent.type === 'line-chart')
+      .map((chartComponent) => String(chartComponent.bindings?.entity?.entityId || ''))
+      .filter((chartEntityId) => chartEntityId && entityIds.has(chartEntityId)),
+  )
+  const popupPage = self.activePopupId ? self.detailsStateSync?.popupPage : null
+  for (const popupModule of popupPage?.modules || [])
+    if (popupModule.type === 'line-chart' && entityIds.has(popupModule.entityId))
+      chartEntityIds.add(popupModule.entityId)
+  return chartEntityIds
+}
+
+/**
+ * 展示连接向服务端发 chart-hint；普通仪表盘走客户端静默退避重连策略。
+ * 与上游 `renderer.js::updateChartHints` 同口径。
+ */
+export function updateRuntimeChartHints(self: PanelRenderer, subscription: RuntimeSubscriptionFrame) {
+  if (!self.options?.displayConnection) {
+    scheduleRuntimeHydrationRetry(self, subscription, self.socketGeneration)
+    return
+  }
+  const socket = self.socket
+  if (!socket || socket.readyState !== WebSocket.OPEN || !subscription?.hintedCharts) return
+  const entityIds = new Set(subscription.entityIds || [])
+  for (const hintedChartId of [...subscription.hintedCharts])
+    entityIds.has(hintedChartId) || subscription.hintedCharts.delete(hintedChartId)
+  const chartEntityIds = [...runtimeChartEntityIds(self, subscription)].filter(
+    (chartEntityId) => !subscription.hintedCharts!.has(chartEntityId),
+  )
+  if (!chartEntityIds.length) return
+  try {
+    socket.send(JSON.stringify({ type: 'chart-hint', chartEntityIds }))
+  } catch {
+    return
+  }
+  for (const chartEntityId of chartEntityIds) subscription.hintedCharts.add(chartEntityId)
+}
 
 /**
  * 把「同设备的 vacuum 及其实体」补进订阅集合。
@@ -2537,13 +2665,11 @@ export function disconnectRuntime(self: PanelRenderer) {
   socketReconnectTimerId = window.setTimeout(handleSocketOpen, 12000)
 }
 export function scheduleRuntimeHydrationRetry(self: PanelRenderer, subscription: any, socketGenerationValue: any) {
+  // 展示连接与 HA 离线交由后端的 chart-hint 补取/重连恢复，不在客户端循环重连。
+  if (self.options?.displayConnection || subscription?.haOffline) return
   const isSubscriptionActive = () => {
-    const { entityIds: pendingEntityIds, runtimeComponents: pendingRuntimeComponents } = subscription,
-      hydrationEntityIdSet = new Set(
-        collectComponents(pendingRuntimeComponents, (lineChartComponent) => lineChartComponent.type === 'line-chart')
-          .map((componentWithEntity) => String(componentWithEntity.bindings?.entity?.entityId || ''))
-          .filter(Boolean),
-      )
+    const { entityIds: pendingEntityIds } = subscription,
+      hydrationEntityIdSet = runtimeChartEntityIds(self, subscription)
     return (
       pendingEntityIds.filter(
         (hydrationEntityId: any) =>

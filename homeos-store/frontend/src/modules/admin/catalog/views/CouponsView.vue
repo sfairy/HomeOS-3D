@@ -39,11 +39,11 @@ interface CouponDraft {
   code: string;
   description: string;
   discountType: string;
-  percent: string;
-  amountCents: string;
-  minAmountCents: string;
-  maxRedemptions: string;
-  perAccountLimit: string;
+  percent: string | number;
+  amountCents: string | number;
+  minAmountCents: string | number;
+  maxRedemptions: string | number;
+  perAccountLimit: string | number;
   startsAt: string;
   expiresAt: string;
   applicableProductIds: string;

@@ -580,6 +580,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
         getRoot: () => appCtx.sceneRootNode,
         requestFrame: renderStudioFrame,
         followMotion: true,
+        deferTransientCaptures: isEmbeddedStage,
         maxCapturesPerSync: resolveContactShadowCaptureCap(isEmbeddedStage),
         deferSurfaceBake: isEmbeddedStage,
         deferInitialBake: isEmbeddedStage,

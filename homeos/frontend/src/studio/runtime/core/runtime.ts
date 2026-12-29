@@ -379,6 +379,11 @@ export function mountInteraction3d(
     isPreviewSuspended = false,
     isFocusActive = false,
     isFocusPanelOpen = false,
+    isImmersiveHostActive = false,
+    immersiveHostState: any = null,
+    isBrowsingView = false,
+    isHostPresentedVisible = false,
+    hasRetractedLayout = false,
     isStageReady = false,
     hasBeenConnected = false,
     hasLoadFailed = false,
@@ -737,6 +742,17 @@ export function mountInteraction3d(
         !isViewEditing &&
         isStageOnScreen
     isStageOnScreenCached = isStageOnScreen
+    isHostPresentedVisible =
+      hasPresentedStage &&
+      isScenePresented &&
+      !isEditing &&
+      !runtimeContext.editable &&
+      !isPreviewSuspended &&
+      !isPageHidden &&
+      document.hidden !== true &&
+      document.visibilityState !== 'hidden' &&
+      isStageOnScreen
+    syncRetractedSidebarState()
     isStageActive || (heldPointerIdsSet.clear(), heldKeyCodesSet.clear())
     ;(forceRefresh || isStageActive !== wasStageActive || (isStageOnScreen || isPrewarmAllowed) !== wasStageVisible) &&
       ((wasStageActive = isStageActive),
@@ -1747,6 +1763,9 @@ export function mountInteraction3d(
   }
   function sendConfigUpdate() {
     if (!isStageReady || isDisposed || isPreviewSuspended) return
+    if (isImmersiveHostActive && (isEditing || runtimeContext.editable || !isHostImmersiveConfigured() || isPageHidden))
+      clearImmersiveHost(true)
+    syncRetractedSidebarState()
     fetchClimateCapabilities()
     const configPayload = {
         projectId: hostProjectId,
@@ -1829,7 +1848,99 @@ export function mountInteraction3d(
     hostElement.dataset.sceneStyle = normalizeSceneStyle(componentProperties.sceneStyle)
   }
   function setFocusActive(nextFocusActive: any) {
-    isFocusActive !== nextFocusActive && ((isFocusActive = nextFocusActive), onFocusChange(nextFocusActive))
+    isFocusActive = nextFocusActive
+    syncRetractedSidebarState()
+  }
+  function isHostImmersiveConfigured() {
+    return (
+      componentProperties.immersiveMode === true &&
+      componentProperties.layoutMode === 'fill' &&
+      !!hostElement.closest?.('.hb-renderer-canvas > .hb-component.layout-fill')
+    )
+  }
+  function canActivateHostImmersive() {
+    return (
+      isScenePresented &&
+      isAuthorized &&
+      !isEditing &&
+      !runtimeContext.editable &&
+      !isPageHidden &&
+      !isPreviewSuspended &&
+      !hasLoadFailed &&
+      document.hidden !== true &&
+      document.visibilityState !== 'hidden' &&
+      isHostImmersiveConfigured()
+    )
+  }
+  function syncRetractedSidebarState() {
+    if (isDisposed) return
+    const canBrowseHide =
+      isScenePresented &&
+      !isEditing &&
+      !runtimeContext.editable &&
+      !isPageHidden &&
+      !isPreviewSuspended &&
+      componentProperties.viewGesturesEnabled === true &&
+      componentProperties.hideSidebarWhenZoomed === true
+    canBrowseHide || (isBrowsingView = false)
+    const shouldRetract =
+      isFocusActive ||
+      isFocusPanelOpen ||
+      isImmersiveHostActive ||
+      (isBrowsingView && isHostPresentedVisible && document.hidden !== true)
+    shouldRetract !== hasRetractedLayout && ((hasRetractedLayout = shouldRetract), onFocusChange(shouldRetract))
+  }
+  function activateImmersiveHost() {
+    if (!canActivateHostImmersive()) {
+      postToStageFrame({
+        type: 'immersive-reset',
+        configId: configIdCounter,
+      })
+      return false
+    }
+    const ownerElement = hostElement.closest?.('.hb-component') as HTMLElement | null,
+      canvasElement = ownerElement?.parentElement as HTMLElement | null
+    if (!ownerElement || !canvasElement || canvasElement.hasAttribute('data-i3d-immersive')) {
+      postToStageFrame({
+        type: 'immersive-reset',
+        configId: configIdCounter,
+      })
+      return false
+    }
+    const inertElements = Array.from(canvasElement.children).filter(
+      (canvasChildElement) =>
+        canvasChildElement !== ownerElement &&
+        !(canvasChildElement as HTMLElement).inert &&
+        !canvasChildElement.matches?.('.hb-component-page-background, .i3d-alarm-overlay'),
+    ) as HTMLElement[]
+    immersiveHostState = {
+      ownerElement,
+      canvasElement,
+      inertElements,
+    }
+    isImmersiveHostActive = true
+    syncRetractedSidebarState()
+    ownerElement.setAttribute('data-i3d-current', '')
+    canvasElement.setAttribute('data-i3d-immersive', '')
+    for (const inertElement of inertElements) inertElement.inert = true
+    return true
+  }
+  function clearImmersiveHost(shouldRequestReset = true) {
+    if (!isImmersiveHostActive) return
+    const clearedHostState = immersiveHostState
+    immersiveHostState = null
+    isImmersiveHostActive = false
+    if (clearedHostState) {
+      clearedHostState.canvasElement.removeAttribute('data-i3d-immersive')
+      clearedHostState.ownerElement.removeAttribute('data-i3d-current')
+      for (const restoredElement of clearedHostState.inertElements) restoredElement.inert = false
+    }
+    syncRetractedSidebarState()
+    shouldRequestReset &&
+      postToStageFrame({
+        type: 'immersive-reset',
+        configId: configIdCounter,
+      })
   }
   function rejectPendingEdits(editRejectReason: any) {
     for (const pendingEdit of pendingEditsByRequestId.values()) {
@@ -1892,8 +2003,15 @@ export function mountInteraction3d(
     if (keyEvent.defaultPrevented) return
     const keyTargetElement = keyEvent.target instanceof Element ? keyEvent.target : null
     if (keyTargetElement?.closest?.('dialog[open]')) return
-    keyEvent.key === 'Escape' && closePopupLayoutPreview()
-    ;(isFocusActive || isFocusPanelOpen) && keyEvent.key === 'Escape' && dismissFocus()
+    if (keyEvent.key === 'Escape') {
+      closePopupLayoutPreview()
+      if (isFocusActive || isFocusPanelOpen) dismissFocus()
+      else if (!keyEvent.repeat && isImmersiveHostActive)
+        postToStageFrame({
+          type: 'immersive-escape',
+          configId: configIdCounter,
+        })
+    }
   }
   /** 把 3D 阶段运行时抛出的技术性异常收敛成用户能看懂的降级文案。headless / 无 GPU / 禁用 WebGL 等场景下，阶段 iframe 会把"Cannot read properties of null (reading 'render')" 之类的原始异常通过 type:"error" 消息透传上来；直接展示在画布中央既不可读也像崩溃。 */
   function friendly3dErrorMessage(failureMessage: any) {
@@ -1908,6 +2026,9 @@ export function mountInteraction3d(
     isScenePresented = false
     hasPresentedStage = false
     isReloadPending = false
+    clearImmersiveHost(false)
+    isBrowsingView = false
+    syncRetractedSidebarState()
     refreshActivityState(true)
     rejectPendingRangeRequests(friendlyMessage || '户型画面已关闭，请重新调整照射范围。')
     postToStageFrame({
@@ -2301,6 +2422,30 @@ export function mountInteraction3d(
       isFocusPanelOpen = isFocusSelectionKnown && stageMessage.panelOpen === true
       setFocusActive(isVacuumPopupOpen || (isFocusSelectionKnown && stageMessage.active === true))
     }
+    if (stageMessage.type === 'immersive-state') {
+      if (
+        stageMessage.configId !== configIdCounter ||
+        isEditing ||
+        runtimeContext.editable ||
+        typeof stageMessage.active !== 'boolean'
+      )
+        return
+      if (stageMessage.active) {
+        if (!isImmersiveHostActive) activateImmersiveHost()
+      } else clearImmersiveHost(false)
+      return
+    }
+    if (stageMessage.type === 'view-browsing') {
+      if (
+        stageMessage.configId !== configIdCounter ||
+        typeof stageMessage.active !== 'boolean' ||
+        (stageMessage.active && (!isHostPresentedVisible || isEditing || runtimeContext.editable || isPageHidden))
+      )
+        return
+      isBrowsingView = stageMessage.active
+      syncRetractedSidebarState()
+      return
+    }
     stageMessage.type === 'model-metadata' && ((componentMetadata = stageMessage.metadata), onReady(componentMetadata))
     stageMessage.type === 'ready' &&
       (isStageReady &&
@@ -2348,6 +2493,12 @@ export function mountInteraction3d(
           onPresented()
         }
         hasPresentedStage = true
+        if (stageMessage.configId === configIdCounter && isStageReady && !isDisposed) {
+          if (isImmersiveHostActive && stageMessage.immersiveActive !== true) clearImmersiveHost(false)
+          isBrowsingView = stageMessage.browsingView === true
+          if (!isImmersiveHostActive && stageMessage.immersiveActive === true) activateImmersiveHost()
+          syncRetractedSidebarState()
+        }
         refreshActivityState()
       } else if (
         stageMessage.configId !== configIdCounter &&
@@ -2795,6 +2946,7 @@ export function mountInteraction3d(
       if (!isDisposed) {
         closePopupLayoutPreview()
         hasPresentedStage = false
+        clearImmersiveHost(false)
         refreshActivityState(true)
         setFocusActive(false)
         closeCameraPreview()
@@ -3022,7 +3174,7 @@ export function mountInteraction3d(
         isPageHidden === !isVisible ||
         ((isPageHidden = !isVisible),
         (hostElement.inert = isPageHidden || !isAuthorized),
-        isPageHidden && (closePopupLayoutPreview(), dismissFocus(true)),
+        isPageHidden && (clearImmersiveHost(true), closePopupLayoutPreview(), dismissFocus(true)),
         refreshActivityState(true),
         isPageHidden || (updatePresentationLayout(), lightStream || publishStates()))
     }),
@@ -3327,7 +3479,8 @@ export function mountInteraction3d(
       hostElement.inert = !isAuthorized || isPageHidden
       refreshActivityState()
       isAuthorized ||
-        (closePopupLayoutPreview(),
+        (clearImmersiveHost(true),
+        closePopupLayoutPreview(),
         runtimeHandle.closeRangeEditor(),
         rejectPendingEdits('授权验证暂不可用，请恢复后重新调整。'),
         dismissFocus(true),
@@ -3473,6 +3626,7 @@ export function mountInteraction3d(
       closePopupLayoutPreview()
       weatherPreview.close()
       runtimeContext.editable = editableEnabled
+      editableEnabled && clearImmersiveHost(true)
       selectedId = ''
       stageFrameElement.style.pointerEvents = editableEnabled && !isEditing ? 'none' : ''
       sendConfigUpdate()

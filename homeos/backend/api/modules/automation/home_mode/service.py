@@ -396,9 +396,6 @@ class HomeModeService:
             mode = session.execute(select(HomeMode).where(HomeMode.name == name).limit(1)).scalar_one_or_none()
         return mode_to_dict(mode) if mode is not None else None
 
-    def _count_modes(self) -> int:
-        with self._session_factory() as session:
-            return int(session.execute(select(func.count()).select_from(HomeMode)).scalar() or 0)
 
     def _max_sort_order(self) -> int:
         with self._session_factory() as session:
@@ -738,22 +735,6 @@ class HomeModeService:
     async def handle_everyone_left(self) -> None:
         await handle_home_mode_everyone_left(self._trigger_state, self._deps)
 
-    async def handle_activate_request(self, data: dict[str, Any]) -> None:
-        """外部自动化（HA / Node-RED / 事件总线）请求激活家庭模式。
-
-        固定以 ``automation`` 来源记账：若记成 ``manual`` 会误占 30 分钟用户锁，
-        导致其后安防 / 天气 / 作息等低优先级联动全部被仲裁器拦截。
-        """
-        mode_id = data.get("mode_id") or data.get("modeId")
-        if not mode_id:
-            return
-        try:
-            await self.activate(
-                mode_id,
-                {"source": "automation", "reason": data.get("reason") or "自动化请求"},
-            )
-        except Exception as exc:
-            logger.warning("自动化请求激活家庭模式失败: %s", exc)
 
     # 底层数据库操作（供 deps 调用）
     def _find_mode_row(self, mode_id: str) -> dict[str, Any] | None:

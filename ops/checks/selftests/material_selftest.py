@@ -237,8 +237,12 @@ def _material_theme_store() -> None:
         with tempfile.TemporaryDirectory() as raw:
             materials, _ = _stores(Path(raw))
             base = {'name': 'A', 'baseStyle': 'default'}
-            check('20 个槽位', len(MATERIAL_THEME_SLOTS) == 20, str(len(MATERIAL_THEME_SLOTS)))
+            check('21 个槽位', len(MATERIAL_THEME_SLOTS) == 21, str(len(MATERIAL_THEME_SLOTS)))
             check('合法槽位通过', not _rejects(materials, {**base, 'slots': {'wall': {'color': '#112233'}}}))
+            check(
+                '建筑玻璃槽支持颜色',
+                not _rejects(materials, {**base, 'slots': {'buildingGlass': {'color': '#a9c5d3'}}}),
+            )
             check('未知槽位拒绝', _rejects(materials, {**base, 'slots': {'ceiling': {'color': '#112233'}}}))
             check('颜色与贴图可共存', not _rejects(materials, {**base, 'slots': {'wall': {'color': '#112233', 'textureId': 'builtin-mat:oak'}}}))
             check('不支持的字段拒绝', _rejects(materials, {**base, 'slots': {'wall': {'tone': 3}}}))

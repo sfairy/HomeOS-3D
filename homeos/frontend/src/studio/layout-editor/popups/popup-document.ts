@@ -1,6 +1,19 @@
 /** 组合弹窗文档的定位与变更原语。 */
+import { popupPages } from '@/studio/shared/popup-layout'
 export interface PopupMutatorContext {
   mutateDocument: (mutateDraft: (draftDocument: any) => void) => void
+}
+
+/** 编辑器当前选中的分页（按弹窗 id 记忆，失效时回落到第一页）。 */
+const selectedPopupPageByPopupId = new Map<string, string>()
+
+export function selectPopupPage(popupId: any, pageId: any) {
+  popupId && pageId && selectedPopupPageByPopupId.set(String(popupId), String(pageId))
+}
+
+export function currentPopupPage(popup: any, pages = popupPages(popup)) {
+  const selectedPageId = selectedPopupPageByPopupId.get(String(popup?.id || ''))
+  return pages.find((page: any) => page.id === selectedPageId) || pages[0]
 }
 
 /** 在文档草稿里按 id 找组合弹窗。 */

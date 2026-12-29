@@ -304,14 +304,6 @@ class SmartAdvisorUsageHelper:
         # 检测过程会读取家庭时区（60s 缓存的同步 SQLite 读），整体放到线程池避免卡事件循环。
         return await asyncio.to_thread(self.detect_forgotten_devices, entities)
 
-    async def check_forgotten_on_leave(self) -> None:
-        try:
-            forgotten = await self.get_forgotten_devices()
-            push_tip = self._deps["push_tip"]
-            for item in forgotten:
-                push_tip(f"可能忘了关：{item['friendlyName']}", item["reason"], "comfort")
-        except Exception as exc:
-            logger.warning("离家遗忘设备检测失败: %s", exc)
 
     async def check_forgotten_cron(self) -> None:
         try:

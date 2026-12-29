@@ -30,6 +30,8 @@ export interface StudioAppContext {
   isCurtainMoving: boolean
   curtainStructureJson: string
   curtainFrameKey: string
+  curtainShadowFloorIds: string[]
+  curtainContactShadowHandled: boolean
   isHighDetailQuality: boolean
   previewShieldTimeoutId: any
   modelLoadTimeoutId: any
@@ -221,6 +223,8 @@ export interface StudioAppContext {
   diagnosticReflectionTargetHeight: number
   /** 地面反射控制器引用（由 `render.ts` 装配后挂入）。 */
   groundReflectionsController: any
+  /** 当前楼层的分区地面高差布局（供柔光运动地面阴影查询真实落地高度）。 */
+  floorGroundLayout: { floorId: string; levels: any; origin: { x: number; y: number }; ppm: number } | null
   isRendererUnavailable: boolean
   isRecoveryRender: boolean
   externalPrecompilePassCount: number
@@ -278,6 +282,8 @@ export function createStudioAppContext(): StudioAppContext {
     isCurtainMoving: false,
     curtainStructureJson: '[]',
     curtainFrameKey: '[]',
+    curtainShadowFloorIds: [],
+    curtainContactShadowHandled: false,
     isHighDetailQuality: true,
     previewShieldTimeoutId: null,
     modelLoadTimeoutId: null,
@@ -449,6 +455,7 @@ export function createStudioAppContext(): StudioAppContext {
     diagnosticReflectionTargetWidth: 0,
     diagnosticReflectionTargetHeight: 0,
     groundReflectionsController: null,
+    floorGroundLayout: null,
     isRendererUnavailable: false,
     isRecoveryRender: false,
     externalPrecompilePassCount: 0,

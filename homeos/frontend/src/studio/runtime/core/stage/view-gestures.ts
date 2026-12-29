@@ -11,10 +11,12 @@ type StageViewGesturesOptions = {
   canStart: () => boolean
   /** 相机控制（`OrbitControls` 满足 `{ position, target }`）。 */
   controls: OrbitLike
-  /** 相机变化后同步标记位置（标签不能留在旧投影上）。 */
-  onCameraChanged: () => void
+  /** 相机变化后同步标记位置（标签不能留在旧投影上）；附带本次意图供缩放倍率跟踪。 */
+  onCameraChanged: (intent?: { kind: 'rotate' | 'pan' | 'zoom'; dx: number; dy: number; scale: number }) => void
   /** 请求一次重绘。 */
   requestRender: () => void
+  /** 手势应用前记录基准相机（缩放倍率对比基准）。 */
+  onBeforeCameraChange?: (intent: { kind: 'rotate' | 'pan' | 'zoom'; dx: number; dy: number; scale: number }) => void
   /** 手势认领时清空点击候选（让 tap 判定直接失败）。 */
   clearPointerTap: () => void
 }
@@ -29,9 +31,10 @@ export function installStageViewGestures(options: StageViewGesturesOptions) {
     begin: (intent) => {
       // 手势一旦认领就结束点击路径：清空候选让 tap 判定直接失败。
       options.clearPointerTap()
+      options.onBeforeCameraChange?.(intent)
       if (!applyViewGestureIntent(options.controls, intent)) return // 相机变了必须让轨道控制器与标记位置同步。
       ;(options.controls as OrbitLike & { update?: () => void }).update?.()
-      options.onCameraChanged()
+      options.onCameraChanged(intent)
       options.requestRender()
     },
   })

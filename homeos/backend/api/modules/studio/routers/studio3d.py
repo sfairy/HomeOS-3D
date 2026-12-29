@@ -216,40 +216,6 @@ def check_studio3d_export(request: Request, _user: LicensedUser) -> dict:
     return {"folderName": name, "exists": export_service.export_folder_exists(request, name)}
 
 
-#: 导出图转码的正文上限（一张 4096 边长的 PNG 约 30MB 封顶）。
-MAX_EXPORT_IMAGE_BYTES = 64 * 1024 * 1024
-
-
-@router.post("/exports/webp-fallback", status_code=status.HTTP_201_CREATED, response_model=None)
-async def export_webp_fallback(request: Request, _user: LicensedUser) -> Response:
-    """把一张导出图转成 WebP（Safari 的 ``canvas.toBlob('image/webp')`` 会静默回退 PNG）。
-
-    前端在「拿不到 WebP」时把 PNG 交过来；返回 ``image/webp`` 字节本体。
-    失败一律 422 且带稳定错误码：这是**用户可重试**的情形（换张图 / 缩小画布），
-    不是服务端故障。
-    """
-    await run_in_threadpool(require_same_origin_write, request)
-    content = bytearray()
-    async for chunk in request.stream():
-        content.extend(chunk)
-        if len(content) > MAX_EXPORT_IMAGE_BYTES:
-            raise BusinessException(
-                ErrorCode.VALIDATION_FAILED, api_error("STUDIO3D_EXPORT_IMAGE_TOO_LARGE"), 413
-            )
-    if not content:
-        raise BusinessException(
-            ErrorCode.VALIDATION_FAILED, api_error("STUDIO3D_EXPORT_IMAGE_INVALID"), 422
-        )
-    try:
-        encoded = await run_in_threadpool(export_service.encode_webp, bytes(content))
-    except ValueError as error:
-        raise BusinessException(
-            ErrorCode.VALIDATION_FAILED, api_error("STUDIO3D_EXPORT_IMAGE_INVALID"), 422
-        ) from error
-    # 转码结果只对本次请求有意义：不缓存，避免「同一 URL 出两种图」。
-    return Response(content=encoded, media_type="image/webp", headers={"Cache-Control": "no-store"})
-
-
 @router.post("/exports", status_code=status.HTTP_201_CREATED)
 async def save_studio3d_export(request: Request, _user: LicensedUser) -> dict:
     """流式收包：512MB 的 ZIP 不整个读进内存，超过上限立刻 413 并中断。"""
@@ -286,11 +252,6 @@ async def save_studio3d_export(request: Request, _user: LicensedUser) -> dict:
     finally:
         if await asyncio.to_thread(temporary_archive.exists):
             await asyncio.to_thread(temporary_archive.unlink)
-
-
-@router.post("/exports/previews/webp-fallback", status_code=status.HTTP_201_CREATED, response_model=None)
-async def export_preview_webp_fallback(request: Request, _user: LicensedUser) -> Response:
-    return await export_webp_fallback(request, _user)
 
 
 @router.post("/exports/previews", status_code=status.HTTP_201_CREATED)

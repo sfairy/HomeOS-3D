@@ -37,6 +37,7 @@ import { openInteraction3dRangeEditor } from '../range-dialog'
 import { openVacuumMapEditor } from '../../devices/vacuum/vacuum'
 import { purifierState } from '../../devices/purifier/purifier-state'
 import { lightState } from '../../devices/light/light'
+import { editorLightIncompatible } from './panel-dialogs'
 import { deviceMistState, isDeviceMistSource } from '../../environment/device-mist'
 import { rangehoodState } from '../../environment/rangehood-state'
 import {
@@ -249,6 +250,14 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       isLightEditor: editorHost.deviceKind === 'light',
     })
     currentContainer = itemListContainerElement
+    if (editorHost.deviceKind === 'light' && editorHost.dissolvedLightCombinationCount)
+      itemListContainerElement.append(
+        editorHost.createElement(
+          'p',
+          'i3d-note',
+          `已解散 ${editorHost.dissolvedLightCombinationCount} 个不符合条件的灯光组合，原有单灯配置保留。`,
+        ),
+      )
     const isLightEditor = editorHost.deviceKind === 'light',
       lightCombinationList: any[] = editorHost.draftProperties.lightCombinations || [],
       groupedCurtainModelIdSet = new Set(
@@ -810,6 +819,16 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                       )
                       return
                     } else {
+                      if (
+                        targetField === 'entity' &&
+                        editorHost.deviceKind === 'light' &&
+                        matchedLightCombination &&
+                        editorLightIncompatible(editorHost, { ...vector, entityId: pickedDevice })
+                      ) {
+                        editorHost.errorMessageElement.textContent =
+                          '不支持色温的彩灯无法加入组合。请先将此灯移出组合。'
+                        return
+                      }
                       if (targetField === 'powerEntity')
                         pickedDevice ? (vector.powerEntityId = pickedDevice) : delete vector.powerEntityId
                       else {

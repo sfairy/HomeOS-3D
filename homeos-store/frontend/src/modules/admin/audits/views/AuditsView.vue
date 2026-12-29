@@ -36,7 +36,7 @@ const confirm = useConfirmStore();
 const refresh = useAdminRefreshStore();
 
 const table = ref<InstanceType<typeof DataTable> | null>(null);
-const purgeDays = ref("90");
+const purgeDays = ref<string | number>("90");
 const purging = ref(false);
 
 const tabs: AdminTabItem[] = [

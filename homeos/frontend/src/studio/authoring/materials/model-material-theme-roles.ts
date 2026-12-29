@@ -535,6 +535,18 @@ export function modelMaterialThemeSlot(
   const family = resolveModelFamily(itemType)
   if (family === 'vehicle') return null
 
+  // 上游 1.0.1：玻璃隔断的透明面板单独落到 `buildingGlass`（纯色槽，保持透明）。
+  const normalizedMaterialName = String(materialName || '')
+    .toLowerCase()
+    .split(' ')[0]
+  if (
+    itemType === 'glasspartition' &&
+    normalizedMaterialName === 'glasspartition-material-0' &&
+    material?.transparent === true
+  ) {
+    return 'buildingGlass'
+  }
+
   if (material) {
     if ((Number(material.transmission) || 0) > 0) return null
     if (material.emissiveMap) return null

@@ -50,6 +50,8 @@ class ProjectDraftUpdate(BaseModel):
     revision: int = Field(ge=1)
     global_popup_revision: int | None = Field(default=None, alias="globalPopupRevision", ge=1)
     global_popups_dirty: bool = Field(default=True, alias="globalPopupsDirty")
+    #: 1.0.1+ 编辑器声明支持组合弹窗分页；旧编辑器不带此标记时，保存不允许覆盖已含 `pages` 的全局弹窗。
+    popup_pages_supported: bool = Field(default=False, alias="popupPagesSupported", strict=True)
     document: dict[str, Any]
     #: 撤销删除全局弹窗时，带回其它仪表盘被清空引用的撤销回执。
     popup_undo: list[PopupUndoReceipt] = Field(default_factory=list, alias="popupUndo", max_length=200)

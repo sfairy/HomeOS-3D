@@ -1,6 +1,6 @@
 """UI 配置服务（对齐 ``modules/ui-config/service.ts``）。
 
-负责项目布局配置（ProjectConfig 表）的 CRUD、导入导出、终端 display profile 绑定，
+负责项目布局配置（ProjectConfig 表）的 CRUD、终端 display profile 绑定，
 以及背景图 / 图标静态资源的委托操作。
 
 说明：SQLite 端口把 Prisma ``Json`` 字段以 TEXT 存储，对外仍返回解析后的对象，
@@ -409,8 +409,7 @@ class UiConfigService:
         - 目标方案已存在 → 用它自己的旧 layout（同方案的占位符回填）；
         - 目标方案不存在但正要新建 → 沿用**当前激活方案**的 layout，让「以当前布局另存为
           新方案」（前端 ``createProfile``）复制出来的方案仍带着 Agent / 通道密钥。
-          注意这与 ``import_all_configs`` 的口径不同：那条路径导入的是外部备份里的
-          **全新** profile，回落到激活方案会把密钥写进不属于它的配置，所以那里禁止回落。
+          以当前布局另存为新方案时允许沿用激活方案的密钥。
         """
         with self._session_factory() as session:
             config = self._find(session, project_id)
@@ -553,103 +552,6 @@ class UiConfigService:
             )
         return [{"projectId": config.project_id, "updatedAt": iso_ms_or_none(config.updated_at)} for config in rows]
 
-    def get_profiles_summary(self) -> dict[str, Any]:
-        profiles = self.list_profiles()
-        return {"count": len(profiles), "profiles": profiles}
-
-    def export_all_configs(self, *, mask_secrets: bool = True) -> list[dict[str, Any]]:
-        """导出全部方案配置。
-
-        默认脱敏：这是任何登录会话都能调用的「备份全部配置」入口，未脱敏等于一次性
-        送出所有方案的 agent ``apiKey`` / SMTP 密码 / VAPID 私钥 / 企微密钥 / 媒体令牌。
-        ``get_config`` 与保存响应都走 ``mask_layout``，这里必须同一口径。
-
-        需要含密钥的备份请用独立端点（要求管理员 + 密码复核），不要放宽这里。
-        """
-        with self._session_factory() as session:
-            # 导出是「备份全部配置」的语义：limit 会让备份悄悄丢掉第 101 个 profile 之后的全部内容，而备份文件看上去是完整的（恢复时才发现少了一半）。
-            rows = (
-                session.execute(
-                    select(ProjectConfig).order_by(ProjectConfig.updated_at.desc())
-                )
-                .scalars()
-                .all()
-            )
-            records = [self._record(config) for config in rows]
-        if not mask_secrets:
-            return records
-        for record in records:
-            layout = record.get("layout")
-            if isinstance(layout, dict):
-                record["layout"] = mask_layout(layout)
-        return records
-
-    async def import_all_configs_validated(self, body: dict[str, Any]) -> dict[str, Any]:
-        configs = (body or {}).get("configs")
-        if not isinstance(configs, list):
-            bad_request(api_error("UI_CONFIG_DATA_INVALID"))
-        result = await asyncio.to_thread(self.import_all_configs, configs, emit=False)
-        self._emit_config_updated()
-        return result
-
-    def import_all_configs(
-        self, configs: list[dict[str, Any]], *, emit: bool = True
-    ) -> dict[str, Any]:
-        logger.info("正在恢复所有项目配置(%s 项)...", len(configs))
-        valid = [
-            item
-            for item in configs
-            if isinstance(item, dict) and item.get("projectId") and item.get("layout") is not None
-        ]
-
-        existing: dict[str, Any] = {}
-        if valid:
-            ids = [str(item["projectId"]) for item in valid]
-            with self._session_factory() as session:
-                # 这里**不能**加 limit：密钥兜底合并依赖「这些 profile 在库里长什么样」，漏掉一个 profile 就会把它的密钥字段当成「没有旧值」而写空（或写进别人的值）。
-                rows = (
-                    session.execute(
-                        select(ProjectConfig).where(ProjectConfig.project_id.in_(ids))
-                    )
-                    .scalars()
-                    .all()
-                )
-                for config in rows:
-                    existing[config.project_id] = config.layout
-
-        rows_to_write: list[dict[str, Any]] = []
-        for item in valid:
-            layout_obj, parse_error = self.parse_layout_field(item.get("layout"))
-            if parse_error:
-                logger.warning("跳过损坏的布局配置 projectId=%s", item.get("projectId"))
-                continue
-            project_id = str(item["projectId"])
-            # 只在「该 profile 本来就在库里」时做密钥兜底合并。不要回落到 active_layout：导入一个全新 profile 时会把**当前激活 profile** 的密钥（HA 令牌 / MCP 网关密钥 / SMTP / VAPID 私钥）写进这份导入的配置里 —— 跨 profile 泄漏。
-            merged = merge_layout_secrets_on_save(layout_obj, existing.get(project_id))
-            rows_to_write.append({"projectId": project_id, "layout": merged})
-
-        now = datetime.now(UTC)
-        with self._session_factory() as session:
-            for item in rows_to_write:
-                config = self._find(session, item["projectId"])
-                payload = json.dumps(item["layout"], ensure_ascii=False)
-                if config is None:
-                    session.add(
-                        ProjectConfig(
-                            project_id=item["projectId"],
-                            layout=payload,
-                            created_at=now,
-                            updated_at=now,
-                        )
-                    )
-                else:
-                    config.layout = payload
-                    config.updated_at = now
-            session.commit()
-
-        if emit:
-            self._emit_config_updated()
-        return {"success": True, "count": len(rows_to_write)}
 
     # 静态资源委托
     def get_safe_background_path(self, sub_path: str = ""):

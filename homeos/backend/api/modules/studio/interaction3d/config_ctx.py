@@ -362,10 +362,6 @@ class ValidationContext:
         if not all(conditions):
             self.fail(detail)
 
-    def require_dict(self, candidate: Any, detail: str | None = None) -> None:
-        """必须是字典，否则 422。"""
-        if not isinstance(candidate, dict):
-            self.fail(detail)
 
     def require_mapping(
         self,
@@ -435,17 +431,6 @@ class ValidationContext:
                 return False
         return True
 
-    def strict_patterns(self, record: dict, spec: Sequence[tuple[str, re.Pattern[str]]]) -> bool:
-        """绑定字段：**出现即必须是文本**（空串放行），非空必须匹配。"""
-        for key, regex in spec:
-            if key not in record:
-                continue
-            bound_entity = record[key]
-            if not isinstance(bound_entity, str):
-                return False
-            if bound_entity and regex.fullmatch(bound_entity) is None:
-                return False
-        return True
 
     def bound_entity_id(self, record: dict, key: str, regex: re.Pattern[str]) -> bool:
         """实体绑定：必须是文本（空串表示未绑定），非空必须匹配。"""

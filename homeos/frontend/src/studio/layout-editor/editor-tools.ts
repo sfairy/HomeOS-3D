@@ -15,6 +15,8 @@ import {
   scenePopupTitle,
 } from '../renderer/scene-popup-model'
 import { resolveSceneControlMode } from '../renderer/scene-mode'
+import { setGestureTarget, sceneModes, sceneModeHint } from '../shared/independent-actions'
+import { createScriptActionsInspector } from './independent-action-editor'
 import { randomUUID } from '@/core/base/random-uuid'
 import { createUiIcon } from '../shared/ui'
 
@@ -924,6 +926,8 @@ interface ScenePopupEditorHost {
   preview(): void
   pickEntity(triggerButton: HTMLElement, popupItem: any, onPick: (entityId: string) => void): void
   pickIcon(triggerButton: HTMLElement, popupItem: any, onPick: (icon: string) => void): void
+  /** 打开独立动作选择器；`onPick` 在确认目标（或清除）后写回当前情景项。 */
+  pickGesture?(triggerButton: HTMLElement, trigger: string, popupItem: any, onPick: (target: any) => void): void
   onError?(error: any): void
   onClose?(): void
   document?: Document
@@ -965,6 +969,22 @@ export function createScenePopupEditor(scenePopupEditorHost: ScenePopupEditorHos
         isClosed || refreshEditor()
       })
       .catch(reportError)
+
+  const scriptActionsInspector = createScriptActionsInspector(scenePropertiesElement, {
+    nameOf: (entityId: string) => scenePopupEditorHost.entityName(entityId),
+    pick: (triggerButton: HTMLButtonElement, trigger: string) => {
+      const targetItem = findSelectedItem()
+      if (!targetItem || !scenePopupEditorHost.pickGesture) return
+      const itemIdAtClick = targetItem.id
+      scenePopupEditorHost.pickGesture(triggerButton, trigger, targetItem, (nextTarget: any) => {
+        if (isClosed || selectedItemId !== itemIdAtClick || !getOwner()) return
+        commitChange((owner: any) => {
+          const nextItem = scenePopupItems(owner).find((popupItem: any) => popupItem.id === itemIdAtClick)
+          nextItem && setGestureTarget(nextItem, trigger, nextTarget)
+        })
+      })
+    },
+  })
 
   /** 预览卡片按容器尺寸等比缩放，避免 420×442 的固定版式溢出错位。 */
   function fitPopupPreviewScale() {
@@ -1070,18 +1090,26 @@ export function createScenePopupEditor(scenePopupEditorHost: ScenePopupEditorHos
       scenePopupEditorHost.entityName(popupItem.bindings?.entity?.entityId) || '不使用实体'
     ;(scenePropertiesElement.querySelector('[data-scene-edit-action="icon"]')! as HTMLElement).textContent =
       popupItem.properties.icon || '不使用图标'
-    const resolvedMode = resolveSceneControlMode(
-      popupItem.properties.controlMode,
-      popupItem.bindings?.entity?.entityId || '',
-    )
-    for (const modeButton of scenePropertiesElement.querySelectorAll<HTMLElement>('[data-scene-mode]')) {
+    syncSceneModeState(popupItem)
+    scriptActionsInspector(popupItem)
+    scenePopupEditorHost.syncControls?.(scenePropertiesElement)
+  }
+
+  /** 控制模式按钮按实体能力禁用，并同步提示文案（与上游 `wC` / `EC` / `Lg` 同口径）。 */
+  function syncSceneModeState(popupItem: any) {
+    if (!popupItem) return
+    const boundEntityId = popupItem.bindings?.entity?.entityId || '',
+      entityState = scenePopupEditorHost.states().get(boundEntityId),
+      resolvedMode = resolveSceneControlMode(popupItem.properties.controlMode, boundEntityId),
+      availableModes = sceneModes(boundEntityId, entityState)
+    for (const modeButton of scenePropertiesElement.querySelectorAll<HTMLButtonElement>('[data-scene-mode]')) {
+      modeButton.disabled = !availableModes.includes(modeButton.dataset.sceneMode as any)
       const isActive = modeButton.dataset.sceneMode === resolvedMode
       modeButton.classList.toggle('active', isActive)
       modeButton.setAttribute('aria-pressed', String(isActive))
     }
-    ;(scenePropertiesElement.querySelector('.scene-mode-hint')! as HTMLElement).textContent =
-      resolvedMode === 'switch' ? '点击切换，状态跟随设备。' : '点击执行，短暂反馈后恢复。'
-    scenePopupEditorHost.syncControls?.(scenePropertiesElement)
+    const hintElement = scenePropertiesElement.querySelector<HTMLElement>('.scene-mode-hint')
+    hintElement && (hintElement.textContent = sceneModeHint(boundEntityId, resolvedMode, entityState))
   }
 
   /** 渲染右侧属性面板；同一项的重复调用只同步值。 */
@@ -1106,6 +1134,7 @@ export function createScenePopupEditor(scenePopupEditorHost: ScenePopupEditorHos
         'beforeend',
         '<p class="hb-scene-popup-editor-empty">添加情景后，在这里设置其属性。</p>',
       )
+      scriptActionsInspector(null)
       return
     }
     const resolvedMode = resolveSceneControlMode(
@@ -1360,6 +1389,10 @@ export function createScenePopupEditor(scenePopupEditorHost: ScenePopupEditorHos
           sceneEntityId,
           scenePopupEditorHost.states().get(sceneEntityId) || { state: 'unavailable' },
         )
+      const selectedSceneItem = findSelectedItem()
+      if (selectedSceneItem && scenePropertiesElement.dataset.scenePropertyItem === selectedSceneItem.id) {
+        syncSceneModeState(selectedSceneItem)
+      }
     },
     setPreviewing(isPreviewing: boolean) {
       // 只隐藏编辑器本体。宿主是 `<main class="editor-shell">`，预览弹窗挂在它的子节点（`#editor-canvas` 的 dialog layer）里，跟着一起 `hidden` 会把弹窗本身也藏掉—— `setPreviewing` 同样只切编辑器根节点。

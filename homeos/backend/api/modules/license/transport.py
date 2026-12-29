@@ -676,9 +676,6 @@ class LicenseTransportMixin(_LicenseTransportHost):
             self._record_failure("重新激活", error, sensitive_values=(activation_code, email))
             raise
 
-    def _in_session(self, work: Any) -> Any:
-        with self.database.session_factory() as database:
-            return work(database, self._state(database))
 
     async def heartbeat(self) -> dict:
         generation = self._success_generation
@@ -851,33 +848,6 @@ class LicenseTransportMixin(_LicenseTransportHost):
                 str(error), status_code=getattr(error, "status_code", None), code=self._error_code
             ) from error
 
-    def _keep_valid_session(self, reason: str) -> bool:
-        with self.database.session_factory() as database:
-            state = self._state(database)
-            if state.status not in {"ACTIVE", "CONNECTION_WARNING", "LEASE_EXPIRED"}:
-                return False
-            signed_lease = state.signed_lease or ""
-            instance_id = state.instance_id
-        if not signed_lease:
-            return False
-        try:
-            body = self.verifier.verify(signed_lease, instance_id)
-            expires_at = parse_timestamp(body["expiresAt"])
-            issued_at = parse_timestamp(body["issuedAt"])
-        except (LicenseCryptoError, KeyError, TypeError, ValueError):
-            return False
-        now = datetime.now(UTC)
-        if issued_at > now + timedelta(seconds=self.settings.license_clock_skew_seconds):
-            return False
-        if expires_at <= now:
-            return False
-        self._error_code = None
-        self._next_attempt = None
-        self._log_event(
-            "warning",
-            f"授权租约恢复失败（{reason}），但本地租约仍有效，继续提供服务。",
-        )
-        return True
 
     def _mark_revoked(self, message: str, code: str = "LICENSE_REVOKED") -> None:
         with self.database.session_factory() as database:

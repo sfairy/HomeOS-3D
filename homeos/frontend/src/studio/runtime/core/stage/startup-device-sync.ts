@@ -103,6 +103,7 @@ export function syncStartupDeviceLayersCore(deps: StartupDeviceSyncDeps) {
           bindings: presenceBindings,
           states: deviceStates,
           editing: !!deps.getIsEditing(),
+          regionLighting: !!hostOptions?.regionLighting,
           canAnimate: (presenceBinding: any) =>
             deps.isReflectionVisible(deps.stageModelIndex.item(presenceBinding.floorId, presenceBinding.modelId)),
         }),
@@ -121,6 +122,7 @@ export function syncStartupDeviceLayersCore(deps: StartupDeviceSyncDeps) {
           bindings: openingBindings,
           states: deviceStates,
           editing: !!deps.getIsEditing(),
+          regionLighting: !!hostOptions?.regionLighting,
           canAnimate: (openingBinding: any) =>
             deps.isReflectionVisible(deps.stageModelIndex.item(openingBinding.floorId, openingBinding.modelId)),
         }),

@@ -4,6 +4,7 @@ import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
 import { clamp } from '../plan/geometry'
 import { syncControlValue } from '../editor/controls'
 import { finite } from '../loaders/normalization'
+import { cameraNavigationNear } from '../../shared/scene/natural-wood-render-profile'
 import {
   CAMERA_FRAME_SIZE_DEFAULT,
   CAMERA_FRAME_SIZE_MAX,
@@ -101,7 +102,7 @@ export function updateCameraPlanes(
   if (!planeCamera || !planeTarget) return false
   const cameraTargetDistance = Math.max(planeCamera.position.distanceTo(planeTarget), 1),
     computedCameraNear = planeCamera.isPerspectiveCamera
-      ? clamp(cameraTargetDistance * runtime.cameraNearFactor, runtime.minCameraNear, runtime.maxCameraNear)
+      ? clamp(cameraNavigationNear(planeCamera, planeTarget), runtime.minCameraNear, runtime.maxCameraNear)
       : 0.02,
     computedCameraFar = Math.max(cameraTargetDistance * (planeCamera.isPerspectiveCamera ? 6 : 5), 100)
   return Math.abs(planeCamera.near - computedCameraNear) < 0.000001 &&

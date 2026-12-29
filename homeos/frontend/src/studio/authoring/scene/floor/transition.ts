@@ -847,3 +847,113 @@ export function createFloorTransition({
     },
   }
 }
+
+/**
+ * 楼层根节点分帧准备器（对应上游 `studio-floor-travel.js` 的 `prepareFloorRoots`）：
+ * 把创建楼层根节点与生成器步骤切到多个消息循环/动画帧中执行，避免首次加载或切层时
+ * 一次性阻塞首帧。全部完成后 resolve `{ commit }`，由调用方显式提交；中途取消 resolve `false`。
+ */
+export function prepareFloorRoots({
+  signal,
+  current,
+  missing,
+  create,
+  steps,
+  release,
+  ready,
+  publish,
+  clock = performance,
+  frames = window,
+  channel = new MessageChannel(),
+}: {
+  signal: AbortSignal
+  current: () => boolean
+  missing: () => string[]
+  create: (floorId: string) => any
+  steps: (record: any, isStillCurrent: () => boolean) => Iterator<any> | Generator<any>
+  release: (record: any) => void
+  ready: (record: any) => boolean
+  publish: (records: Map<string, any>, stepCount?: number) => void
+  clock?: { now: () => number }
+  frames?: {
+    requestAnimationFrame: (callback: () => void) => number
+    cancelAnimationFrame: (handle: number) => void
+  }
+  channel?: MessageChannel
+}): Promise<false | { commit: (stepCount?: number) => boolean | void }> {
+  const records = new Map<string, any>()
+  let frameHandle: number | null = null,
+    stepsIterator: Iterator<any> | null = null,
+    pendingRecord: any = null,
+    isFinished = false
+
+  return new Promise((resolve, reject) => {
+    function dropRecord(record: any) {
+      records.delete(record.id)
+      release(record)
+    }
+    function stop() {
+      if (isFinished) return
+      isFinished = true
+      signal.removeEventListener('abort', stop)
+      frameHandle !== null && frames.cancelAnimationFrame(frameHandle)
+      channel.port1.close()
+      channel.port2.close()
+      try {
+        stepsIterator?.return?.()
+      } finally {
+        for (const record of records.values()) dropRecord(record)
+        resolve(false)
+      }
+    }
+    const isStillCurrent = () => !isFinished && !signal.aborted && current()
+    function findNextMissing(): string | undefined {
+      const missingIds = missing()
+      for (const existing of records.values()) {
+        if (!missingIds.includes(existing.id) || !ready(existing)) dropRecord(existing)
+      }
+      return missingIds.find((floorId) => !records.has(floorId))
+    }
+    function commit(stepCount?: number) {
+      try {
+        return !isStillCurrent() || findNextMissing() !== undefined ? false : (publish(records, stepCount), true)
+      } finally {
+        stop()
+      }
+    }
+    function pump() {
+      if (!isStillCurrent()) return stop()
+      const startedAt = clock.now()
+      let iterations = 0,
+        allDone = false
+      try {
+        do {
+          if (!stepsIterator) {
+            const nextId = findNextMissing()
+            if (nextId === undefined) {
+              allDone = true
+              break
+            }
+            pendingRecord = create(nextId)
+            records.set(nextId, pendingRecord)
+            stepsIterator = steps(pendingRecord, isStillCurrent) as Iterator<any>
+          }
+          if (stepsIterator!.next().done) stepsIterator = null
+          if (!isStillCurrent()) return stop()
+        } while (++iterations < 24 && clock.now() - startedAt < 3.2)
+        if (allDone) resolve({ commit })
+        else channel.port2.postMessage(0)
+      } catch (error) {
+        reject(error)
+        stop()
+      }
+    }
+    if (!isStillCurrent()) return stop()
+    signal.addEventListener('abort', stop, { once: true })
+    channel.port1.onmessage = pump
+    frameHandle = frames.requestAnimationFrame(() => {
+      frameHandle = null
+      isStillCurrent() ? channel.port2.postMessage(0) : stop()
+    })
+  })
+}

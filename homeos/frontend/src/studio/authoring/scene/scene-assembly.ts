@@ -1014,6 +1014,12 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
         toneMapped: false,
       }),
     )
+  appCtx.floorGroundLayout = {
+    floorId: appCtx.activeFloorId,
+    levels: floorLevels,
+    origin: { x: planOriginX, y: planOriginY },
+    ppm: buildStudioSceneScenePixelsPerMeter,
+  }
   groundPlane.rotation.x = -Math.PI / 2
   groundPlane.position.y = groundShadowPlaneY + floorLevelBase
   groundPlane.receiveShadow = false

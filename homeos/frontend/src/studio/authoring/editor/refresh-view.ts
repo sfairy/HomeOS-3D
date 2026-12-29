@@ -27,7 +27,7 @@ import { normalizePipelineDispenserStyle } from '../items/pipeline-dispenser'
 import { solarSettings } from '../items/solar-panel'
 import { fanDimensions } from '../items/models'
 import { normalizeMuralArtStyle, normalizeFeatureWallStyle } from '../materials/surface'
-import { normalizeCurtainTrack } from '@/studio/shared/scene/curtain-track'
+import { curtainEdges, normalizeCurtainTrack } from '@/studio/shared/scene/curtain-track'
 import { syncControlValue } from './controls'
 import { syncStudioSelect } from './widgets'
 import {
@@ -1135,6 +1135,40 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
                 selectElement('#curtain-arc-direction').value =
                   (curtainTrackSettings.curtainArcBulge || 0) < 0 ? '-1' : '1'
                 syncStudioSelect(selectElement('#curtain-arc-direction'))
+              }
+              const bendFields = selectElement('#curtain-bend-fields')
+              const curtainBendSegments = curtainEdges(curtainTrackSettings)
+              bendFields.hidden = !curtainBendSegments.length
+              if (curtainBendSegments.length) {
+                const edgeInput = selectElement('#curtain-bend-edge') as HTMLInputElement
+                let activeKey = edgeInput.value || 'main'
+                if (!curtainBendSegments.some((segment) => segment.key === activeKey)) activeKey = 'main'
+                edgeInput.value = activeKey
+                const activeSegment = curtainBendSegments.find((segment) => segment.key === activeKey)!
+                for (const button of document.querySelectorAll<HTMLButtonElement>('[data-curtain-edge]')) {
+                  button.hidden = !curtainBendSegments.some((segment) => segment.key === button.dataset.curtainEdge)
+                  button.setAttribute('aria-pressed', String(button.dataset.curtainEdge === activeKey))
+                }
+                const directionInput = selectElement('#curtain-bend-direction') as HTMLSelectElement
+                if (!activeSegment.b && directionInput.dataset.auto !== '0') directionInput.value = '1'
+                selectElement('#curtain-bend-distance').max = String(
+                  Math.abs(Number(directionInput.value) < 0 ? activeSegment.min : activeSegment.max) *
+                    activeSegment.chord *
+                    50,
+                )
+                syncControlValue(
+                  selectElement('#curtain-bend-distance'),
+                  Number((Math.abs(activeSegment.b) * activeSegment.chord * 50).toFixed(4)),
+                )
+                syncStudioSelect(directionInput)
+                selectElement('#curtain-bend-flat').disabled = !activeSegment.b
+                const maxDistance = Number(selectElement('#curtain-bend-distance').max)
+                selectElement('#curtain-bend-hint').textContent =
+                  '拖动平面图上的圆点调整弧度，' +
+                  (Number(directionInput.value) < 0 ? '向内' : '向外') +
+                  '最多可弯 ' +
+                  Math.floor(maxDistance * 1000 + 1e-8) / 1000 +
+                  ' cm。'
               }
               selectElement('#curtain-corner-field').hidden = curtainTrackSettings.curtainTrack !== 'l'
               selectElement('#curtain-left-length-field').hidden =

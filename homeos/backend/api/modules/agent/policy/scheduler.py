@@ -125,9 +125,6 @@ class AgentSchedulerService(NotificationBindingMixin):
         """延迟绑定工具服务（HomeToolsService 先于调度器构造，避免循环依赖）。"""
         self._tools = tools
 
-    def bind_agent_config(self, agent_config: Any) -> None:
-        """延迟绑定 Agent 配置：到期执行时据此叠加设备白名单。"""
-        self._agent_config = agent_config
 
     def bind_voice_devices(self, service: Any = None) -> None:
         self._voice_devices = service
@@ -716,16 +713,6 @@ class AgentSchedulerService(NotificationBindingMixin):
             logger.warning("领取计划任务失败: %s", exc)
             return None
 
-    def _release_claim_sync(self, task_id: str) -> None:
-        if self._session_factory is None:
-            return
-        with self._session_factory() as session:
-            session.execute(
-                update(AgentScheduledTask)
-                .where(AgentScheduledTask.id == task_id)
-                .values(running_since=None)
-            )
-            session.commit()
 
     # 日志保留
     async def _maybe_prune_logs(self) -> None:
@@ -1013,32 +1000,11 @@ class AgentSchedulerService(NotificationBindingMixin):
             opts["targetUserIds"] = [creator_id]
         if priority == "critical" or action_args.get("bypass_dnd") is True:
             opts["bypassDnd"] = True
-        fallback_opts = dict(opts)
-
         origin_voice_device_id = str(meta.get("originVoiceDeviceId") or "").strip()
-        if scope != "ALL" and origin_voice_device_id and self._voice_devices is not None:
-            try:
-                grant = await asyncio.to_thread(
-                    self._voice_devices.find_active_grant_by_voice_device_id,
-                    origin_voice_device_id,
-                )
-            except Exception:
-                grant = None
-            if isinstance(grant, dict):
-                member_ids = [str(mid) for mid in (grant.get("notifyMemberIds") or []) if str(mid).strip()]
-                if member_ids:
-                    creator_device_count = (
-                        self._notification.push_device_count([creator_id])
-                        if self._notification is not None and creator_id
-                        else -1
-                    )
-                    if creator_device_count == 0 or bool(grant.get("isSharedDevice")):
-                        fallback_opts = dict(opts)
-                        fallback_opts["targetUserIds"] = member_ids
 
         async def send_phone_alert() -> None:
             level = "danger" if priority == "critical" else "info"
-            ok = await self._safe_notify(fallback_opts, body, level=level)
+            ok = await self._safe_notify(opts, body, level=level)
             if ok:
                 item["notifiedUser"] = True
 
@@ -1073,7 +1039,7 @@ class AgentSchedulerService(NotificationBindingMixin):
             delivered = {str(x) for x in (data.get("delivered") or [])}
             if target_speaker_id not in delivered:
                 spawn_background(
-                    self._safe_notify(fallback_opts, body, level="info")
+                    self._safe_notify(opts, body, level="info")
                 )
 
         payload = {
@@ -1665,10 +1631,6 @@ class AgentSchedulerService(NotificationBindingMixin):
             )
         except Exception:
             logger.debug("计划任务失败通知发送失败", exc_info=True)
-
-    def run_due_soon(self) -> None:
-        """手动触发一轮 tick（API / 工具用，不阻塞调用方）。"""
-        spawn_background(self.tick())
 
 
 __all__ = [

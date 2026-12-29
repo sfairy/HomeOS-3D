@@ -97,6 +97,7 @@ export function rebuildCurtainMotionCore(deps: StageCurtainMotionDeps) {
       key: deps.curtainMotion.poseKey(),
       structure: deps.curtainMotion.structureKey(),
       floorIds: deps.list,
+      hasLocalShadow: deps.curtainMotion.hasLocalShadow,
       moving: deps.startupProgress > 0 && (deps.curtainMotion.isMoving() || deps.nextCoverFeedbackDelay() <= 1000 / 30),
     })
 }

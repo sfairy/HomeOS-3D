@@ -424,7 +424,6 @@ def _interaction3d_099_alignment() -> None:
     from homeos.backend.api.modules.studio.interaction3d.config_diagnostics import (
         check_configuration,
         configured_validate_config,
-        diagnostic_payload,
     )
     from homeos.backend.api.modules.studio.studio3d.cleanup import propose_device_name_repairs
     from homeos.backend.api.platform.contracts.api_payloads import ProjectBindingCheckRequest
@@ -513,14 +512,12 @@ def _interaction3d_099_alignment() -> None:
         ],
         "runEntityId": "fan.not_added",
     }
-    payload = diagnostic_payload(
+    diagnostic_findings = check_configuration(
         {
             "materialThemeId": "bad",
             "environment": {"fans": [fan]},
         }
     )
-    check("诊断接口 valid=false", payload["valid"] is False)
-    diagnostic_findings = payload["findings"]
     check(
         "诊断同时收集外观与环境两处问题",
         len(diagnostic_findings) >= 2,

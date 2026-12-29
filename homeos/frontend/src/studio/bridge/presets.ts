@@ -38,7 +38,8 @@ export function cameraPopupLayout(boardWidth: any, boardHeight: any, previewRati
 export const CARD_TEXT_SIZE_PX = 21
 
 const layoutStateByCanvas = new WeakMap(),
-  ANIMATION_MS_PER_UNIT = 580,
+  ANIMATION_ENTER_MS = 360,
+  ANIMATION_LEAVE_MS = 440,
   BASE_DISTANCE_PX = 24,
   EXCLUDED_CONTENT_SELECTOR = '.hb-interaction3d-host, iframe, video, audio, object, embed',
   TRACKED_STYLE_PROPS = ['translate', 'opacity', 'transition', 'willChange', 'pointerEvents']
@@ -53,17 +54,17 @@ function getSharedComponentIds(layoutClient: any) {
 }
 function easeProgress(progress: any) {
   let curveParam = progress
-  for (let iterationIndex = 0; iterationIndex < 8; iterationIndex++)
+  for (let iterationIndex = 0; iterationIndex < 6; iterationIndex++)
     curveParam = Math.max(
       0,
       Math.min(
         1,
         curveParam -
-          (0.6 * curveParam - 0.6 * curveParam * curveParam + curveParam * curveParam * curveParam - progress) /
-            (0.6 - 1.2 * curveParam + 3 * curveParam * curveParam),
+          (curveParam * (0.66 + curveParam * (-0.48 + 0.82 * curveParam)) - progress) /
+            (0.66 - 0.96 * curveParam + 2.46 * curveParam * curveParam),
       ),
     )
-  return curveParam * curveParam * (3 - 2 * curveParam)
+  return curveParam * (2.04 - 1.08 * curveParam + 0.04 * curveParam * curveParam)
 }
 function parseTranslateValue(translateValue: any) {
   return !translateValue || translateValue === 'none'
@@ -121,10 +122,11 @@ function applyMemberMotion(layoutState: any, motionElement: any, memberSnapshot:
   applyHiddenState(
     motionElement,
     memberSnapshot,
-    amount > 0 || (layoutState.owners.size > 0 && layoutState.targets.has(motionElement)),
+    layoutState.targets.has(motionElement) && (layoutState.to === 1 || layoutState.owners.size > 0),
   )
 }
 function detachMember(layout: any, detachedElement: any, detachedMemberState: any) {
+  detachedElement.removeAttribute('data-i3d-sidebar')
   for (const styleProperty of TRACKED_STYLE_PROPS)
     detachedElement.style[styleProperty] = detachedMemberState.style[styleProperty]
   applyHiddenState(detachedElement, detachedMemberState, false)
@@ -161,7 +163,7 @@ function animateAmount(animatingLayout: any, targetAmount: any, shouldAnimate = 
     return
   }
   const startTimeMs = animatingLayout.view.performance.now(),
-    durationMs = ANIMATION_MS_PER_UNIT * Math.abs(targetAmount - fromAmount),
+    durationMs = (targetAmount ? ANIMATION_ENTER_MS : ANIMATION_LEAVE_MS) * Math.abs(targetAmount - fromAmount),
     advanceMotion = (timestampMs: any) => {
       animatingLayout.frame = null
       const elapsedFraction = durationMs ? Math.max(0, Math.min(1, (timestampMs - startTimeMs) / durationMs)) : 1
@@ -207,6 +209,7 @@ function updateLayout(canvasLayout: any) {
       )),
       !childMemberState)
     ) {
+      childElement.setAttribute('data-i3d-sidebar', '')
       const computedStyle = canvasLayout.view.getComputedStyle(childElement)
       childMemberState = {
         style: Object.fromEntries(
@@ -273,7 +276,15 @@ export function createInteraction3dFocusLayout(rootElement: any, focusOptions: {
     isActive = false,
     isDisposed = false
   const refreshLayout = () => {
-    if (isDisposed || focusOptions.editable) return
+    if (isDisposed) return
+    if (focusOptions.editable) {
+      isActive = false
+      if (activeLayout) {
+        releaseLayout(activeLayout, registration)
+        activeLayout = null
+      }
+      return
+    }
     const canvasElement = rootElement.closest('.hb-renderer-canvas')
     if (activeLayout?.canvas !== canvasElement) {
       if ((activeLayout && releaseLayout(activeLayout, registration), (activeLayout = null), !canvasElement)) return

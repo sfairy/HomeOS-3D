@@ -25,6 +25,7 @@ from ..ha.integration.schema import HAServiceCallRequest
 from ..ha.integration.state_hub import runtime_source_identity
 from ..ha.integration.vacuum_position import RoborockPositionReads
 from ...agent.runtime.attribution import mark_local_control_for_request
+from ...dashboard.panel.action_rules import valid_ha_entity_id
 from ...license import features as feature_codes
 from ...studio.interaction3d.access import require_access
 from ...studio.interaction3d.control_index import control_component
@@ -380,6 +381,68 @@ async def vacuum_position(
     ):
         raise HTTPException(409, detail="扫地机已停止移动或 Home Assistant 来源已改变。")
     return {**position, "haSource": source, "haEpoch": epoch}
+
+#: 独立动作编辑器只需要只读元数据，不暴露 input_text 当前文本。
+_ACTION_OPTION_FIELDS: dict[str, tuple[str, ...]] = {
+    "input_select": ("options",),
+    "input_number": ("min", "max", "step"),
+    "input_datetime": ("has_date", "has_time"),
+    "counter": ("minimum", "maximum"),
+    "input_text": ("min", "max", "mode"),
+}
+
+
+def _action_option_connection(request: Request, entity_id: str) -> HAConnection | None:
+    """在独立会话中校验实体并返回 detach 后的连接，避免阻塞事件循环或泄漏 Session。"""
+    database = request.app.state.database
+    with database.session_factory() as session:
+        connection = active_connection(session)
+        if connection is None:
+            return None
+        found = session.scalar(
+            select(HAEntity.id).where(
+                HAEntity.connection_id == connection.id,
+                HAEntity.entity_id == entity_id,
+                HAEntity.sync_status == "active",
+                HAEntity.disabled_by.is_(None),
+            )
+        )
+        if not found:
+            return None
+        session.expunge(connection)
+        return connection
+
+
+@router.get("/action-options")
+async def action_options(
+    entity_id: str,
+    request: Request,
+    response: Response,
+    _user: LicensedUser,
+) -> dict[str, Any]:
+    """读取一个编辑器控件需要的只读参数（范围 / 选项 / 日期时间开关）。"""
+    domain = entity_id.partition(".")[0]
+    if domain not in _ACTION_OPTION_FIELDS or len(entity_id) > 255 or not valid_ha_entity_id(entity_id):
+        raise HTTPException(422, detail="该实体没有可选参数。")
+    response.headers["Cache-Control"] = "no-store"
+    connection = await asyncio.to_thread(_action_option_connection, request, entity_id)
+    if connection is None:
+        raise HTTPException(404, detail="实体不存在或已停用。")
+    try:
+        states = await request.app.state.ha_connector.client_for(connection).fetch_states({entity_id})
+        state = next((row for row in states if row.get("entity_id") == entity_id), None)
+        if state is None:
+            raise HTTPException(404, detail="Home Assistant 未返回该实体。")
+        attrs = state.get("attributes") or {}
+        return {name: attrs[name] for name in _ACTION_OPTION_FIELDS[domain] if name in attrs}
+    except HTTPException:
+        raise
+    except (HAClientError, CredentialCipherError) as error:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=ha_http_detail(error, phase="ha-action-options", operation="读取动作参数"),
+        ) from error
+
 
 @router.get("/translations")
 async def entity_translations(

@@ -299,14 +299,19 @@
               </header>
 
               <ul class="family-status-prefs">
-                <li
-                  v-for="pref in notifyPrefs"
-                  :key="pref.key"
-                  :class="['family-status-pref', pref.enabled && 'family-status-pref--on']"
-                >
-                  <Check v-if="pref.enabled" class="wk-w-14 wk-h-14" />
-                  <X v-else class="wk-w-14 wk-h-14" />
-                  <span>{{ pref.label }}</span>
+                <li v-for="pref in notifyPrefs" :key="pref.key">
+                  <button
+                    type="button"
+                    role="switch"
+                    :aria-checked="pref.enabled"
+                    :class="['family-status-pref', pref.enabled && 'family-status-pref--on']"
+                    :disabled="notifySaving"
+                    @click="toggleNotifyPref(pref.key, !pref.enabled)"
+                  >
+                    <Check v-if="pref.enabled" class="wk-w-14 wk-h-14" />
+                    <X v-else class="wk-w-14 wk-h-14" />
+                    <span>{{ pref.label }}</span>
+                  </button>
                 </li>
               </ul>
 
@@ -316,7 +321,7 @@
 
           <p class="fam-status-note">
             <Eye class="fam-status-note__icon" />
-            {{ '家庭模式与勿扰时段请到对应设置页修改，本页仅展示当前状态' }}
+            {{ '通知偏好可直接点击开关切换；家庭模式与勿扰时段请到对应设置页修改' }}
           </p>
         </SettingsCard>
       </ApiQueryState>
@@ -349,7 +354,7 @@ import PageShell from '@/core/ui/shell/PageShell.vue'
 import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
 import ApiQueryState from '@/core/ui/ApiQueryState.vue'
 import { fetchActiveHomeMode, fetchHomeModeContext, deactivateHomeMode } from '@/modules/home-mode/api/home-modes'
-import { fetchNotificationSettings } from '@/modules/notifications/api/notifications'
+import { fetchNotificationSettings, updateNotificationPreferences } from '@/modules/notifications/api/notifications'
 import { getMe, updateAvatar, updateProfile } from '@/modules/auth/api/auth'
 import { useRegisterSettingsTabPending } from '@/modules/layout/pending'
 import { AVATAR_PRESETS, fileToAvatarDataUrl } from '@/core/ui/avatar-image'
@@ -558,23 +563,47 @@ const nowPercent = computed(() => {
   return ((date.getHours() * 60 + date.getMinutes()) / (24 * 60)) * 100
 })
 
+const notifySaving = ref(false)
 const notifyPrefs = computed(() => [
   {
-    key: 'global',
+    key: 'globalNotifyEnabled',
     label: '常规通知',
     enabled: notifySettings.value?.globalNotifyEnabled !== false,
   },
   {
-    key: 'important',
+    key: 'importantNotifyEnabled',
     label: '重要告警',
     enabled: notifySettings.value?.importantNotifyEnabled !== false,
   },
   {
-    key: 'offline',
+    key: 'offlineNotifyEnabled',
     label: '设备离线',
     enabled: notifySettings.value?.offlineNotifyEnabled !== false,
   },
+  {
+    key: 'lowBatteryNotifyEnabled',
+    label: '低电量提醒',
+    enabled: notifySettings.value?.lowBatteryNotifyEnabled !== false,
+  },
 ])
+
+async function toggleNotifyPref(key, value) {
+  if (notifySaving.value) return
+  const chrome = useChromeStore()
+  const previous = notifySettings.value
+  notifySettings.value = { ...(previous || {}), [key]: value }
+  notifySaving.value = true
+  try {
+    const { data } = await updateNotificationPreferences({ [key]: value })
+    notifySettings.value = data || { ...(previous || {}), [key]: value }
+  } catch (err) {
+    notifySettings.value = previous
+    chrome.notify(getApiErrorMessage(err, '通知偏好保存失败'), 'error')
+    logger.warn('更新通知偏好失败', err)
+  } finally {
+    notifySaving.value = false
+  }
+}
 
 const notifyPrefCount = computed(() => notifyPrefs.value.length)
 

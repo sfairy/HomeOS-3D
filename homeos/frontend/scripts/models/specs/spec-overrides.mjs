@@ -27,7 +27,6 @@ export const FLAGSHIP_IDS = Object.freeze([
   'basin',
   'toilet',
   'bathtub',
-  'floor-lamp',
   'airpurifier',
   'car',
   'stairs',
@@ -178,7 +177,6 @@ const MODEL_NAMES = Object.freeze({
   'pipeline-water-purifier': '前置净水器',
   'rectangular-pipeline-dispenser': '矩形管线饮水机',
   'tea-bar-machine': '茶吧机',
-  'floor-lamp': '落地灯（SimLab 原模型）',
   tv_mobile: '移动电视',
   tv_standard: '标准电视',
   tv_tabletop: '台式电视',
@@ -655,10 +653,6 @@ export const FLAGSHIP_SPECS = Object.freeze({
       },
     ],
   },
-  'floor-lamp': {
-    triangleBudget: 992,
-    // reference / assumptions 见下方 specOverrides（弧形落地灯按品类定标）
-  },
   airpurifier: {
     triangleBudget: 308,
     reference: {
@@ -827,31 +821,6 @@ export const specOverrides = {
       },
     ],
     notes: '非可摆放模型：只由 vehicle 运行时挂载，节点 extras 带 vehicleOpening/openingAxis/openingAngle。',
-  },
-  'floor-lamp': {
-    // 唯一一款**没有被注册表引用**的孤儿模型（SimLab 原始名：`frosted-white`、`[color_008]1`）。实测世界包围盒 1.64 × 2.04 × 0.44 m —— 这是「弧形落地灯（钓鱼灯）」的比例：底座 0.30m、弧形碳素杆伸出约 1.3m、灯罩悬在离地 2.0m，不是直立式落地灯。
-    size: [1.6, 2.0, 0.45],
-    mount: 'floor',
-    reference: {
-      type: 'category',
-      title: '弧形落地灯（钓鱼灯）常见规格：高 1.9–2.1m，伸展 1.4–1.7m',
-      confidence: 0.5,
-    },
-    assumptions: [
-      {
-        claim: '按弧形落地灯定标：总高 2.0m、水平伸展 1.6m、底座直径 0.30m',
-        basis: '实测包围盒比例（1.64 × 2.04 × 0.44）+ 品类常识；注册表未引用该模型，无 scaleBasis 可校',
-        confidence: 0.5,
-        risk: '形态风格差异',
-      },
-      {
-        claim: '该模型目前是孤儿资源，槽位名全部是 SimLab 原始名',
-        basis: 'ALL_ITEM_MODELS 里没有指向 floor-lamp.glb 的条目',
-        confidence: 0.95,
-        risk: '材质运行时覆盖',
-      },
-    ],
-    notes: 'Tier B：保留弧形比例，重做底座/杆/灯罩的槽位契约；决定是否登记进注册表。',
   },
   tv_standard: {
     // 「标准」档是壁挂裸屏：1.500 × 0.844 × 0.050，16:9、底面 y=0。

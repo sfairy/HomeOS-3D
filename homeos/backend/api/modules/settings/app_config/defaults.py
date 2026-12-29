@@ -343,7 +343,7 @@ def _screensaver_defaults() -> dict[str, Any]:
 
 
 def _external_service_defaults() -> dict[str, Any]:
-    """外部服务：天气、TTS、日历、动态电价与天气告警。"""
+    """外部服务：天气、TTS、日历与天气告警。"""
     return {
         "openWeatherApiKey": "",
         "weatherLat": 39.9,
@@ -355,10 +355,6 @@ def _external_service_defaults() -> dict[str, Any]:
         "calendarSyncShortMin": 5,
         "calendarIncrementalEnabled": True,
         "weatherFallbackEntityId": "",
-        "dynamicPricingEnabled": False,
-        "dynamicPricingUrl": "",
-        "dynamicPricingApiKey": "",
-        "dynamicPricingRefreshHours": 24,
         "weatherAlertRefreshMs": 30 * 60_000,
         "weatherAlertEnabled": True,
         "weatherAlertNotifyLevel": "orange",

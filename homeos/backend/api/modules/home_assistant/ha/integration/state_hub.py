@@ -124,6 +124,8 @@ class StateHub:
         self._runtime_epoch = 0
         #: 运行时是否在线（HA 连接是否可用）。与「有状态」不是一回事：断连期间旧状态仍在内存里，但不能据此接受新操作。
         self._runtime_online = False
+        #: 可选的「窗帘行程学习」查询回调：``entity_id -> {'open': 秒, 'close': 秒}``。
+        self.cover_profile: Callable[[str], dict[str, Any]] | None = None
         self._states = {}
         self._subscribers = set()
         self._subscriber_entities = {}
@@ -204,17 +206,6 @@ class StateHub:
             self.momentary_switches.clear()
         return identity_changed
 
-    @staticmethod
-    def browser_source_identity(base_url: str, credential: str) -> str:
-        """由 base_url + 凭据指纹派生浏览器可见身份。
-
-        ``ha-browser-source-v1`` 前缀让日志里一眼能识别这是浏览器侧身份；
-        取 ``sha256(...)[:16]`` 避免把内网主机名与凭据指纹原样带到 URL/缓存键/日志。
-        """
-        digest = hashlib.sha256(
-            f"ha-browser-source-v1\\x00{base_url.strip().rstrip('/')}\\x00{credential}".encode()
-        ).hexdigest()
-        return digest[:16]
 
     @staticmethod
     def normalize(raw: dict[str, Any]) -> dict[str, Any]:
@@ -350,6 +341,24 @@ class StateHub:
         except Exception:
             LOGGER.warning("状态观察回调失败（忽略，不影响状态分发）", exc_info=True)
 
+    def _travel_state(self, state: dict[str, Any]) -> dict[str, Any]:
+        """为 cover 状态附加学习到的方向行程时长（`coverTravel`）。"""
+        if self.cover_profile and state.get("domain") == "cover":
+            values = self.cover_profile(state["entityId"])
+            if values:
+                return {**state, "coverTravel": values}
+        return state
+
+    async def refresh_cover_travel(self, entity_id: str) -> None:
+        """行程学习更新后，向订阅者重推该实体当前状态（带最新 `coverTravel`）。"""
+        async with self._lock:
+            if not self._runtime_online:
+                return
+            state = self._states.get(entity_id)
+            if not state:
+                return
+            await self.publish(self._travel_state(state))
+
     async def state_pairs(self) -> dict[str, str]:
         """``{entityId: state}`` 的轻量投影，供与 L1 做漂移比对。"""
         async with self._lock:
@@ -387,7 +396,7 @@ class StateHub:
             # 与 0.9.6 对齐：每条状态都带连接身份与纪元，前端据此丢弃换 HA 后的旧缓存。
             decorated = []
             for state in states:
-                row = dict(state)
+                row = dict(self._travel_state(state))
                 if epoch:
                     row["haEpoch"] = epoch
                 if source:
@@ -454,6 +463,8 @@ class StateHub:
         """
         payload = deepcopy(event) if self._copy_payload else event
         event_type = payload.get("type")
+        if event_type == "state_changed":
+            payload = self._travel_state(payload)
         if event_type == "state_changed" and (
             self._runtime_epoch or self._runtime_source_identity
         ):

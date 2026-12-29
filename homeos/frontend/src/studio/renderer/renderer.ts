@@ -115,7 +115,7 @@ import { createClimateDetailsControls } from './control-renderers'
 import { createCoverDetailsControls } from './control-renderers'
 import { createLightDetailsControls } from './control-renderers'
 import { createWaterHeaterExtensionControls } from './control-renderers'
-import { connectRuntime, resumeRuntime, suspendRuntime } from './runtime-panels'
+import { connectRuntime, resumeRuntime, suspendRuntime, updateRuntimeChartHints } from './runtime-panels'
 import { renderComponent } from './render-component'
 import { showAirPurifierDetails } from './details'
 import { showCustomPopup } from './popups'
@@ -1959,8 +1959,8 @@ export class PanelRenderer {
       rotatingBoundsElement,
     )
   }
-  ['bindRuntimeActions'](actionHostElement: any, actionOptions: any) {
-    return bindRuntimeActions(this, actionHostElement, actionOptions)
+  ['bindRuntimeActions'](actionHostElement: any, actionOptions: any, sceneDefaultHandler: (() => any) | null = null) {
+    return bindRuntimeActions(this, actionHostElement, actionOptions, sceneDefaultHandler)
   }
   ['guardTouchNavigationClick'](navigationPointerEvent: any) {
     return guardTouchNavigationClick(this, navigationPointerEvent)
@@ -2204,6 +2204,7 @@ Object.assign(PanelRenderer.prototype, geometryMethods as any)
 Object.assign(PanelRenderer.prototype, {
   renderComponent,
   connectRuntime,
+  updateChartHints: updateRuntimeChartHints,
   suspendRuntime,
   resumeRuntime,
   showCustomPopup,

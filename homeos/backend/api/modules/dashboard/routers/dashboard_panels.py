@@ -24,7 +24,6 @@ from ..projects.project_use_cases import (
     require_available_project_scenes,
     require_current_bindings,
     require_project_write,
-    restricted_project_name,
     save_project_draft,
     unique_slug,
     validate_document_assets,
@@ -35,7 +34,6 @@ from ...license import features as feature_codes
 from ...settings.ui_config.global_popups import (
     global_popup_state,
     hydrate_document_popups,
-    restore_popup_references,
     strip_document_popups,
 )
 from ...studio.interaction3d.access import (
@@ -63,7 +61,6 @@ from ...studio.studio3d.project_draft_ops import (
     _draft_update_response,
     _publish_project_revision,
     _replace_draft_entity_refs,
-    _write_draft_document,
     add_material_theme_revision,
     serialize_document,
 )
@@ -496,59 +493,6 @@ def renew_draft_previews(
         database.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
-
-@router.post("/{project_id}/draft/restore-popup-references")
-def restore_project_popup_references(
-    project_id: str,
-    body: dict,
-    request: Request,
-    background_tasks: BackgroundTasks,
-    database: DatabaseSession,
-    user: LicensedUser,
-) -> dict:
-    """撤销一次全局弹窗被删时服务端对其他仪表盘引用的自动清空。
-
-    只有目标草稿仍是回执签发时的修订、且签名有效时才回放；否则返回 409。
-    """
-    require_project_write(request)
-    draft = database.get(ProjectDraft, project_id)
-    if draft is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="项目草稿不存在。")
-    receipt = body.get("receipt") if isinstance(body, dict) else None
-    revision = body.get("revision") if isinstance(body, dict) else None
-    added_ids = body.get("addedPopupIds") if isinstance(body, dict) else None
-    if not isinstance(revision, int) or not isinstance(added_ids, list):
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="请求参数不完整。")
-    if draft.revision != revision:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail={"code": "PROJECT_REVISION_CONFLICT", "message": "草稿已被其他页面更新。"},
-        )
-    restored = restore_popup_references(user.id, draft, receipt, {str(item) for item in added_ids})
-    if restored is None:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail={"code": "POPUP_RESTORE_CONFLICT", "message": "弹窗引用无法恢复，请刷新后重试。"},
-        )
-    restored = validate_panel_document(restored)
-    stored = strip_document_popups(restored)
-    with diagram_write_guard(request):
-        _write_draft_document(database, user.id, project_id, body["revision"], serialize_document(stored), restored["schemaVersion"])
-        _replace_draft_entity_refs(database, project_id, stored)
-        database.commit()
-    prune_after_edit(request.app)
-    return _draft_update_response(
-        request,
-        background_tasks,
-        database,
-        project_id,
-        body.get("projectName") or restricted_project_name(database, project_id),
-    )
-
-
-
-
-@router.put("/{project_id}/draft")
 
 @router.put("/{project_id}/draft")
 def update_project_draft(

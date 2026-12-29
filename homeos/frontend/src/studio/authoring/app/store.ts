@@ -1881,6 +1881,7 @@ export function createStudioDraftRepository(options: StudioDraftRepositoryOption
                 'X-Studio-Wall-Arcs': '1',
                 'X-Studio-Curtain-Arcs': '1',
                 'X-Studio-Height-Bases': '1',
+                'X-Studio-Curtain-Bends': '1',
               }
             : {}),
         },
@@ -1933,6 +1934,7 @@ export function createStudioDraftRepository(options: StudioDraftRepositoryOption
           'X-Studio-Wall-Arcs': '1',
           'X-Studio-Curtain-Arcs': '1',
           'X-Studio-Height-Bases': '1',
+          'X-Studio-Curtain-Bends': '1',
           ...csrfHeaders('PUT'),
         }
         if (!headers['X-CSRF-Token']) {

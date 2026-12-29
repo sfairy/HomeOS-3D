@@ -21,6 +21,7 @@ from fastapi.responses import FileResponse, Response
 
 from ..studio3d.materials import (
     MATERIAL_CONTENT_TYPE,
+    MATERIAL_HEX_ID,
     MAX_UPLOAD_BYTES,
     TEXTURE_NAME,
     THUMB_NAME,
@@ -87,6 +88,8 @@ async def upload_material(request: Request, _user: LicensedUser) -> dict:
 
 
 def _material_file(request: Request, hex_id: str, filename: str) -> FileResponse:
+    if not MATERIAL_HEX_ID.fullmatch(hex_id):
+        raise HTTPException(status_code=404, detail="材质不存在。")
     store = _store(request)
     path = store.item_dir(hex_id) / filename
     if not path.is_file():
@@ -110,6 +113,8 @@ def read_material_thumb(request: Request, hex_id: str, _viewer: LicensedViewer) 
 
 @router.delete("/user/{hex_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_material(request: Request, hex_id: str, _user: LicensedUser) -> Response:
+    if not MATERIAL_HEX_ID.fullmatch(hex_id):
+        raise HTTPException(status_code=404, detail="材质不存在。")
     store = _store(request)
     material_id = f"mat:{hex_id}"
     themes = await asyncio.to_thread(_themes_using, request, material_id)

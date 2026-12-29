@@ -488,15 +488,6 @@ class PresenceService:
             await self._bus.emit("presence.everyoneLeft", {"lastMember": last_member_name, "timestamp": iso_now_ms()})
             logger.info("所有成员已离家")
 
-    def remove_member(self, entity_id: str) -> None:
-        aggregate_id = self._resolve_aggregate_member_id(entity_id)
-        if aggregate_id:
-            self._person_aggregates.pop(aggregate_id, None)
-            self._away_confirmations.pop(aggregate_id, None)
-        resolved = self._resolve_member_entity_id(entity_id)
-        if resolved:
-            self._entity_states.pop(resolved, None)
-        self._mark_dirty()
 
     def _resolve_aggregate_member_id(self, member_id: str) -> str | None:
         if member_id.startswith("person:"):

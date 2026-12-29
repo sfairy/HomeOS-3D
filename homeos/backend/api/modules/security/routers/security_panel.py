@@ -181,12 +181,6 @@ async def away_sim_status(
 ):
     return _away_sim(request).get_status()
 
-@router.get("/away-sim/pattern")
-async def away_sim_pattern(
-    request: Request, user: dict[str, Any] = Depends(require_user)
-):
-    return await _away_sim(request).get_learned_pattern()
-
 @router.post("/away-sim/enable")
 async def away_sim_enable(
     payload: AwaySimEnableDto,

@@ -145,3 +145,66 @@
     padding-bottom: max(18px, env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* 组合弹窗多页页脚 */
+.hb-custom-popup-footer {
+  display: grid;
+  flex: none;
+  grid-template-columns: 16% minmax(0, 1fr) 16%;
+  align-items: stretch;
+  box-sizing: border-box;
+  border-top: 1px solid var(--wk-line, rgba(160, 170, 178, 0.32));
+  color: var(--wk-ink-body, #dce1e5);
+  font-size: clamp(20px, calc(15px / var(--hb-runtime-dialog-scale, 1)), 92px);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y pinch-zoom;
+}
+.hb-custom-popup-footer button {
+  display: grid;
+  place-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  outline-offset: -4px;
+}
+.hb-custom-popup-footer button:disabled {
+  opacity: 0.26;
+  cursor: default;
+}
+.hb-custom-popup-footer button:is(:hover, :focus-visible):enabled {
+  color: var(--wk-accent, #f4a816);
+  background: var(--wk-accent-soft, rgba(244, 168, 22, 0.07));
+}
+.hb-custom-popup-footer button:after {
+  content: "";
+  width: 0.78em;
+  height: 0.78em;
+  border-top: 0.11em solid;
+  border-right: 0.11em solid;
+  transform: rotate(45deg);
+}
+.hb-custom-popup-footer .hb-custom-popup-previous:after {
+  transform: rotate(225deg);
+}
+.hb-custom-popup-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85em;
+  white-space: nowrap;
+}
+.hb-custom-popup-page > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--wk-ink, #f4f5f6);
+}
+.hb-custom-popup-page > :last-child {
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
+  color: var(--wk-muted, #b0b8bf);
+}

@@ -11,11 +11,22 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                                 readonly></label><label>备注<input id="light-statistics-label"
                                 maxlength="128"></label></div> <label>文字内容<input id="light-statistics-title"
                             maxlength="64" placeholder="数量"></label>
-                    <p class="inspector-section-note">统计实体只参与计数；支持灯光、开关、空调等具有明确开启/关闭或运行状态的设备，以及蓝牙在线状态实体（在线计入数量）。</p>
+                    <p class="inspector-section-note">统计实体只参与计数；支持灯光、开关、窗帘、空调等设备，也可统计蓝牙在线数量。</p>
                 </section>
                 <section class="inspector-section">
                     <h3>统计实体 <span id="light-statistics-entity-count">0 个</span></h3>
-                    <p class="inspector-section-note">选择实体后会直接加入列表。每个设备或群组按 1 个数量统计。</p>
+                    <p class="inspector-section-note">选择实体后会直接加入列表。每个实体或群组计为 1 个。</p>
+                    <div id="light-statistics-import-section" class="light-statistics-import-section">
+                        <p class="inspector-section-note">涵盖全部楼层，重复带入只添加新实体</p>
+                        <label id="light-statistics-source-field" class="door-type-field" hidden>3D 交互来源
+                            <select id="light-statistics-source"></select>
+                        </label>
+                        <div class="light-statistics-import-buttons" role="group" aria-label="从 3D 交互一键带入">
+                            <button type="button" data-statistics-import="lights">带入灯光</button>
+                            <button type="button" data-statistics-import="curtains">带入窗帘</button>
+                            <button type="button" data-statistics-import="airConditioners">带入空调</button>
+                        </div>
+                    </div>
                     <div id="light-statistics-entity-picker" class="inspector-picker"> <span
                             class="inspector-picker-title">添加或更换实体</span> <button id="light-statistics-entity-button"
                             class="inspector-picker-button" type="button" aria-haspopup="listbox"

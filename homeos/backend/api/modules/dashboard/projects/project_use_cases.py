@@ -243,6 +243,26 @@ def save_project_draft(
                 "currentRevision": popup_state.revision,
             },
         )
+    if global_popups_changed and not body.popup_pages_supported:
+        by_id = {
+            popup["id"]: popup
+            for popup in submitted_popups
+            if isinstance(popup, dict) and isinstance(popup.get("id"), str)
+        }
+        if any(
+            isinstance(popup, dict)
+            and popup.get("pages")
+            and isinstance(popup.get("id"), str)
+            and by_id.get(popup["id"]) != popup
+            for popup in stored_global_popups
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "code": "POPUP_PAGES_UNSUPPORTED",
+                    "message": "当前编辑器不支持组合弹窗分页，请刷新后重试。",
+                },
+            )
     stored_document = strip_document_popups(document)
     previous_scenes = document_scene_ids(previous_document)
     next_scenes = document_scene_ids(document)
@@ -345,6 +365,17 @@ def save_project_draft(
             project_id,
         )
         commit_project_name(database)
+    connector = getattr(request.app.state, "ha_connector", None)
+    if connector is not None:
+        try:
+            configure_covers = getattr(connector, "configure_covers_from_projects", None)
+            if callable(configure_covers):
+                configure_covers()
+            refresh_cover_times = getattr(connector, "_refresh_cover_times", None)
+            if callable(refresh_cover_times):
+                refresh_cover_times()
+        except Exception:
+            pass
     return {
         "document": document,
         "popup_receipts": popup_receipts,

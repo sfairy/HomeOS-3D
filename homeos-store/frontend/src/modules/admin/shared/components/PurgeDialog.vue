@@ -6,7 +6,7 @@ import { useToastStore } from "@store/core/utils/toast";
 const dialogs = useAdminDialogsStore();
 const toast = useToastStore();
 const dialog = ref<HTMLDialogElement | null>(null);
-const days = ref("30");
+const days = ref<string | number>("30");
 const TITLE_ID = "purge-dialog-title";
 const MESSAGE_ID = "purge-dialog-message";
 const IMPACT_ID = "purge-dialog-impact";

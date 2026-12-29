@@ -16,6 +16,7 @@ from typing import Any
 from sqlalchemy import select
 
 from .control_pool import ControlCatalog, HAControlPool
+from .cover_learning import CoverLearning, CoverWatches
 from .cover_memory import CoverMemory
 from .crypto import CredentialCipher
 from .endpoints import HAEndpoint
@@ -71,6 +72,8 @@ class HAConnectorService(
             event_log=event_log,
         )
         self.state_hub = StateHub(observe=self._observe_states)
+        self.cover_learning = CoverLearning(self)
+        self.state_hub.cover_profile = self.cover_learning.summary
         self._runner = None
         #: 停/起/重启必须互斥：并发 stop 与 restart 会把子任务与连接池拆成两半。
         self._lifecycle_lock = asyncio.Lock()
@@ -157,10 +160,6 @@ class HAConnectorService(
         except Exception:
             return None
 
-    def _active_credential(self) -> str:
-        """当前活跃连接的凭据（作用域隔离用：同一 ``entity_id`` 在别的 HA 上是另一台设备）。"""
-        connection = self._active_connection_row()
-        return str(getattr(connection, 'encrypted_access_token', '') or '')
 
     def _observe_states(self, states) -> None:
         """``StateHub`` 的状态观察回调：把窗帘状态喂给姿态历史。
@@ -168,6 +167,71 @@ class HAConnectorService(
         传入 ``source`` 的是当前连接作用域，历史据此丢弃上一轮连接迟到的状态。
         """
         self.cover_memory.observe_states(states, source=self.state_hub.source_key)
+        learning = getattr(self, 'cover_learning', None)
+        if learning is None:
+            return
+        for state in states:
+            if not isinstance(state, dict):
+                continue
+            entity_id = str(state.get('entityId') or '')
+            if entity_id.startswith('cover.'):
+                learning.feed(entity_id, state, None)
+            elif entity_id in learning.watches.sensors:
+                learning.device_report(entity_id, state)
+
+    def configure_covers(self, watches: Any = None) -> CoverWatches:
+        """登记需要学习行程时长的窗帘（可由目录元数据自动分类，或直接传 ``CoverWatches``）。"""
+        resolved = watches if isinstance(watches, CoverWatches) else CoverWatches()
+        if not isinstance(watches, CoverWatches) and watches is not None:
+            resolved.classify(watches)
+        try:
+            with self.database.session_factory() as database:
+                resolved.resolve(database)
+        except Exception:
+            LOGGER.debug("cover watches resolve failed", exc_info=True)
+        self.cover_learning.configure(resolved)
+        return resolved
+
+    def configure_covers_from_projects(self) -> CoverWatches:
+        """从全部仪表盘草稿中收集被引用的窗帘，用于行程学习白名单。
+
+        上游的窗帘手表只跟随用户实际配置进仪表盘的实体；这里扫描每个项目的
+        ``document_json``，让 ``CoverWatches.classify`` 识别 ``coverKind`` /
+        方向反转 / 梦幻帘等元数据，再与当前 HA 目录交叉校验。
+        """
+        documents: list[Any] = []
+        try:
+            from sqlalchemy import select as sa_select
+
+            from .....platform.database.models import ProjectDraft
+
+            with self.database.session_factory() as database:
+                rows = database.scalars(sa_select(ProjectDraft.document_json)).all()
+            import json
+
+            for raw in rows:
+                try:
+                    documents.append(json.loads(raw))
+                except (TypeError, ValueError):
+                    continue
+        except Exception:
+            LOGGER.debug("cover project document scan failed", exc_info=True)
+        return self.configure_covers(documents)
+
+
+    def _refresh_cover_times(self) -> None:
+        """为当前登记的窗帘触发一次有界历史回填（后台单飞，失败静默）。"""
+        learning = getattr(self, 'cover_learning', None)
+        if learning is not None and learning.watches.covers and learning.eligible_any():
+            learning.request(set(learning.watches.covers))
+
+    async def refresh_cover_travel(self, entity_id: str) -> None:
+        await self.state_hub.refresh_cover_travel(entity_id)
+
+    def invalidate_entity(self, entity_id: str) -> None:
+        learning = getattr(self, 'cover_learning', None)
+        if learning is not None:
+            learning.invalidate_entity(entity_id)
 
     def refresh_cover_memory_scope(self, connection: Any = None) -> str:
         """按指定（缺省为当前活跃）连接重新激活历史，并同步到 ``StateHub.source_key``。
@@ -180,6 +244,10 @@ class HAConnectorService(
         memory = self.cover_memory
         memory.activate(connection)
         self.state_hub.source_key = memory.scope
+        try:
+            self.configure_covers_from_projects()
+        except Exception:
+            LOGGER.debug("cover watches reconfigure failed", exc_info=True)
         # 同时刷新「面向浏览器的连接身份」。身份只由 base_url + 凭据指纹决定，因此同一台 HA 断连重连不会换身份（前端缓存继续有效），换 HA 才会换（旧页面失效）。
         base_url = str(getattr(connection, 'base_url', '') or '')
         identity = runtime_source_identity(connection)

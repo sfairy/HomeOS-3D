@@ -225,9 +225,12 @@ LIGHT_COMBINATION_FIELDS = frozenset(
         'clickAction',
         'focusCamera',
         'buttonHidden',
+        'adjustTurnsOn',
         'hiddenClickable',
     }
 )
+#: 单个灯光组合最多容纳的灯数。
+MAX_COMBINATION_LIGHTS = 6
 #: 灯光组合 id：``light-combo:`` + 允许字符。
 LIGHT_COMBO_ID_PATTERN = re.compile(r'light-combo:[a-zA-Z0-9_-]+')
 #: 灯光组合点击动作。
@@ -288,12 +291,19 @@ def validate_light_combinations(ctx: ValidationContext, properties: dict) -> Non
                     or len(set(members)) != len(members)
                 ):
                     ctx.fail(reason='请选择至少两盏同楼层且未重复组合的灯。')
+            if 'adjustTurnsOn' in group:
+                with ctx.scope('adjustTurnsOn'):
+                    if type(group['adjustTurnsOn']) is not bool:
+                        ctx.fail(reason='请重新设置调节时是否自动开灯。')
+            if isinstance(members, list) and len(members) > MAX_COMBINATION_LIGHTS:
+                with ctx.scope('memberIds'):
+                    ctx.fail(reason=f'每个灯光组合最多选择 {MAX_COMBINATION_LIGHTS} 盏灯。')
             if any(
                 not ctx.number(group.get(axis), low, high)
                 for axis, low, high in (
                     ('x', -1_000_000, 1_000_000),
                     ('y', -1_000_000, 1_000_000),
-                    ('height', 0, 20),
+                    ('height', -6, 20),
                 )
             ):
                 ctx.fail()

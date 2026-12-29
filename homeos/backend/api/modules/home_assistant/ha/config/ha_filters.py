@@ -92,9 +92,6 @@ class AlertRuleWatchIndex:
             return True
         return entity_id in self._watched
 
-    def get_watched_count(self) -> int:
-        return len(self._watched) + (1 if self._has_global else 0)
-
 
 class HaStateChangeRouter:
     """轻量状态变更路由（``HaStateChangeRouterService.shouldProcess`` 等价子集）。"""

@@ -64,19 +64,6 @@ class DefaultProfileRequest(BaseModel):
     maPlayerId: str | None = Field(default=None, max_length=255)
 
 
-class TvAppRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    entityId: str = Field(min_length=3, max_length=255)
-    app: str = Field(min_length=1, max_length=80)
-
-
-class TvEntityRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    entityId: str = Field(min_length=3, max_length=255)
-
-
 class DeviceProfileItem(ResponseModel):
     """画像列表项。
 
@@ -266,20 +253,4 @@ async def delete_default(
     result = await asyncio.to_thread(service.delete_default, areaId, kind)
     if not result.get("success"):
         raise BusinessException(ErrorCode.NOT_FOUND, str(result.get("message") or "没有这条默认设备"))
-    return result
-
-
-@router.post("/tv/open")
-async def open_tv_app(payload: TvAppRequest, request: Request, user: dict[str, Any] = Depends(require_user)):
-    result = await _service(request).open_tv_app(payload.entityId, payload.app)
-    if not result.get("success"):
-        raise BusinessException(ErrorCode.VALIDATION_FAILED, str(result.get("message") or "打开应用失败"))
-    return result
-
-
-@router.post("/tv/suspend")
-async def suspend_tv(payload: TvEntityRequest, request: Request, user: dict[str, Any] = Depends(require_user)):
-    result = await _service(request).suspend_tv(payload.entityId)
-    if not result.get("success"):
-        raise BusinessException(ErrorCode.VALIDATION_FAILED, str(result.get("message") or "待机失败"))
     return result

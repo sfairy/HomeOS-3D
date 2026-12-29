@@ -141,15 +141,6 @@ export function setVoiceIntercomPermissions(
   )
 }
 
-/** 设置「发到手机」未点名时的默认接收人。 */
-export function setVoiceNotifyMembers(grantId: string, memberIds: string[], config?: AxiosRequestConfig) {
-  return apiPut<{ notifyMemberIds: string[] }>(
-    `/agent/voice-devices/${encodeURIComponent(grantId)}/notify-members`,
-    { memberIds },
-    config,
-  )
-}
-
 /** 吊销一台音箱的授权（设备凭证与访问令牌立即失效）。 */
 export function revokeVoiceDevice(grantId: string, config?: AxiosRequestConfig) {
   return apiDelete<{ ok: boolean }>(`/agent/voice-devices/${encodeURIComponent(grantId)}`, config)

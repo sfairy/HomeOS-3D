@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
-"""ui_assets、ui_config_export 的业务自检（合并模块）。
+"""UI 资源、日夜配置与 MDI 图标包的业务自检。
 
-由 2 个原 *_selftest.py 合并而来：ui_assets, ui_config_export。
-
-合并方式是「整文件包成函数」：每个原自检成为 _<name>()，main() 依次调用，
-断言内容一字未改。失败语义保持不变（第一个失败仍立即抛出），只是失败粒度
-从「单个原文件」变为「本模块」。
+每个子项包成 _<name>()，main() 依次调用；失败语义保持不变（第一个失败仍立即抛出），
+失败粒度为本模块。
 """
 
 from __future__ import annotations
@@ -311,101 +308,6 @@ def _ui_assets() -> None:
     main()
 
 
-def _ui_config_export() -> None:
-    """``/config/all/export`` 必须脱敏。
-
-    回归背景：这是任何登录会话都能调用的「备份全部配置」入口。早期实现直接返回
-    ``_record(config)``，未过 ``mask_layout`` —— 与同文件里 ``get_config`` / 保存响应
-    两条路径口径不一致，等于一次性送出所有方案的 agent ``apiKey`` / SMTP 密码 /
-    VAPID 私钥 / 企微密钥 / 媒体令牌。
-
-    这里用最小替身（假 session + SimpleNamespace 行）验证：
-    - 默认导出里密钥是占位符（不等于原值）；
-    - ``mask_secrets=False`` 才给出原值（供内部管理员路径，不对外暴露）。
-    """
-
-
-    import json
-    from datetime import UTC, datetime
-    from types import SimpleNamespace
-
-    from ops.checks.selftests._selftest_harness import check, ensure_repo_on_path, report
-
-    ensure_repo_on_path()
-
-    from homeos.backend.api.modules.settings.ui_config.service import UiConfigService
-
-    SECRET = 'sk-live-should-never-leak-0123456789'  # noqa: S105 — 自检假数据，验证 UI 不泄漏密钥
-
-
-    class _FakeResult:
-        def __init__(self, rows):
-            self._rows = rows
-
-        def scalars(self):
-            return self
-
-        def all(self):
-            return self._rows
-
-
-    class _FakeSession:
-        def __init__(self, rows):
-            self._rows = rows
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *_exc):
-            return False
-
-        def execute(self, *_args, **_kwargs):
-            return _FakeResult(self._rows)
-
-
-    def _row(project_id: str, layout: dict) -> SimpleNamespace:
-        now = datetime(2026, 1, 1, tzinfo=UTC)
-        return SimpleNamespace(
-            id='row-' + project_id,
-            project_id=project_id,
-            layout=json.dumps(layout, ensure_ascii=False),
-            created_at=now,
-            updated_at=now,
-        )
-
-
-    def _service(rows) -> UiConfigService:
-        return UiConfigService(lambda: _FakeSession(rows), app_config=None)
-
-
-    def test_export_masks_secrets() -> None:
-        rows = [
-            _row('default', {'agentConfig': {'apiKey': SECRET}, 'mediaConfig': {'maToken': SECRET}}),
-            _row('other', {'agentConfig': {'apiKey': SECRET}}),
-        ]
-        exported = _service(rows).export_all_configs()
-        check('导出包含全部方案', len(exported) == 2)
-        leaked = SECRET in json.dumps(exported, ensure_ascii=False)
-        check('默认导出不含明文密钥', not leaked)
-        agent_key = exported[0]['layout'].get('agentConfig', {}).get('apiKey')
-        check('apiKey 被替换为占位符', bool(agent_key) and agent_key != SECRET)
-
-
-    def test_export_unmasked_opt_in() -> None:
-        """显式 ``mask_secrets=False`` 仍能拿到原值（供内部管理员路径复用）。"""
-        rows = [_row('default', {'agentConfig': {'apiKey': SECRET}})]
-        exported = _service(rows).export_all_configs(mask_secrets=False)
-        check('显式关闭脱敏才给原值', SECRET in json.dumps(exported, ensure_ascii=False))
-
-
-    def main() -> int:
-        test_export_masks_secrets()
-        test_export_unmasked_opt_in()
-        report('配置导出脱敏')
-        return 0
-    main()
-
-
 def _ui_day_night_schema() -> None:
     """仪表盘日夜 / 弹窗主题 / 备用背景素材引用。"""
 
@@ -581,7 +483,6 @@ def _mdi_icon_bundle() -> None:
 
 def main() -> int:
     _ui_assets()
-    _ui_config_export()
     _ui_day_night_schema()
     _mdi_icon_bundle()
     report("UI 资源与配置")

@@ -36,6 +36,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from .cover_travel import profile, valid_learning
 from .....platform.http.diagnostics import exception_context
 from .....platform.runtime.atomic_write import atomic_write_text, ensure_private_dir
 
@@ -172,6 +173,8 @@ class CoverMemory:
         self.event_log = event_log
         self.scope = ""
         self.entries: dict[str, dict[str, Any]] = {}
+        #: 设备自报的行程秒数（如小米窗帘 `_run_time_p_3_8` 传感器），仅作无学习值时的候选。
+        self.device_times: dict[str, float] = {}
         self.generation = object()
         self._timer: asyncio.TimerHandle | None = None
         self._flush_task: asyncio.Task | None = None
@@ -315,6 +318,7 @@ class CoverMemory:
                 self._dirty = False
             self.scope = scope
             self.entries = {}
+            self.device_times.clear()
             self._tokens = {}
             self._last_completed_sequence = {}
             self._touch_revision()
@@ -351,9 +355,20 @@ class CoverMemory:
         if not isinstance(entries, dict):
             return
         with self._state_lock:
-            self.entries = {
-                key: value for key, value in entries.items() if isinstance(key, str) and isinstance(value, dict)
-            }
+            loaded: dict[str, dict[str, Any]] = {}
+            for key, value in entries.items():
+                if not isinstance(key, str) or not isinstance(value, dict):
+                    continue
+                if "travelLearning" in value:
+                    learning = valid_learning(value.get("travelLearning"))
+                    if learning:
+                        value["travelLearning"] = learning
+                    else:
+                        value.pop("travelLearning", None)
+                # 旧字段 `travelSeconds` 已废弃，不再参与学习或时长口径。
+                value.pop("travelSeconds", None)
+                loaded[key] = value
+            self.entries = loaded
             self._prune()
             self._touch_revision()
 
@@ -608,6 +623,34 @@ class CoverMemory:
             if not isinstance(entry, dict) or entry.get("identity") != axis:
                 return None
             return deepcopy(entry)
+
+    def identify_full(self, entity: Any) -> dict[str, Any] | None:
+        """记录实体的稳定身份（unique_id/device_id/platform + 方向/梦幻标记）。"""
+        identity = [
+            getattr(entity, "unique_id", None),
+            getattr(entity, "device_id", None),
+            getattr(entity, "platform", None),
+        ]
+        with self._state_lock:
+            entry = self.entries.get(getattr(entity, "entity_id", ""))
+            if not isinstance(entry, dict):
+                return None
+            entry["travelIdentity"] = str(identity)
+            self._changed()
+            return deepcopy(entry)
+
+    def travel_times(self, entity_id: str) -> dict[str, float]:
+        """该实体当前可用的方向行程秒数（学习值优先，设备自报值仅在无值/明显偏离时补充）。"""
+        with self._state_lock:
+            entry = self.entries.get(entity_id, {})
+            times = profile(entry.get("travelLearning")) if isinstance(entry, dict) else {}
+            device = self.device_times.get(entity_id)
+            if device:
+                for direction in ("open", "close"):
+                    if direction in times and abs(device - times[direction]) <= 0.25 * device:
+                        continue
+                    times[direction] = device
+            return times
 
     def snapshot(self, axis: str | None = None) -> dict[str, Any]:
         """给 ``GET /cover-memory`` 用的只读快照；按内容 revision 缓存，避免每次请求全量深拷贝。"""

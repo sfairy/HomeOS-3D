@@ -1,4 +1,5 @@
 import { lockState } from '../../security/security'
+import { createLeafGroundShadow } from '../../core/stage/device-ground-shadow'
 
 /** 窗扇开合动画（`window-motion.js`）。 */
 
@@ -38,6 +39,7 @@ interface WindowMotionBinding {
   openingPosition?: unknown
   directPosition?: boolean
   poseMoving?: boolean
+  shadowDragging?: boolean
   duration?: number
   openPercent?: number
 }
@@ -50,6 +52,15 @@ interface WindowMotionOptions {
   invalidateReflections?: (reason?: any) => void
   requestDynamicRender?: (options?: { sceneEffects?: boolean }) => void
   requestRender?: () => void
+  THREE?: any
+  regionLighting?: any
+  refreshDeviceContactShadow?: (floorId: any, options?: { localHandoff?: boolean }) => void
+  afterDeviceContactShadow?: (
+    floorId: any,
+    callback: () => void,
+    options?: { entering?: boolean },
+  ) => (() => void) | undefined | null
+  groundAtWorld?: (floorId: any, x: number, z: number) => number
 }
 
 const clampUnit = (value: number) => Math.max(0, Math.min(1, value))
@@ -66,7 +77,7 @@ const poseOf = (spec: WindowMotionSpec, ratio: number) => spec.closed + (spec.op
 
 export function createWindowMotion(options: WindowMotionOptions) {
   /** 枢轴 → 上一帧的动效状态；用对象身份判断「状态被重建过」。 */
-  const trackedByPivot = new Map<any, { saved: WindowMotionState }>()
+  const trackedByPivot = new Map<any, { saved: WindowMotionState; region?: boolean; shadow?: any }>()
   /** 绑定键 → 动效状态（同一扇被窗磁与开窗器同时引用时共用一份）。 */
   const stateByBindingKey = new Map<string, WindowMotionState>()
   let modelRoot = options.modelRoot,
@@ -115,6 +126,7 @@ export function createWindowMotion(options: WindowMotionOptions) {
     let hasChanged = false
     for (const pivot of trackedByPivot.keys()) {
       const restPose = pivot.userData.windowMotion.rest
+      trackedByPivot.get(pivot)?.shadow?.dispose?.()
       readPose(pivot) !== restPose && (writePose(pivot, restPose), bumpOutlineRevision(pivot), (hasChanged = true))
       delete pivot.userData.environmentOutlineMoving
     }
@@ -188,8 +200,10 @@ export function createWindowMotion(options: WindowMotionOptions) {
         motion = baseMotion
 
       if (!binding) {
-        readPose(pivot) !== motion.rest &&
-          (writePose(pivot, motion.rest), bumpOutlineRevision(pivot), (shouldRedraw = true))
+        const resetPose = readPose(pivot) !== motion.rest
+        resetPose && (writePose(pivot, motion.rest), bumpOutlineRevision(pivot), (shouldRedraw = true))
+        if (resetPose && options.regionLighting && !trackedByPivot.has(pivot))
+          options.refreshDeviceContactShadow?.(pivot.userData.environmentFloorId)
         delete pivot.userData.environmentOutlineMoving
         continue
       }
@@ -252,16 +266,38 @@ export function createWindowMotion(options: WindowMotionOptions) {
           Math.sign(distance) * Math.min(Math.abs(distance), deltaSeconds / Math.max(0.2, binding.duration ?? 0.7))),
         (hasMotion = true))
       hasMotion ||= binding.windowOpener === true && binding.poseMoving === true
-      ;(!cachedState || cachedState.saved !== motionState) && trackedByPivot.set(pivot, { saved: motionState })
+      let trackedPivot = trackedByPivot.get(pivot)
+      if (trackedPivot && trackedPivot.saved !== motionState) {
+        trackedPivot.shadow?.dispose?.()
+        trackedPivot = undefined
+      }
+      if (!trackedPivot || trackedPivot.region !== !!options.regionLighting) {
+        trackedPivot?.shadow?.dispose?.()
+        const hasMotionRange = Math.abs(motion.open - motion.closed) > 1e-8
+        trackedPivot = {
+          saved: motionState,
+          region: !!options.regionLighting,
+          shadow:
+            options.regionLighting && hasMotionRange ? createLeafGroundShadow(options, pivot, binding.floorId) : null,
+        }
+        trackedByPivot.set(pivot, trackedPivot)
+      }
 
       const nextPose = poseOf(motion, motionState.current)
-      readPose(pivot) !== nextPose && (writePose(pivot, nextPose), bumpOutlineRevision(pivot), (shouldRedraw = true))
+      const poseChanged = readPose(pivot) !== nextPose
+      poseChanged && (writePose(pivot, nextPose), bumpOutlineRevision(pivot), (shouldRedraw = true))
       // 位置还没追上目标：轮廓光晕要跟着描边，停下后才撤掉。
       pivot.userData.environmentOutlineMoving = Math.abs(poseOf(motion, motionState.target) - nextPose) > 0.00001
+      const shadowMoving =
+        motionState.target !== motionState.current ||
+        (binding.windowOpener === true && (binding.poseMoving === true || binding.shadowDragging === true))
+      trackedPivot.shadow?.sync?.(shadowMoving, poseChanged)
+      hasMotion ||= shadowMoving
     }
 
     for (const [departingPivot, departingTracked] of trackedByPivot) {
       if (seenPivotSet.has(departingPivot)) continue
+      departingTracked.shadow?.dispose?.()
       sensorsByKey!.has(departingTracked.saved.bindingKey) ||
         (writePose(departingPivot, departingPivot.userData.windowMotion.rest),
         bumpOutlineRevision(departingPivot),

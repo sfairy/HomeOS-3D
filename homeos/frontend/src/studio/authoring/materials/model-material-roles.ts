@@ -578,7 +578,6 @@ const FAMILY_BY_ITEM_TYPE: Readonly<Record<string, string>> = Object.freeze({
   curtain_split: 'curtain',
   floorlamp: 'lamp',
   walllamp: 'lamp',
-  'floor-lamp': 'lamp',
   stairs: 'stair',
   steelstairs: 'stair',
   glassstairs: 'stair',

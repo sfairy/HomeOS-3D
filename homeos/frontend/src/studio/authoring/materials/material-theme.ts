@@ -102,12 +102,15 @@ function createMaterialThemeController({
       mirror: slot?.mirror === true && override?.mirror === true,
       arcRotation: normalizeScaleRotation(override?.arcRotation),
       arcMirror: override?.arcMirror === true,
-      roughness: typeof override?.roughness === 'number' ? clampNumber(override.roughness, 0.08, 1, 0.8) : null,
+      roughness:
+        !slot?.colorOnly && typeof override?.roughness === 'number'
+          ? clampNumber(override.roughness, 0.08, 1, 0.8)
+          : null,
       metalness:
         slot?.metalness === true && typeof override?.metalness === 'number'
           ? clampNumber(override.metalness, 0, 1, 0)
           : null,
-      tone: slot?.tone === true ? clampNumber(override?.tone, -20, 20, 0) : 0,
+      tone: slot?.tone === true && !slot?.colorOnly ? clampNumber(override?.tone, -20, 20, 0) : 0,
     }
   }
 

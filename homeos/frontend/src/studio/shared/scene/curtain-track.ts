@@ -7,6 +7,8 @@ type CurtainTrackOptions = {
   curtainArcBulge?: number | string
   /** L 形轨的拐角方向：left / right。 */
   curtainCorner?: string
+  /** L/U 型轨道各段弯曲量（米）：left / main / right，正数向外、负数向内。 */
+  curtainBends?: Record<string, number>
   /** 帘布展开方向：left / right / split。 */
   curtainPosition?: string
   /** 帘布材质：cloth / sheer。 */
@@ -42,8 +44,185 @@ const clampOptionalNumber = (rawValue: any, fallback: any, minimum: any, maximum
   const parsedValue = rawValue == null || rawValue === '' ? NaN : Number(rawValue)
   return Number.isFinite(parsedValue) ? Math.max(minimum, Math.min(maximum, parsedValue)) : fallback
 }
-export function normalizeCurtainTrack(inputOptions: CurtainTrackOptions = {}) {
+
+/** L/U 型窗帘的三个分段边（主边与两侧返边）及其归一化弯曲量。 */
+export function curtainEdges(options: CurtainTrackOptions = {}) {
+  const isUShape = options.curtainTrack === 'u'
+  if ((!isUShape && options.curtainTrack !== 'l') || options.curtainForm === 'roller') return []
+  const dimension = (rawValue: any, fallback: number, maximum: number) =>
+      clampOptionalNumber(rawValue, fallback, 0.2, maximum),
+    width = dimension(options.width ?? options.curtainWidth, 1.8, 8),
+    leftLength = isUShape || options.curtainCorner === 'left' ? dimension(options.curtainLeftLength, 1.2, 7.8) : 0,
+    rightLength = isUShape || options.curtainCorner !== 'left' ? dimension(options.curtainRightLength, 1.2, 7.8) : 0,
+    baseZ = -Math.max(leftLength, rightLength) / 2,
+    shortest = Math.min(width, leftLength || Infinity, rightLength || Infinity),
+    inwardLimit = Math.min(0.2, 0.04 + 0.75 * (shortest - 0.2))
+  function edge(key: string, x0: number, z0: number, dx: number, dz: number, chord: number, ushape: boolean) {
+    const min =
+        key === 'main' || !ushape ? -inwardLimit : -Math.min(inwardLimit, (width - 0.18) / Math.max(chord, 1e-6)),
+      max = 0.4,
+      rawBend = options.curtainBends?.[key],
+      b =
+        Number.isFinite(rawBend) && Math.abs(rawBend as number) >= 1e-6
+          ? Math.max(min, Math.min(max, rawBend as number))
+          : 0
+    return {
+      key,
+      x0,
+      z0,
+      dx,
+      dz,
+      chord,
+      min,
+      max,
+      b,
+      x: x0 + (dx * chord) / 2 + (dz * chord * b) / 2,
+      z: z0 + (dz * chord) / 2 - (dx * chord * b) / 2,
+    }
+  }
+  return [
+    ...(leftLength ? [edge('left', -width / 2, baseZ + leftLength, 0, -1, leftLength, false)] : []),
+    edge('main', -width / 2, baseZ, 1, 0, width, isUShape),
+    ...(rightLength ? [edge('right', width / 2, baseZ, 0, 1, rightLength, isUShape)] : []),
+  ]
+}
+export function normalizedCurtainBends(options: CurtainTrackOptions = {}) {
+  if (!options.curtainBends) return undefined
+  const bends: Record<string, number> = {}
+  for (const edge of curtainEdges(options)) edge.b && (bends[edge.key] = edge.b)
+  return Object.keys(bends).length ? bends : undefined
+}
+export function curtainBox(item: any, pixelsPerMeter = 100) {
+  if (!item?.curtainBends) return item
+  const edges = curtainEdges(item)
+  if (!edges.length) return item
+  const main = edges.find((edge: any) => edge.key === 'main')!,
+    minX = Math.min(...edges.map((edge: any) => edge.x), -main.chord / 2),
+    maxX = Math.max(...edges.map((edge: any) => edge.x), main.chord / 2),
+    minZ = Math.min(main.z, main.z0),
+    maxZ = Math.max(main.z, -main.z0),
+    offsetX = ((minX + maxX) * pixelsPerMeter) / 2,
+    offsetZ = ((minZ + maxZ) * pixelsPerMeter) / 2,
+    rotation = ((Number(item.rotation) || 0) * Math.PI) / 180
   return {
+    ...item,
+    width: maxX - minX,
+    depth: maxZ - minZ + 0.18,
+    x: item.x + offsetX * Math.cos(rotation) - offsetZ * Math.sin(rotation),
+    y: item.y + offsetX * Math.sin(rotation) + offsetZ * Math.cos(rotation),
+  }
+}
+function createCurtainEdgeCurve(edge: any) {
+  const { x0, z0, dx, dz, chord, b: bend } = edge,
+    curvature = (4 * bend) / (chord * (1 + bend * bend)),
+    length = bend ? (4 * Math.atan(bend)) / curvature : chord
+  return {
+    length,
+    curvature,
+    sample(distance: number, sampleOut: any = {}) {
+      const angle = (distance - length / 2) * curvature,
+        sin = Math.sin(angle),
+        cos = Math.cos(angle),
+        along = bend ? chord / 2 + sin / curvature : distance,
+        offset = bend ? (chord * bend) / 2 - (2 * Math.sin(angle / 2) ** 2) / curvature : 0
+      return (
+        (sampleOut.x = x0 + dx * along + dz * offset),
+        (sampleOut.z = z0 + dz * along - dx * offset),
+        (sampleOut.tx = dx * cos - dz * sin),
+        (sampleOut.tz = dz * cos + dx * sin),
+        sampleOut
+      )
+    },
+  }
+}
+function connectCurtainEdges(firstCurve: any, secondCurve: any, radius: number) {
+  let firstDistance = firstCurve.length,
+    secondDistance = 0
+  const firstPoint: any = {},
+    secondPoint: any = {}
+  for (let iteration = 0; iteration < 12; iteration++) {
+    firstCurve.sample(firstDistance, firstPoint)
+    secondCurve.sample(secondDistance, secondPoint)
+    const normalX = secondPoint.x - firstPoint.x + radius * (firstPoint.tz - secondPoint.tz),
+      normalZ = secondPoint.z - firstPoint.z + radius * (secondPoint.tx - firstPoint.tx),
+      cross = firstPoint.tx * secondPoint.tz - firstPoint.tz * secondPoint.tx
+    if (Math.hypot(normalX, normalZ) < 1e-11) {
+      const angle = Math.atan2(cross, firstPoint.tx * secondPoint.tx + firstPoint.tz * secondPoint.tz),
+        centerX = firstPoint.x - radius * firstPoint.tz,
+        centerZ = firstPoint.z + radius * firstPoint.tx
+      return {
+        firstDistance,
+        secondDistance,
+        curve: {
+          length: radius * angle,
+          sample(distance: number, sampleOut: any = {}) {
+            const sin = Math.sin(distance / radius),
+              cos = Math.cos(distance / radius)
+            return (
+              (sampleOut.tx = firstPoint.tx * cos - firstPoint.tz * sin),
+              (sampleOut.tz = firstPoint.tz * cos + firstPoint.tx * sin),
+              (sampleOut.x = centerX + radius * sampleOut.tz),
+              (sampleOut.z = centerZ - radius * sampleOut.tx),
+              sampleOut
+            )
+          },
+        },
+      }
+    }
+    firstDistance +=
+      (normalX * secondPoint.tz - normalZ * secondPoint.tx) / (cross * (1 - radius * firstCurve.curvature))
+    secondDistance +=
+      (normalX * firstPoint.tz - normalZ * firstPoint.tx) / (cross * (1 - radius * secondCurve.curvature))
+  }
+  throw new RangeError('窗帘转角过急，请减小弯曲距离。')
+}
+/** 把 L/U 型的三段边（含弯曲弧线）合成一条连续可采样路径。 */
+export function segmentedPath(options: CurtainTrackOptions = {}) {
+  const edges = curtainEdges(options)
+  if (!edges.length) throw new RangeError('窗帘轨道没有可用分段。')
+  const curves = edges.map(createCurtainEdgeCurve),
+    pieces: Array<{ curve: any; offset: number; end: number }> = []
+  let totalLength = 0,
+    nextOffset = 0
+  function pushPiece(curve: any, offset: number, length: number) {
+    totalLength += length - offset
+    pieces.push({ curve, offset, end: totalLength })
+  }
+  for (let index = 0; index < edges.length; index++) {
+    const edgeCurve = curves[index]
+    const nextCurve = curves[index + 1]
+    if (!nextCurve) {
+      pushPiece(edgeCurve, nextOffset, edgeCurve.length)
+      break
+    }
+    const radius = Math.min(0.08, edges[index].chord / 3, edges[index + 1].chord / 3),
+      join = connectCurtainEdges(edgeCurve, nextCurve, radius)
+    pushPiece(edgeCurve, nextOffset, join.firstDistance)
+    pushPiece(join.curve, 0, join.curve.length)
+    nextOffset = join.secondDistance
+  }
+  const vertices = edges.map((edge: any) => ({ x: edge.x0, z: edge.z0 }))
+  const lastCurve = curves[curves.length - 1]
+  const finalPoint = lastCurve.sample(lastCurve.length, {})
+  vertices.push({ x: finalPoint.x, z: finalPoint.z })
+  return {
+    vertices,
+    length: totalLength,
+    sample(distanceAlong: number, sampleOut: any = {}) {
+      const distance = clampOptionalNumber(distanceAlong, 0, 0, totalLength)
+      let pieceIndex = 0
+      while (pieceIndex < pieces.length - 1 && distance > pieces[pieceIndex].end) pieceIndex++
+      const piece = pieces[pieceIndex]
+      return piece.curve.sample(distance - (pieceIndex ? pieces[pieceIndex - 1].end : 0) + piece.offset, sampleOut)
+    },
+  }
+}
+export function normalizeCurtainTrack(inputOptions: CurtainTrackOptions = {}) {
+  const normalizedBends = normalizedCurtainBends(
+    inputOptions.curtainTrack === 'l' || inputOptions.curtainTrack === 'u' ? inputOptions : {},
+  )
+  return {
+    ...(normalizedBends ? { curtainBends: normalizedBends } : {}),
     ...(inputOptions.curtainForm === 'roller'
       ? {
           curtainForm: 'roller',
@@ -77,6 +256,7 @@ export function normalizeCurtainTrack(inputOptions: CurtainTrackOptions = {}) {
 }
 export function curtainFootprintDepth(trackConfig: any) {
   const trackModel = normalizeCurtainTrack(trackConfig)
+  if (trackModel.curtainBends) return curtainBox(trackConfig, 1).depth
   return trackModel.curtainTrack === 'arc'
     ? 0.18 +
         (Math.abs(trackModel.curtainArcBulge || 0) *
@@ -95,6 +275,14 @@ export function createCurtainTrack(options: CurtainTrackOptions = {}) {
   const normalizedTrack = normalizeCurtainTrack(options),
     width = clampOptionalNumber(options.width ?? options.curtainWidth, 1.8, 0.2, 8),
     arcBulge = normalizedTrack.curtainArcBulge
+  if (normalizedTrack.curtainBends) {
+    const path = segmentedPath({ ...normalizedTrack, width })
+    return {
+      ...normalizedTrack,
+      width,
+      ...path,
+    }
+  }
   if (arcBulge) {
     const signedRadius = (width * (1 + arcBulge * arcBulge)) / (4 * arcBulge),
       arcLength = 4 * signedRadius * Math.atan(arcBulge),
@@ -595,21 +783,51 @@ export function fitCurtainToNearbyArcWall(item: any, walls: any[], pixelsPerMete
 }
 
 export function hitCurtainArc(point: { x: number; y: number }, item: any, pixelsPerMeter: number) {
-  const track = normalizeCurtainTrack(item)
-  if (track.curtainTrack !== 'arc' || !track.curtainArcBulge) return false
+  const track = createCurtainTrack(item)
   const ppm = Number(pixelsPerMeter) || 100
-  const width = (Number(item.width) || 1.8) * ppm
-  const half = width / 2
-  const bulge = Number(track.curtainArcBulge)
-  const signedRadius = (width * (1 + bulge * bulge)) / (4 * bulge)
-  const sagitta = (width * bulge) / 4
-  const rotation = ((Number(item.rotation) || 0) * Math.PI) / 180
-  const cos = Math.cos(rotation)
-  const sin = Math.sin(rotation)
-  const localX = (point.x - (Number(item.x) || 0)) * cos + (point.y - (Number(item.y) || 0)) * sin
-  const localY = -(point.x - (Number(item.x) || 0)) * sin + (point.y - (Number(item.y) || 0)) * cos
-  if (localX < -half - 8 || localX > half + 8) return false
-  const angle = localX / signedRadius
-  const arcY = 2 * signedRadius * Math.sin(angle / 2) ** 2 - sagitta
-  return Math.abs(localY - arcY) <= Math.max(12, ppm * 0.12)
+  if (
+    track.curtainTrack !== 'l' &&
+    track.curtainTrack !== 'u' &&
+    (track.curtainTrack !== 'arc' || !track.curtainArcBulge)
+  )
+    return false
+  const rotation = ((Number(item.rotation) || 0) * Math.PI) / 180,
+    cos = Math.cos(rotation),
+    sin = Math.sin(rotation),
+    localX = ((point.x - (Number(item.x) || 0)) * cos + (point.y - (Number(item.y) || 0)) * sin) / ppm,
+    localY = (-(point.x - (Number(item.x) || 0)) * sin + (point.y - (Number(item.y) || 0)) * cos) / ppm,
+    threshold = Math.max(0.09, 0.07)
+  if (track.curtainTrack === 'l' || track.curtainTrack === 'u') {
+    const sampleCount = Math.ceil(track.length / 0.024)
+    let previous = track.sample(0)
+    for (let index = 1; index <= sampleCount; index++) {
+      const current = track.sample((index * track.length) / sampleCount),
+        segmentX = current.x - previous.x,
+        segmentZ = current.z - previous.z,
+        segmentLengthSq = segmentX * segmentX + segmentZ * segmentZ,
+        projection =
+          segmentLengthSq > 0
+            ? Math.max(
+                0,
+                Math.min(1, ((localX - previous.x) * segmentX + (localY - previous.z) * segmentZ) / segmentLengthSq),
+              )
+            : 0
+      if (
+        (localX - previous.x - projection * segmentX) ** 2 + (localY - previous.z - projection * segmentZ) ** 2 <=
+        threshold * threshold
+      )
+        return true
+      previous = current
+    }
+    return false
+  }
+  const width = track.width,
+    bulge = Number(track.curtainArcBulge)
+  let sampleDistance = localX * ppm + (width * ppm) / 2
+  if (bulge) {
+    const unit = (width * (1 + bulge * bulge)) / (4 * bulge)
+    sampleDistance = (track.length * ppm) / 2 + unit * Math.atan2(localX, 1 - (localY + (width * bulge) / 4) / unit)
+  }
+  const closest = track.sample(sampleDistance / ppm)
+  return Math.hypot(localX - closest.x, localY - closest.z) <= threshold
 }

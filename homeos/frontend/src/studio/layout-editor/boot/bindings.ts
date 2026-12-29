@@ -39,6 +39,7 @@ export function bindDeps<D>(getDeps: () => D) {
  * 从 `home/lifecycle/boot.ts` 整块搬出：只读 DOM 句柄与实现函数，
  * 写的是 `editorCtx` 与草稿文档，不回写闭包变量。
  */
+import { appendLightStatistics3dEntities, LIGHT_STATISTICS_ENTITY_LIMIT } from '@/studio/shared/light-statistics-import'
 export function bindAssetDialogWiring(deps: Record<string, any>): void {
   const {
     addComponentButtonElement,
@@ -2040,6 +2041,70 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
       addLightStatisticsEntity(createdComponentElement.dataset.lightStatisticsEntityId))
   })
   lightStatisticsEntityConfirmElement.addEventListener('click', () => effectIconName())
+  const lightStatisticsInspectorForm = lightStatisticsEntityButtonElement.closest('#light-statistics-inspector')
+  const lightStatisticsSourceSelect = lightStatisticsInspectorForm?.querySelector(
+    '#light-statistics-source',
+  ) as HTMLSelectElement | null
+  for (const importButton of Array.from(
+    lightStatisticsInspectorForm?.querySelectorAll('[data-statistics-import]') || [],
+  ) as HTMLButtonElement[]) {
+    importButton.addEventListener('click', () => {
+      const selectedId = editorCtx.selectedComponentId
+      const kind = importButton.dataset.statisticsImport || 'lights'
+      const kindLabel = importButton.textContent?.trim() || ''
+      const sourceId = lightStatisticsSourceSelect?.value || ''
+      editorCtx.statisticsEntityId = ''
+      editorCtx.statisticsReplaceIndex = -1
+      editorCtx.statisticsComponentId = ''
+      lightStatisticsEntityPendingElement.hidden = true
+      setPickerButtonLabel(lightStatisticsEntityButtonElement, '选择一个实体')
+      showLightStatisticsMessage('')
+      if (!sourceId) {
+        showLightStatisticsMessage(
+          lightStatisticsSourceSelect?.options.length
+            ? '请先选择要带入的 3D 交互来源。'
+            : '请先在当前仪表盘添加 3D 交互控件。',
+          true,
+        )
+        return
+      }
+      const owner = lightStatisticsSourceSelect?.dataset.owner
+      void mutateDocument((draftDocument: any) => {
+        const statistics = findComponent(draftDocument, selectedId)?.component
+        const interaction = findComponent(draftDocument, sourceId)?.component
+        const entities: any[] = editorCtx.entities || []
+        return appendLightStatistics3dEntities(statistics, interaction, kind, (entityId, fallbackLabel) => {
+          const entity = entities.find((item: any) => item.entityId === entityId)
+          if (!entity) return fallbackLabel || entityId
+          return entity.name || entity.originalName || entity.attributes?.friendly_name || fallbackLabel || entityId
+        })
+      }).then((result: any) => {
+        if (
+          result === undefined ||
+          editorCtx.selectedComponentId !== selectedId ||
+          (lightStatisticsSourceSelect && lightStatisticsSourceSelect.dataset.owner !== owner) ||
+          (lightStatisticsSourceSelect && lightStatisticsSourceSelect.value !== sourceId)
+        )
+          return
+        if (!result) {
+          showLightStatisticsMessage('控件已发生变化，请重新选择。', true)
+          return
+        }
+        if (result.overflow) {
+          showLightStatisticsMessage(
+            `带入后将超过 ${LIGHT_STATISTICS_ENTITY_LIMIT} 个实体，本次未添加。请先移除部分实体。`,
+            true,
+          )
+          return
+        }
+        const parts = [result.added ? `已带入 ${result.added} 个${kindLabel}实体` : `没有可新增的${kindLabel}实体`]
+        if (result.duplicate) parts.push(`${result.duplicate} 个重复`)
+        if (result.unbound) parts.push(`${result.unbound} 个未绑定`)
+        if (result.unsupported) parts.push(`${result.unsupported} 个不支持统计`)
+        showLightStatisticsMessage(parts.join('，') + '。')
+      })
+    })
+  }
   lightStatisticsEntityListElement.addEventListener('click', (onIconButtonEffectAssetOptionsClickState: any) => {
     const groupWidthElement = onIconButtonEffectAssetOptionsClickState.target.closest(
         '[data-light-statistics-replace-index]',
@@ -2220,6 +2285,10 @@ export function bindScenePopupEditorBoot(deps: any): void {
           ),
         pickIcon: (triggerButton: HTMLElement, popupItem: any, onPick: any) =>
           openScenePopupIconPicker(deps.copyBackupPickers(), triggerButton, popupItem.properties.icon || '', onPick),
+        pickGesture: deps.pickGesture
+          ? (triggerButton: HTMLElement, trigger: string, popupItem: any, onPick: any) =>
+              deps.pickGesture(triggerButton, trigger, popupItem, onPick)
+          : undefined,
         onError: deps.handleOperationError,
         onClose: () => {
           deps.setScenePopupEditor(null)

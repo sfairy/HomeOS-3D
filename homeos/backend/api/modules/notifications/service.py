@@ -676,25 +676,6 @@ class NotificationService:
         ]
         return {**page, "items": allowed}
 
-    async def get_notifications_by_sources(self, sources: list[str], limit: int = 30) -> list[dict[str, Any]]:
-        if not sources:
-            return []
-
-        def _query() -> list[dict[str, Any]]:
-            with self._session_factory() as session:
-                rows = (
-                    session.execute(
-                        select(Notification)
-                        .where(Notification.source.in_(sources))
-                        .order_by(Notification.created_at.desc())
-                        .limit(limit)
-                    )
-                    .scalars()
-                    .all()
-                )
-                return [map_notification_row(row) for row in rows]
-
-        return await asyncio.to_thread(_query)
 
     async def get_stats(self, hours: Any = None, source: str | None = None) -> dict[str, Any]:
         window_hours = clamp_notification_stats_hours(hours, 24)
@@ -836,31 +817,6 @@ class NotificationService:
         logger.info("已清理 %s 条历史通知", count)
         return {"deleted": count}
 
-    async def clear_by_sources(self, sources: list[str]) -> dict[str, Any]:
-        if not sources:
-            return {"deleted": 0}
-
-        unique_sources = list(dict.fromkeys(str(source) for source in sources))
-
-        def _clear() -> int:
-            deleted = 0
-            with self._session_factory() as session:
-                # SQLite 对单条语句参数数量有上限；来源列表通常很小，这里仍按 500 分批兜底。
-                for offset in range(0, len(unique_sources), 500):
-                    chunk = unique_sources[offset : offset + 500]
-                    result = session.execute(
-                        delete(Notification)
-                        .where(Notification.source.in_(chunk))
-                        .execution_options(synchronize_session=False)
-                    )
-                    deleted += int(result.rowcount or 0)
-                session.commit()
-            return deleted
-
-        count = await asyncio.to_thread(_clear)
-        if count > 0:
-            logger.info("已清理 %s 条来源为 [%s] 的通知", count, ", ".join(unique_sources))
-        return {"deleted": count}
 
     # 告警规则
     def get_rule_condition_history(self, rule_id: str) -> list[dict[str, str]]:
@@ -900,8 +856,6 @@ class NotificationService:
     def active_alerts(self) -> list[dict[str, Any]]:
         return self._rules_helper.active_alerts()
 
-    async def run_alert_escalations(self) -> int:
-        return await self._rules_helper.run_escalations()
 
     # 通知设置
     async def get_settings(

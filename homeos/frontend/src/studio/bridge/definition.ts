@@ -38,7 +38,11 @@ export const INTERACTION3D_LIGHTING_MODES = [
         properties: {
           label: instanceName,
           instanceName: instanceName,
-          layoutMode: 'free',
+          layoutMode: 'fill',
+          immersiveMode: false,
+          immersiveScale: 110,
+          viewGesturesEnabled: false,
+          hideSidebarWhenZoomed: false,
           backgroundVisible: true,
           backgroundTheme: 'grid',
           sceneStyle: 'default',

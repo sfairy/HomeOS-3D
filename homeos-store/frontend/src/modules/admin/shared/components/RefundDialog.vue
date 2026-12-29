@@ -8,7 +8,7 @@ const dialogs = useAdminDialogsStore();
 const toast = useToastStore();
 
 const dialog = ref<HTMLDialogElement | null>(null);
-const amount = ref("");
+const amount = ref<string | number>("");
 const note = ref("");
 
 const target = computed(() => dialogs.refund);
@@ -23,7 +23,7 @@ const amountCents = computed(() => {
 const validation = computed(() => {
   if (freeOrder.value) return "";
   const cents = amountCents.value;
-  if (cents === null || amount.value.trim() === "") return "请填写退款金额";
+  if (cents === null || String(amount.value).trim() === "") return "请填写退款金额";
   if (!Number.isFinite(cents) || cents <= 0) return "退款金额必须大于 0";
   if (cents > refundableCents.value) {
     return `退款金额不能超过可退余额 ${formatCents(refundableCents.value)}`;

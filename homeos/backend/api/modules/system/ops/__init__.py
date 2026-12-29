@@ -1,7 +1,7 @@
 """系统运维域（``modules/system/ops`` 的 Python 等价实现）。
 
 覆盖：
-- 外部数据源聚合（天气预警 / 电价 / CalDAV 日历）：``ExternalApiService``；
+- 外部数据源聚合（天气预警 / 当前天气与预报 / CalDAV 日历）：``ExternalApiService``；
 - MoviePilot 透明代理：``MoviePilotProxyService``；
 - 内嵌页反向代理：``EmbedProxyService``（见 ``services/system/embed_proxy.py``）。
 """

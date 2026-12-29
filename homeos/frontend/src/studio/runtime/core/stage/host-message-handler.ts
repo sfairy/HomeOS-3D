@@ -25,6 +25,10 @@ export function createHandleHostMessage(host: StageHandlersHost) {
       respondToStageDispose(host)
       return
     }
+    if (data.type === 'immersive-reset' || data.type === 'immersive-escape') {
+      host.handleImmersiveMessage?.(data)
+      return
+    }
     if ((data.type !== 'states' && host.wakeSceneBackground(), data.type === 'presentation-layout'))
       Number.isFinite(data.width) &&
         data.width > 0 &&
@@ -284,10 +288,12 @@ export function createHandleHostMessage(host: StageHandlersHost) {
           : isCameraChanged &&
             (host.mountOptions.restoreCamera(host.normalizeCameraPose(host.options.camera || host.activeCameraPose)),
             (host.activeCameraPose = host.mountOptions.cameraState()))
+        host.resetViewMagnification?.(false)
         host.syncCameraInteraction()
         host.toolbarElement.hidden = true
         host.syncPanelChrome()
         host.syncLayoutMetrics()
+        host.syncImmersiveMode?.()
         ;(host.isAwaitingFloorViewAdjust || (!host.isEditing && !host.isControlReady)) &&
           host.exitFocusMode({
             immediate: true,
@@ -301,12 +307,16 @@ export function createHandleHostMessage(host: StageHandlersHost) {
               (host.isStagePresented || (host.activeCameraPose = host.mountOptions.cameraState()),
               (host.isStagePresented = true),
               host.syncAvailability(),
+              host.resetViewMagnification?.(false),
+              host.syncImmersiveMode?.(),
               host.renderMarkerPositions(true),
               host.noopStageCallback(),
               postHostMessage({
                 type: 'presented',
                 configId: data.configId,
                 camera: host.transformFloorCamera(host.mountOptions.cameraState(), host.options.floorSelection, true),
+                immersiveActive: host.immersiveActive === true,
+                browsingView: host.browsingView === true,
               }))
           })
           .catch((adoptError: any) => {

@@ -151,9 +151,6 @@ class BatchOperationService:
             return None
         return batch
 
-    def peek_pending(self, key: str) -> PendingBatch | None:
-        """读取待确认计划（不删除）；过期自动清理。"""
-        return self._load_pending(key)
 
     def pop_pending(self, key: str) -> PendingBatch | None:
         """取出待确认计划（一次性，跨进程原子）。"""

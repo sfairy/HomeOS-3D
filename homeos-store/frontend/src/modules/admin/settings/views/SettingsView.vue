@@ -319,7 +319,7 @@ async function save() {
   const impacts: string[] = [];
   if (form.maintenanceMode) impacts.push("当前处于<b>维护模式</b>（买家无法下单）");
   if (!form.paymentEnabled) impacts.push("<b>支付已关闭</b>（无法完成在线收款）");
-  if (alipaySecretPayload().alipayPrivateKey) impacts.push("将<b>替换支付宝私钥</b>");
+  if (alipaySecretPayload().alipayAppPrivateKey) impacts.push("将<b>替换支付宝私钥</b>");
   if (wechatSecretPayload().wechatMerchantPrivateKey) impacts.push("将<b>替换微信商户私钥</b>");
   if (mailPasswordPayload().smtpPassword) impacts.push("将<b>替换 SMTP 密码</b>");
   if (impacts.length) {

@@ -78,12 +78,6 @@ _scene_ref_cache: dict[tuple[int, str], tuple[int, frozenset[str]]] = {}
 _scene_ref_cache_lock = threading.Lock()
 
 
-def _invalidate_scene_ref_cache(database=None) -> None:
-    """清空场景引用索引缓存（测试 / 数据库切换时使用）。"""
-    with _scene_ref_cache_lock:
-        _scene_ref_cache.clear()
-
-
 def _scan_referenced_scene_ids(database) -> set[str] | None:
     """索引不可用时的安全回退：全表解析草稿；任何一份损坏都 fail-closed。"""
     try:

@@ -125,9 +125,6 @@ class FastPathService(
             "serviceData": {"temperature": temperature_celsius},
         }
 
-    def _climate_keyword(self) -> Any | None:
-        """语言模板里的 climate 关键词（含开 / 关服务映射）。"""
-        return next((item for item in self._L.domain_keywords if item.domain == "climate"), None)
 
     async def _climate_candidates(self, before: str, temperature: int) -> list[dict[str, Any]] | None:
         """取本次设温度的候选空调 / 热水器；不构成温控意图时返回 ``None``。

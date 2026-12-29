@@ -50,7 +50,7 @@ from pathlib import Path
 from typing import Any
 
 from .lighting import LIGHTING_THEMES
-from .materials import BUILTIN_MATERIAL_ID, MATERIAL_ID, MaterialStore
+from .materials import BUILTIN_MATERIAL_ID, MATERIAL_HEX_ID, MATERIAL_ID, MaterialStore
 from ....platform.http.errors import BusinessException, ErrorCode, api_error
 
 logger = logging.getLogger("homeos.studio3d.material_themes")
@@ -58,7 +58,7 @@ logger = logging.getLogger("homeos.studio3d.material_themes")
 #: 主题 id：``mtheme:<32 位小写 hex>``。
 THEME_ID = re.compile(r"^mtheme:[0-9a-f]{32}$")
 
-#: 20 个材质槽位（与前端 `MATERIAL_THEME_SLOTS` 逐名一致，改一处必须改两处）。
+#: 21 个材质槽位（与前端 `MATERIAL_THEME_SLOTS` 逐名一致，改一处必须改两处）。
 MATERIAL_THEME_SLOTS: frozenset[str] = frozenset(
     {
         "floorWood",
@@ -77,6 +77,7 @@ MATERIAL_THEME_SLOTS: frozenset[str] = frozenset(
         "interiorDoor",
         "entryDoor",
         "metalFrame",
+        "buildingGlass",
         "appliance",
         "courtyardGrass",
         "courtyardStone",
@@ -108,6 +109,7 @@ SLOT_FIELDS: dict[str, frozenset[str]] = {
     "interiorDoor": _BASIC,
     "entryDoor": _BASIC,
     "metalFrame": _METALLIC,
+    "buildingGlass": frozenset({"color"}),
     "appliance": _METALLIC,
     "courtyardGrass": _LIGHT_TEXTURE,
     "courtyardStone": _TEXTURED,
@@ -297,6 +299,8 @@ class MaterialThemeStore:
             logger.debug("收紧材质主题目录权限失败：%s", self.root, exc_info=True)
 
     def theme_path(self, hex_id: str) -> Path:
+        if not MATERIAL_HEX_ID.fullmatch(hex_id):
+            raise ValueError("材质主题 id 格式无效。")
         return self.root / f"{hex_id}.json"
 
     # ── 读

@@ -67,11 +67,23 @@ export function createGroundReflections({
   inactiveBudget: inactiveBudget = 32 * 1024 * 1024,
   maxInactiveRecords: maxInactiveRecords = 4,
   insideIdleMs: insideIdleMs = Infinity,
+  viewportResolution: resolveViewportResolution = null,
+  lazyInactive = false,
 }: any) {
   let interactionQualityLevel = 0
   const settings = {
       ...normalizeGroundReflection(),
       fps: REFLECTION_IDLE_CAPTURE_FPS,
+    },
+    viewportScratch = new three.Vector4(),
+    /** 视口自适应分辨率：外观档作为上限，按当前视口像素面积分档。 */
+    effectiveResolution = () => {
+      if (!resolveViewportResolution) return settings.resolution
+      const target = renderer.getRenderTarget?.() || renderer.domElement,
+        viewport = renderer.getCurrentViewport?.(viewportScratch),
+        width = viewport ? Math.min(viewport.z, target?.width ?? Infinity) : (target?.width ?? 0),
+        height = viewport ? Math.min(viewport.w, target?.height ?? Infinity) : (target?.height ?? 0)
+      return resolveViewportResolution(width, height, false, settings.resolution)
     },
     /** 非位姿脏帧每帧重新捕获的地面反射记录上限（见 `maxCapturesPerFrame` 选项）。
      *  高画质档默认每帧 1 条，256 档 2 条；相机位姿变化时始终整批重捕，不受该预算限制。 */
@@ -299,12 +311,12 @@ export function createGroundReflections({
     resumeStartedAtMs: any = null,
     suspendStartedAtMs: any = null
 
-  const qualityPreset = () => groundReflectionQuality(settings.resolution),
+  const qualityPreset = () => groundReflectionQuality(effectiveResolution()),
     usesReflectionBlur = () => blur ?? qualityPreset().blur,
     isDetailEnabled = () =>
       !!detail &&
       (interactionQualityLevel >= 1 ||
-        settings.resolution <= (detailMaxResolution ?? qualityPreset().detailMaxResolution))
+        effectiveResolution() <= (detailMaxResolution ?? qualityPreset().detailMaxResolution))
   const resumeFadeDurationMs = 160
   let presentationGain = 1,
     throttleTimer: any = null,
@@ -502,9 +514,8 @@ export function createGroundReflections({
       keptCount = 0
     for (const candidate of reclaimCandidates) {
       const candidateBytes =
-          candidate.map.width *
-          candidate.map.height *
-          (12 * (1 + candidate.map.samples) + (candidate.restoredTexture ? 8 : 0)),
+          (lazyInactive ? 1 : candidate.map.width * candidate.map.height) *
+          (12 * (1 + candidate.map.samples) + (lazyInactive ? 0 : candidate.restoredTexture ? 8 : 0)),
         shouldExpireInside = forceExpireInside && !insideEnabled && candidate.kind === 'inside'
       if (
         shouldExpireInside ||
@@ -805,7 +816,7 @@ export function createGroundReflections({
         stats.reuses++
         continue
       }
-      const targetSize = resolveTargetSize(settings.resolution),
+      const targetSize = resolveTargetSize(effectiveResolution()),
         sharedCapture = usesReflectionBlur() && !!sourceMesh.userData.trialLevel,
         reflectionTarget = createRecordRenderTarget(targetSize, sharedCapture),
         reflectionMatrix = new three.Matrix4(),
@@ -1268,7 +1279,7 @@ export function createGroundReflections({
     const frameStartMs = performance.now(),
       cameraSignature = cameraPose.observe(camera.matrixWorld, camera.projectionMatrix),
       hasCameraChanged = cameraSignature !== lastCameraSignature,
-      currentTargetSize = resolveTargetSize(settings.resolution)
+      currentTargetSize = resolveTargetSize(effectiveResolution())
     onTargetSize(currentTargetSize.width, currentTargetSize.height)
     stats.targetWidth = currentTargetSize.width
     stats.targetHeight = currentTargetSize.height
@@ -1514,7 +1525,7 @@ export function createGroundReflections({
             captureRecord.restoredTexture?.dispose()
             captureRecord.restoredTexture = null
             const previousTarget = captureRecord.map
-            captureRecord.map = createRecordRenderTarget(resolveTargetSize(settings.resolution), false)
+            captureRecord.map = createRecordRenderTarget(resolveTargetSize(effectiveResolution()), false)
             previousTarget?.dispose?.()
             captureRecord.overlay.material.uniforms.reflection.value = captureRecord.map.texture
           }

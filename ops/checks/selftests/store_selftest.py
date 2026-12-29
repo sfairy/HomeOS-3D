@@ -2269,6 +2269,74 @@ def _store_inventory_and_media() -> None:
     report("商店库存口径与商品图片提交后 IO")
 
 
+def _store_locked_product_patch() -> None:
+    """锁定套餐内容的商品：未变化的锁定字段不报 409，实际修改仍拒绝。"""
+    import sys
+    from types import SimpleNamespace
+
+    from fastapi import HTTPException
+
+    from ops.checks.selftests._selftest_harness import ROOT, check, report
+
+    _STORE_BACKEND = ROOT / "homeos-store" / "backend"
+    if str(_STORE_BACKEND) not in sys.path:
+        sys.path.insert(0, str(_STORE_BACKEND))
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+
+    from api.modules.catalog.admin_router import admin_update_product
+    from api.platform.contracts.schemas import AdminProductPatch
+    from api.platform.database.models import Base, Product
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    admin = SimpleNamespace(id=1, email="admin@example.test")
+    with Session(engine) as session:
+        product = Product(
+            name="锁定商品",
+            product_code="locked-product",
+            product_type="base",
+            fulfillment_mode="manual",
+            feature_codes_json="[]",
+            included_product_ids_json="[]",
+            package_contents_locked=True,
+            active=False,
+            requires_license=False,
+        )
+        session.add(product)
+        session.flush()
+
+        unchanged = AdminProductPatch(
+            name="锁定商品-改名",
+            product_type="base",
+            fulfillment_mode="manual",
+            feature_codes=[],
+            included_product_ids=[],
+            package_contents_locked=True,
+            requires_license=False,
+        )
+        result = admin_update_product(product.id, unchanged, session, admin)
+        check(
+            "锁定商品未修改锁定字段时可保存",
+            result["name"] == "锁定商品-改名" and product.package_contents_locked is True,
+            str(result.get("name")),
+        )
+
+        changed = AdminProductPatch(feature_codes=["camera"])
+        try:
+            admin_update_product(product.id, changed, session, admin)
+        except HTTPException as error:
+            raised = error
+        else:
+            raised = None
+        check("锁定商品修改锁定字段仍返回 409", raised is not None and raised.status_code == 409, repr(raised))
+        session.rollback()
+    engine.dispose()
+    report("商店锁定商品差量 PATCH")
+
+
 def main() -> int:
     _store_licensing()
     _store_links()
@@ -2280,6 +2348,7 @@ def main() -> int:
     _store_contract_boundaries()
     _store_payment_integrity()
     _store_inventory_and_media()
+    _store_locked_product_patch()
     report("商店")
     return 0
 

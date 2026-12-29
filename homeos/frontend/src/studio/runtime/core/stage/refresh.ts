@@ -22,6 +22,8 @@ interface StageRefreshDeps {
   exitFocusMode: any
   cancelMarkerDrag: any
   pendingFloorId: any
+  pendingFloorTravel: any
+  setFloorTravelBusy: any
   animateModuleSwitch: any
   syncLockMotion: any
   transformFloorCamera: any
@@ -113,12 +115,26 @@ export function selectFloorCore(deps: StageRefreshDeps, targetFloorId: any) {
     deps.isEditing ||
     deps.isAwaitingFloorViewAdjust ||
     deps.isRangeEditorOpen ||
-    deps.isCameraMoving ||
-    targetFloorId === deps.selectedFloorId ||
     (targetFloorId !== 'all' &&
       !deps.mountOptions.document.floors.some((existingFloor: any) => existingFloor.id === targetFloorId))
   )
     return
+  const pendingFloorTravel = deps.pendingFloorTravel
+  if (targetFloorId === deps.selectedFloorId) {
+    pendingFloorTravel && ((deps.pendingFloorTravel = null), deps.setFloorTravelBusy(null))
+    return
+  }
+  if (pendingFloorTravel?.target === targetFloorId) return
+  // 户型同步 / 重建期间不丢弃点击：只保留最后一次选择，等同步结束后再切层。
+  if (deps.isCameraMoving) {
+    deps.pendingFloorTravel = {
+      target: targetFloorId,
+      exitToHome: false,
+    }
+    deps.setFloorTravelBusy(targetFloorId)
+    return
+  }
+  pendingFloorTravel && ((deps.pendingFloorTravel = null), deps.setFloorTravelBusy(null))
   deps.stopVacuumFollow(false)
   deps.exitFocusMode({
     immediate: true,
@@ -645,5 +661,9 @@ export async function adoptSceneUpdateCore(deps: StageRefreshDeps, sceneUpdateIn
       deps.pendingEditorAction = null
       deps.handleHostMessage(pendingHostMessage)
     }
+    const pendingFloorTravel = deps.pendingFloorTravel
+    deps.pendingFloorTravel = null
+    deps.setFloorTravelBusy(null)
+    pendingFloorTravel && !deps.isControlBusy && !document.hidden && selectFloorCore(deps, pendingFloorTravel.target)
   }
 }

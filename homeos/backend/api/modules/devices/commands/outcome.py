@@ -42,15 +42,6 @@ class ControlOutcome:
     def needs_retry(self) -> bool:
         return self.queued or self.verified is False
 
-    def to_fields(self) -> dict[str, Any]:
-        """给响应体用的扁平字段（前端按这五个判断）。"""
-        return {
-            "applied": self.applied,
-            "verified": self.verified,
-            "queued": self.queued,
-            "rejected": self.rejected,
-            "reason": self.reason,
-        }
 
     def user_message(self) -> str:
         """面向用户的统一文案。三档语义必须可区分。"""

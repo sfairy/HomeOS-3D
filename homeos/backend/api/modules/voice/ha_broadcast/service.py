@@ -257,8 +257,6 @@ class HaMediaAnnounceService:
             logger.warning("Failed to load area mappings for media_player: %s", exc)
         return areas_by_id, entity_area_map
 
-    async def load_area_context(self) -> tuple[dict[str, str], dict[str, str]]:
-        return await self._load_area_context()
 
     def _get_entity(self, entity_id: str) -> dict[str, Any] | None:
         store = self._state_store

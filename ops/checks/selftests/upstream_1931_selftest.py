@@ -153,7 +153,9 @@ def _member_management() -> None:
         _remove_member_from_notify_lists(session, "mom")
         session.commit()
         tasks = {row.id: bool(row.enabled) for row in session.scalars(select(AgentScheduledTask)).all()}
-        notify = session.get(VoiceDeviceGrant, "grant-mom").notify_member_ids
+        grant = session.get(VoiceDeviceGrant, "grant-mom")
+        assert grant is not None
+        notify = grant.notify_member_ids
     check("删除成员停用一次性与周期本人任务", not tasks["once-self"] and not tasks["recurring-self"], repr(tasks))
     check("删除成员保留全屋任务", tasks["recurring-all"], repr(tasks))
     check("删除成员清理音箱默认推送名单", json.loads(notify or "[]") == ["admin"], repr(notify))

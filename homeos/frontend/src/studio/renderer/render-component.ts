@@ -20,6 +20,7 @@ import {
 import { timeCalendarActionComponent } from './controls/time-calendar'
 import { weatherActionComponent } from './weather-forecast'
 import { createSceneActionRequests } from './scene-mode'
+import { gestureTarget, hasGestureTargets } from '../shared/independent-actions'
 import { effectiveAppearance } from '@/studio/shared/day-night/appearance'
 
 export function renderComponent(
@@ -182,6 +183,13 @@ export function renderComponent(
     callEntityService: (...serviceCallParameters: [any, any, any, any?]) =>
       this.callEntityService(...serviceCallParameters),
     sceneActionRequests: (this.sceneActionRequests ||= createSceneActionRequests()),
+    ...(hasGestureTargets(renderComponentRecord)
+      ? {
+          bindSceneGestures: (sceneGestureHost: any, sceneGestureHandler: any) =>
+            this.bindRuntimeActions(sceneGestureHost, renderComponentRecord, sceneGestureHandler),
+          hasTapOverride: !!gestureTarget(renderComponentRecord, 'tap'),
+        }
+      : {}),
     openScenePopup: (scenePopupRecord: any) => this.showScenePopup(scenePopupRecord),
     openCameraPreview: (cameraPreviewComponent: any, cameraPreviewWidth: any, cameraPreviewHeight: any) =>
       this.openInteraction3dCameraPreview(cameraPreviewComponent, cameraPreviewWidth, cameraPreviewHeight),
@@ -483,9 +491,10 @@ export function renderComponent(
       (renderComponentRecord.type === 'light-statistics' &&
         componentHostElement.classList.add('hb-runtime-fitted-hit-area'),
       renderComponentRecord.type !== 'scene-mode' &&
-        Object.values(runtimeActionOptions.actions || {}).some((runtimeActionDefinition) =>
-          componentSupportsAction(runtimeActionOptions, runtimeActionDefinition),
-        ))
+        (hasGestureTargets(runtimeActionOptions) ||
+          Object.values(runtimeActionOptions.actions || {}).some((runtimeActionDefinition) =>
+            componentSupportsAction(runtimeActionOptions, runtimeActionDefinition),
+          )))
     ) {
       componentHostElement.classList.add('interactive')
       let runtimeActionHitboxElement: HTMLElement = componentHostElement

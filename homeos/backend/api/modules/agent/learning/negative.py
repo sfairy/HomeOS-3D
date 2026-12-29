@@ -58,17 +58,6 @@ class NegativeExperienceService:
             self._entries.move_to_end(key)
             return True
 
-    def retry_avoid_count(self, entity_id: str | None, service: str | None) -> int:
-        key = self.fingerprint(entity_id, service)
-        with self._lock:
-            entry = self._entries.get(key)
-            if entry is None:
-                return 0
-            recorded_at, retries = entry
-            if time.monotonic() - recorded_at > self._ttl:
-                self._entries.pop(key, None)
-                return 0
-            return retries
 
     def clear(self) -> None:
         with self._lock:

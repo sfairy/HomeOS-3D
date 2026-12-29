@@ -58,27 +58,6 @@ class _BoundLease:
     issued_at: datetime
     expires_at: datetime
 
-    def active_features(self, now: datetime) -> set[str]:
-        features = self.claims["features"]
-        if "all" in features:
-            return set(BASE_FEATURES)
-        entitlements = self.claims.get("entitlements")
-        if not isinstance(entitlements, list):
-            return set(features)
-        active: set[str] = set()
-        for entry in entitlements:
-            if not (isinstance(entry, dict) and isinstance(entry.get("code"), str)):
-                continue
-            expires_at = entry.get("expiresAt")
-            if expires_at:
-                try:
-                    if parse_timestamp(expires_at) <= now:
-                        continue
-                except LicenseCryptoError:
-                    continue
-            active.add(entry["code"])
-        return active
-
 
 class _ObsoleteResponse(Exception):
     """A different local credential generation already owns the row."""
@@ -238,10 +217,6 @@ class LicenseLeaseMixin(_LicenseLeaseHost):
         estimated = server_time + timedelta(seconds=time.monotonic() - received_at)
         return abs((now - estimated).total_seconds()) > self.settings.license_clock_skew_seconds
 
-    @staticmethod
-    def _signed_timestamp(payload: dict, key: str) -> datetime | None:
-        """兼容入口：实现见 ``status_view.signed_timestamp``。"""
-        return signed_timestamp(payload, key)
 
     @staticmethod
     def _mask_email(email: str | None) -> str | None:

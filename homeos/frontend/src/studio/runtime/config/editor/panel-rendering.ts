@@ -400,6 +400,7 @@ export function attachEditorPanelRendering(editorHost: any) {
       configurationFeedback.failed(new Error(floorHeatingError))
       return
     }
+    if (editorHost.reconcileLightCombinations?.(true)) renderPanel()
     const savedSnapshot = configurationFeedback.capture()
     editorHost.isSaving = true
     saveButtonElement.disabled = true

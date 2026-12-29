@@ -7,7 +7,13 @@ import { bindPickerRow, openDeviceCategoryPicker } from './picker-row'
 import { resolveDeviceCategoryProfile } from './device-category-choices'
 import { configurationProgress } from '../configuration-progress'
 import { createCurtainGroup, curtainGroupCandidates, curtainGroupEntryId } from '../../devices/cover/cover'
-import { createLightCombination, lightEntries } from '@/studio/shared/light-combinations'
+import {
+  createLightCombination,
+  incompatibleLight,
+  lightEntries,
+  MAX_COMBINATION_LIGHTS,
+} from '@/studio/shared/light-combinations'
+import { lightState } from '../../devices/light/light'
 import { windowBindingHint } from '@/studio/shared/scene/window/models'
 import { randomUUID } from '@/core/base/random-uuid'
 import { withFixedLightEffects } from '@/studio/bridge/presets'
@@ -541,16 +547,38 @@ export function openCurtainGroupDialog(deps: PanelDialogsDeps, onCancel: any) {
   curtainGroupDialogElement.showModal()
 }
 
+/** 灯光不支持色温且为彩灯时不可加入组合（与舞台运行时同口径）。 */
+export function editorLightIncompatible(editorHost: any, lightItem: any): boolean {
+  const entityId = lightItem?.entityId
+  if (!entityId?.startsWith('light.')) return false
+  const stateStore = editorHost.latestStates || editorHost.states,
+    entityState = stateStore?.get?.(entityId) ?? stateStore?.[entityId]
+  if (entityState?.available === false || entityState?.newState?.available === false) return false
+  const catalogEntry = (editorHost.entities || []).find((entity: any) => entity.entityId === entityId) || {
+    entityId: entityId,
+  }
+  return incompatibleLight(lightState(entityId, entityState, catalogEntry))
+}
+
 /** 灯光组合候选：同层、未成组（或未属于当前组合）的单灯。 */
-export function lightCombinationCandidates(properties: any, lightOrCombination: any): any[] {
+export function lightCombinationCandidates(
+  properties: any,
+  lightOrCombination: any,
+  isIncompatible?: (light: any) => unknown,
+): any[] {
   const lightList = properties?.lights || []
-  return lightEntries({ lights: lightList, lightCombinations: properties?.lightCombinations || [] }).filter(
+  return lightEntries(
+    { lights: lightList, lightCombinations: properties?.lightCombinations || [] },
+    isIncompatible,
+  ).filter(
     (entry: any) =>
       entry.floorId === lightOrCombination.floorId && !entry.isLightCombination && entry.id !== lightOrCombination.id,
   )
 }
 
-/** 创建灯光组合 / 向已有组合追加成员（上游 `zi`，支持跨页多选与搜索）。 */
+const LIGHT_COMBINATION_INCOMPATIBLE_NOTE = '不支持色温的彩灯无法加入组合。'
+
+/** 创建灯光组合 / 向已有组合追加成员（上游 `Ui`，支持跨页多选、搜索、上限 6 盏与不兼容彩灯拦截）。 */
 export function openLightCombinationDialog(deps: PanelDialogsDeps, target: any, addToExisting = false) {
   const { editorHost, closeAddDialog, refreshEditorPreview, renderPanel } = deps
   if (
@@ -563,8 +591,21 @@ export function openLightCombinationDialog(deps: PanelDialogsDeps, target: any, 
     return
   if (editorHost.deviceKind !== 'light') return
   const draftProperties = editorHost.draftProperties
-  const candidates = lightCombinationCandidates(draftProperties, target)
-  if (!candidates.length) return
+  const maxSelectable = MAX_COMBINATION_LIGHTS - (addToExisting ? target.memberIds.length : 1)
+  const isIncompatibleLight = (lightItem: any) => editorLightIncompatible(editorHost, lightItem)
+  const candidates = lightCombinationCandidates(draftProperties, target, isIncompatibleLight)
+  if (!candidates.length || maxSelectable <= 0) return
+  const lightList = draftProperties.lights || []
+  const membersIncompatible = () =>
+    addToExisting
+      ? (target.memberIds || []).some((memberId: string) =>
+          isIncompatibleLight(lightList.find((light: any) => light.id === memberId)),
+        )
+      : isIncompatibleLight(lightList.find((light: any) => light.id === target.id) || target)
+  if (membersIncompatible()) {
+    editorHost.configurationFeedback?.message?.(LIGHT_COMBINATION_INCOMPATIBLE_NOTE, 'error')
+    return
+  }
   const doc: Document = editorHost.editorDialogElement?.ownerDocument || document
   const dialog = doc.createElement('dialog') as HTMLDialogElement
   dialog.className = 'settings-dialog i3d-add-dialog i3d-light-chooser'
@@ -582,9 +623,10 @@ export function openLightCombinationDialog(deps: PanelDialogsDeps, target: any, 
   tools.className = 'i3d-light-chooser-tools'
   const note = doc.createElement('p')
   note.className = 'i3d-note'
-  note.textContent = addToExisting
+  const selectionContext = addToExisting
     ? `添加到“${target.label || '灯光组合'}”`
     : `选择与“${target.label || target.entityId || '灯光'}”组合的灯光`
+  note.textContent = `最多可选 ${maxSelectable} 盏 · ${selectionContext}`
   const searchInput = doc.createElement('input')
   searchInput.type = 'search'
   searchInput.placeholder = '搜索灯光名称或实体 ID'
@@ -606,30 +648,44 @@ export function openLightCombinationDialog(deps: PanelDialogsDeps, target: any, 
   confirmButton.className = 'primary'
   confirmButton.textContent = addToExisting ? '添加' : '确认创建'
   confirmButton.disabled = true
-  const rows: Array<{ row: HTMLElement; terms: string }> = []
+  const rows: Array<{ row: HTMLElement; checkbox: HTMLInputElement; blocked: boolean; terms: string }> = []
   const emptyNote = doc.createElement('p')
   emptyNote.className = 'i3d-note'
   emptyNote.textContent = '没有匹配的灯光'
   emptyNote.hidden = true
+  const syncSelectionState = () => {
+    let reachedLimit = selectedIds.size >= maxSelectable
+    for (const rowState of rows) {
+      rowState.checkbox.disabled = rowState.blocked || (!rowState.checkbox.checked && reachedLimit)
+    }
+    confirmButton.disabled = !selectedIds.size
+    checkedLabel.textContent = `已选 ${selectedIds.size} 盏`
+  }
   for (const candidate of candidates) {
     const row = doc.createElement('label')
     const textWrap = doc.createElement('span')
     const name = doc.createElement('strong')
     name.textContent = candidate.label || '灯光'
     const entity = doc.createElement('small')
-    entity.textContent = candidate.entityId || '未绑定'
+    const blocked = isIncompatibleLight(candidate)
+    const entityText = candidate.entityId || '未绑定'
+    entity.textContent = blocked ? `${entityText} · ${LIGHT_COMBINATION_INCOMPATIBLE_NOTE}` : entityText
     textWrap.append(name, entity)
     const checkbox = doc.createElement('input')
     checkbox.type = 'checkbox'
+    checkbox.disabled = blocked
     checkbox.addEventListener('change', () => {
+      if (checkbox.checked && (blocked || selectedIds.size >= maxSelectable)) {
+        checkbox.checked = false
+        return
+      }
       if (checkbox.checked) selectedIds.add(candidate.id)
       else selectedIds.delete(candidate.id)
-      confirmButton.disabled = !selectedIds.size
-      checkedLabel.textContent = `已选 ${selectedIds.size} 盏`
+      syncSelectionState()
     })
     row.append(checkbox, textWrap)
     body.append(row)
-    rows.push({ row, terms: `${name.textContent} ${entity.textContent}`.toLowerCase() })
+    rows.push({ row, checkbox, blocked, terms: `${name.textContent} ${entityText}`.toLowerCase() })
   }
   body.append(emptyNote)
   searchInput.addEventListener('input', () => {
@@ -644,18 +700,25 @@ export function openLightCombinationDialog(deps: PanelDialogsDeps, target: any, 
       !editorHost.isAccessAllowed ||
       editorHost.addDialogState !== dialog ||
       editorHost.deviceKind !== 'light' ||
-      !selectedIds.size
+      !selectedIds.size ||
+      selectedIds.size > maxSelectable
     )
       return
     const currentLightList = editorHost.draftProperties.lights || []
     const combos = editorHost.draftProperties.lightCombinations || []
+    if (membersIncompatible()) {
+      checkedLabel.textContent = LIGHT_COMBINATION_INCOMPATIBLE_NOTE
+      return
+    }
     const candidateIds = new Set(
-      lightCombinationCandidates(editorHost.draftProperties, target).map((entry) => entry.id),
+      lightCombinationCandidates(editorHost.draftProperties, target, isIncompatibleLight).map((entry) => entry.id),
     )
     const selected = [...selectedIds].filter((id) => candidateIds.has(id))
-    if (!selected.length) {
-      headingTitle.textContent = '所选灯光已变化，请重新选择。'
-      confirmButton.disabled = true
+    if (
+      !selected.length ||
+      selected.some((id) => isIncompatibleLight(currentLightList.find((light: any) => light.id === id)))
+    ) {
+      checkedLabel.textContent = LIGHT_COMBINATION_INCOMPATIBLE_NOTE
       return
     }
     if (addToExisting) {
@@ -663,6 +726,13 @@ export function openLightCombinationDialog(deps: PanelDialogsDeps, target: any, 
       if (!current || current.floorId !== target.floorId) {
         headingTitle.textContent = '该组合已变更，请重新选择。'
         confirmButton.disabled = true
+        return
+      }
+      if (
+        current.memberIds.length >= MAX_COMBINATION_LIGHTS ||
+        current.memberIds.length + selected.length > MAX_COMBINATION_LIGHTS
+      ) {
+        checkedLabel.textContent = `每组最多 ${MAX_COMBINATION_LIGHTS} 盏灯`
         return
       }
       current.memberIds = [...new Set([...current.memberIds, ...selected])]

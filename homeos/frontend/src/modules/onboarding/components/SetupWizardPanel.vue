@@ -57,7 +57,11 @@
       <div :class="['sw-content', `sw-content--${stepTone}`]">
         <Transition name="sw-step" mode="out-in">
           <div :key="stepMeta.id" class="sw-content__inner">
-            <ConnectionStep v-if="stepMeta.id === 'connection'" :status="status" />
+            <ConnectionStep
+              v-if="stepMeta.id === 'connection'"
+              :status="status"
+              :refresh-status="refreshStatus"
+            />
 
             <SecurityStep
               v-else-if="stepMeta.id === 'security'"

@@ -46,6 +46,19 @@ export function updateNotificationSettings(payload: Record<string, unknown>, con
   return apiPut('/notifications/settings', payload, config)
 }
 
+/** 当前用户通知偏好（与后端 _TOGGLE_KEYS 对齐）。 */
+export interface NotificationPreferences {
+  globalNotifyEnabled?: boolean
+  importantNotifyEnabled?: boolean
+  offlineNotifyEnabled?: boolean
+  lowBatteryNotifyEnabled?: boolean
+}
+
+/** 更新当前用户通知偏好（不影响全局开关与免打扰时段）。 */
+export function updateNotificationPreferences(payload: NotificationPreferences, config?: ApiRequestConfig) {
+  return apiPut('/notifications/preferences', payload, config)
+}
+
 /** 标记单条通知已读。 */
 export function markNotificationRead(id: string | number, config?: ApiRequestConfig) {
   return apiPost(`/notifications/${id}/read`, undefined, config)

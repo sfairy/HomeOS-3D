@@ -697,7 +697,7 @@ function createStudio(
       })
     }
     if (optionsRow.childElementCount) section.append(optionsRow)
-    section.append(buildRange('roughness'))
+    if (!slot.colorOnly) section.append(buildRange('roughness'))
     if (slot.metalness) section.append(buildRange('metalness'))
     if (slot.tone) section.append(buildRange('tone'))
     return section
