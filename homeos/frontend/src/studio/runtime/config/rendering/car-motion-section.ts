@@ -85,7 +85,7 @@ export const CAR_REBIND_WARNING =
 /** 开合件未配置时的说明。 */
 export const CAR_OPENING_EMPTY_NOTE = '未配置的开合件不动作。只有轿车与 SUV 有可开合的四门两舱；电瓶车不支持。'
 
-export type VehicleStateReading = {
+type VehicleStateReading = {
   raw: string
   available: boolean
   display?: string
@@ -93,7 +93,7 @@ export type VehicleStateReading = {
   automatic?: boolean
 }
 
-export type VehicleStateMappingGroup = readonly [key: string, valueLabel: string, fieldLabel: string]
+type VehicleStateMappingGroup = readonly [key: string, valueLabel: string, fieldLabel: string]
 
 type VehicleEntityPickerOptions = {
   trigger: HTMLElement

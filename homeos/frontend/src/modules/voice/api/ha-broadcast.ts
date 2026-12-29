@@ -2,7 +2,7 @@
 import type { AxiosRequestConfig } from 'axios'
 import { apiGet, apiPost, apiPut } from '../../../core/http/index'
 
-export interface HaBroadcastSpeaker {
+interface HaBroadcastSpeaker {
   entityId: string
   enabled: boolean
   areaId: string | null
@@ -29,7 +29,7 @@ export interface HaBroadcastConfig {
   speakers: HaBroadcastSpeaker[]
 }
 
-export interface HaBroadcastSettingsResult {
+interface HaBroadcastSettingsResult {
   lanBaseUrl: string | null
   resolvedLanBaseUrl: string | null
   lanBaseUrlSource: string
@@ -46,7 +46,7 @@ export interface HaBroadcastSpeakerPatch {
   restoreAfterPlay?: boolean
 }
 
-export interface HaBroadcastTestResult {
+interface HaBroadcastTestResult {
   ok: boolean
   status: 'delivered' | 'offline' | 'failed' | string
   audioUrl?: string | null

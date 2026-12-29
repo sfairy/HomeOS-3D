@@ -79,7 +79,7 @@ function applyInteractionQualityLevel(runtime: StudioAppRuntime, level: number) 
 }
 
 /** 每帧调用：只在交互进行中采样真实帧间隔，驱动连续超预算判定与分级降档。 */
-export function recordInteractionFrame(runtime: StudioAppRuntime, frameTimestampMs: number, isInteracting: boolean) {
+function recordInteractionFrame(runtime: StudioAppRuntime, frameTimestampMs: number, isInteracting: boolean) {
   const appCtx = runtime.appCtx
   if (!appCtx.threeRenderer) return
   if (!isInteracting) {
@@ -138,7 +138,7 @@ export function scheduleInteractionQualityRestore(runtime: StudioAppRuntime) {
   }, INTERACTION_RESTORE_STABLE_MS)
 }
 
-export function restoreInteractionQuality(runtime: StudioAppRuntime) {
+function restoreInteractionQuality(runtime: StudioAppRuntime) {
   const appCtx = runtime.appCtx
   if (appCtx.isDisposed) return
   if (appCtx.isRenderSuppressed) {
@@ -269,7 +269,7 @@ export function setRenderPixelRatio(runtime: Pick<StudioAppRuntime, 'appCtx'>, t
 let renderStatsOutputElement: HTMLOutputElement | null = null
 
 /** 诊断 JSON：静置/运动像素比、画布与反射目标尺寸、捕获预算与交互期重分配计数（仅诊断开关下输出）。 */
-export function publishRenderPipelineDiagnostics(runtime: StudioAppRuntime) {
+function publishRenderPipelineDiagnostics(runtime: StudioAppRuntime) {
   if ((!runtime.isPerformanceDiagnostics && !runtime.isRenderStatsTest) || !runtime.appCtx.threeRenderer) return
   const domElement = runtime.appCtx.threeRenderer.domElement,
     appCtx = runtime.appCtx

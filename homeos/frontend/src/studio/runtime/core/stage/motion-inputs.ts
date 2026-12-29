@@ -8,7 +8,7 @@ import { createWindowOpenerResolver, windowContacts } from '../../devices/window
 
 const EMPTY_STAGE_BINDINGS: any[] = []
 
-export interface StageMotionInputDeps {
+interface StageMotionInputDeps {
   getCtx: () => any
   getMountOptions: () => any
   getStageModelIndex: () => any

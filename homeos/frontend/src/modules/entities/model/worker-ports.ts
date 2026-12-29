@@ -13,7 +13,7 @@ import type {
 } from '@/modules/entities/model/entity'
 import type { NormalizedWsBatchItem, WsDeltaChange } from '@/modules/entities/model/state'
 
-export interface DerivedWorkerPort {
+interface DerivedWorkerPort {
   rebuildDerivedSnapshot(
     entities: EntitiesMap,
     opts?: { deferSecondary?: boolean },
@@ -28,7 +28,7 @@ export interface DerivedWorkerPort {
   dispose(): void
 }
 
-export interface IngestWorkerPort {
+interface IngestWorkerPort {
   normalizeWsBatchChanges(changes: WsDeltaChange[], entities: EntitiesMap): Promise<NormalizedWsBatchItem[]>
   dispose(): void
 }

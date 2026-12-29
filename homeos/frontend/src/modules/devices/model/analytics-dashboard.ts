@@ -252,7 +252,7 @@ const EMPTY_EVENTS: EventLogStats = {
  * @param visible 可选的可见性开关；为 false 时跳过请求与 watch 自动触发。
  * @returns loading / error / summary / eventsStats / refresh。
  */
-export function useDeviceAnalyticsDashboard(days: Ref<number>, visible?: Ref<boolean>) {
+function useDeviceAnalyticsDashboard(days: Ref<number>, visible?: Ref<boolean>) {
   const loading = ref(false)
   const error = ref('')
   const summary = ref<DeviceAnalyticsSummary>({ ...EMPTY_SUMMARY })

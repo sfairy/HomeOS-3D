@@ -186,7 +186,7 @@ function emitFloorMetadata(editorId: string, failed = false) {
   for (const listener of floorMetadataListenersById.get(editorId) || [])
     listener(getInteraction3dFloorMetadata(editorId), failed)
 }
-export function getInteraction3dFloorMetadata(editorId: string) {
+function getInteraction3dFloorMetadata(editorId: string) {
   const metadata = floorMetadataById.get(editorId)?.metadata
   if (!metadata) return
   const { floorGap, uniformOverviewStack, floors = [] } = metadata

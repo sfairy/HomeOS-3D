@@ -2,14 +2,14 @@
  *  把位移换算成 `popupLayout` 的 x / y 百分比并回传给编辑器。 */
 import { POPUP_DRAG_BLOCKED_SELECTOR, clamp, popupPercentFromLayout } from '@/studio/shared/popup-drag-core'
 
-export interface PopupDragPlacement {
+interface PopupDragPlacement {
   custom: true
   x: number
   y: number
 }
 
 /** 舞台每次布局同步后写回的弹窗几何（逻辑坐标，未乘展示缩放）。 */
-export interface PopupDragGeometry {
+interface PopupDragGeometry {
   focusedItemId: string
   documentId: string
   keys: string[]
@@ -46,11 +46,7 @@ interface PopupDragDeps {
 const INTERACTIVE_SELECTOR = POPUP_DRAG_BLOCKED_SELECTOR
 
 /** 由弹窗左上角逻辑坐标反算 `x / y` 百分比（与 `popupPlacement` 的映射互逆）。 */
-export function popupPercentFromPosition(
-  geometry: PopupDragGeometry,
-  left: number,
-  top: number,
-): { x: number; y: number } {
+function popupPercentFromPosition(geometry: PopupDragGeometry, left: number, top: number): { x: number; y: number } {
   return popupPercentFromLayout(geometry, left, top)
 }
 

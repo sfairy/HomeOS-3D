@@ -66,7 +66,7 @@ export function effectsCatalogEntry(entities: readonly { entityId?: string }[], 
 }
 
 /** 媒体设备在面板文案里的名字：电视 / 投影仪。 */
-export function mediaDeviceLabel(deviceKind: string, fallback = '媒体设备') {
+function mediaDeviceLabel(deviceKind: string, fallback = '媒体设备') {
   return mediaDeviceProfile(deviceKind)?.label || fallback
 }
 

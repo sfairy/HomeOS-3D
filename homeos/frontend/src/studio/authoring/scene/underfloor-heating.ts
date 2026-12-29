@@ -148,7 +148,7 @@ function buildUnderfloorHeatingPaths(
 /**
  * 盘管的一条折线（世界坐标，米）。
  *
- * 与 `resolveHeatingPolylines` / `shouldRenderHeating` 一起从 `plan/floor-finish.ts`
+ * 与 `resolveHeatingPolylines` 一起从 `plan/floor-finish.ts`
  * 搬到这里：它们算的是「渲染要用的盘管折线」，属于场景层；留在数据层会让
  * `plan/` 反向 import `scene/`（`plan/floor-finish` ↔ `scene/studio-underfloor-heating`
  * 因此成环，跨 chunk 的循环 import 会让被 import 的 `const` 在初始化前读到 undefined）。
@@ -171,13 +171,4 @@ export function resolveHeatingPolylines(
   return segments.map((segment) => ({
     points: [toWorld(segment.from), toWorld(segment.to)],
   }))
-}
-
-/**
- * 这一层是否该画盘管。
- *
- * 三个条件缺一不可：楼层开关打开、有分区、盘管段数为正（区域太小铺不下时为空）。
- */
-export function shouldRenderHeating(floorRecord: FloorRenderRecord | null | undefined, polylineCount: number): boolean {
-  return floorRecord?.underfloorHeating === true && polylineCount > 0
 }

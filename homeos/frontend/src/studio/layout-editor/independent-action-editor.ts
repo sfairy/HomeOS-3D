@@ -20,7 +20,7 @@ import {
   editorEntityPickerPage,
 } from '../shared/picker/editor-picker-pagination'
 
-export const ACTION_CATEGORIES: Record<string, string> = {
+const ACTION_CATEGORIES: Record<string, string> = {
   all: '全部',
   script: '脚本',
   scene: '场景',
@@ -29,13 +29,13 @@ export const ACTION_CATEGORIES: Record<string, string> = {
   device: '开关与按钮',
 }
 
-export function actionCategoryForDomain(domain: string): string {
+function actionCategoryForDomain(domain: string): string {
   if (['script', 'scene', 'automation'].includes(domain)) return domain
   if (['switch', 'button'].includes(domain)) return 'device'
   return 'helper'
 }
 
-export interface IndependentActionEditorDeps {
+interface IndependentActionEditorDeps {
   renderCopyBackupDialog: (payload: any) => any
   requestJson: (path: string, options?: any) => Promise<any>
   getEntities: () => any[]
@@ -49,7 +49,7 @@ export interface IndependentActionEditorDeps {
   document?: Document
 }
 
-export type ScriptActionsInspectorSync = (owner: any) => void
+type ScriptActionsInspectorSync = (owner: any) => void
 
 /** 检查器里的「独立动作」区块控制器：`sync(owner)` 负责显隐与按钮文案。 */
 export function createScriptActionsInspector(
@@ -124,7 +124,7 @@ function createButtonFrom(doc: Document, textContent: string, onClick: () => voi
 }
 
 /** 动作参数表单构建器（与上游 `RF` 同口径）。`container` 会被清空并写入字段。 */
-export function buildActionParams(
+function buildActionParams(
   container: HTMLElement,
   domain: string,
   operation: string,
@@ -216,7 +216,7 @@ export function buildActionParams(
   return () => ({})
 }
 
-export interface ConfigureActionTargetArgs {
+interface ConfigureActionTargetArgs {
   targetButton: HTMLElement
   entityId: string
   name: string
@@ -229,7 +229,7 @@ export interface ConfigureActionTargetArgs {
 }
 
 /** 打开动作配置弹窗；单操作实体（脚本 / 场景 / 按钮等）直接保存不弹窗。 */
-export function configureActionTarget({
+function configureActionTarget({
   targetButton,
   entityId,
   name,

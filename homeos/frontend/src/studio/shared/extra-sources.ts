@@ -23,7 +23,7 @@ export interface ExtraControlRecord {
 }
 
 /** 带设备归属的实体目录条目。 */
-export interface ExtraSourceEntityLike {
+interface ExtraSourceEntityLike {
   entityId?: string
   deviceId?: string
   device_id?: string
@@ -34,7 +34,7 @@ export interface ExtraSourceEntityLike {
   syncStatus?: string
 }
 
-export interface ExtraSourceBindingLike {
+interface ExtraSourceBindingLike {
   entityId?: string
   deviceId?: string
   device_id?: string
@@ -44,7 +44,7 @@ export interface ExtraSourceBindingLike {
   extraControls?: ExtraControlRecord[]
 }
 
-export type ExtraSourceLookup =
+type ExtraSourceLookup =
   | ReadonlyMap<string, { deviceId?: string; device_id?: string } | undefined>
   | ReadonlyArray<{ entityId?: string; deviceId?: string; device_id?: string }>
 

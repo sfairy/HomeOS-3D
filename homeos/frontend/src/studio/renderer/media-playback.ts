@@ -24,7 +24,7 @@ export const SPEAKER_FEATURES = Object.freeze({
   search_media: 4194304,
 })
 
-export type SpeakerFeatureName = keyof typeof SPEAKER_FEATURES
+type SpeakerFeatureName = keyof typeof SPEAKER_FEATURES
 
 export function mediaServiceAvailable(state: any, feature: SpeakerFeatureName | string): boolean {
   if (!state?.state || state.available === false || ['off', 'unavailable', 'unknown'].includes(state.state)) {

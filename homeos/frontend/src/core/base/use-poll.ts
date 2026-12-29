@@ -6,7 +6,7 @@ import { configEpoch, getWidgetPollInterval } from '@/core/config/frontend-confi
 /** 未显式提供 key 时用于生成唯一轮询键的自增序号。 */
 let pollSequence = 0
 
-export interface PollOptions {
+interface PollOptions {
   /** 调度器任务键；相同 key 会覆盖旧任务，缺省时生成唯一键。 */
   key?: string
   /** 页面隐藏时是否暂停（默认交给调度器的可见性语义）。 */

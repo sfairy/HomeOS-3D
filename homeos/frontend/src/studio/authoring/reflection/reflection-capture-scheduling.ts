@@ -1,4 +1,4 @@
-export interface CaptureCandidate {
+interface CaptureCandidate {
   /** 可见受体在屏幕上的近似覆盖面积（NDC 半径平方，越大越显眼）。 */
   coverage?: number
   /** 连续被预算推迟的帧数：用来抬高低优先级记录的优先级，避免饿死。 */
@@ -9,7 +9,7 @@ export interface CaptureCandidate {
   hasCapture?: boolean
 }
 
-export interface CaptureSelection<T> {
+interface CaptureSelection<T> {
   /** 本帧要重捕的记录。 */
   records: T[]
   /** 本帧被推迟的记录数：>0 时收尾必须继续 requestFrame。 */

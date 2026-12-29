@@ -60,7 +60,7 @@ function resetDbPromise(): void {
 }
 
 /** 实体 ID 的稳定桶编号（FNV-1a），与实体集合增删无关。 */
-export function entityCacheBucketOf(entityId: string): number {
+function entityCacheBucketOf(entityId: string): number {
   let hash = 2166136261
   for (let i = 0; i < entityId.length; i++) {
     hash ^= entityId.charCodeAt(i)

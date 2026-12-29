@@ -3,7 +3,7 @@
 /** 渲染 DisplayView 的路由名：这些页面按整屏大屏语义给 <html> 加 display-embedded。 */
 export const DISPLAY_FAMILY_ROUTES = new Set(['dashboard', 'display', 'homeos'])
 /** 渲染 3D 编辑器 / 绘制台的路由名：这些页面按 1020px 基准缩放并加 editor-viewport-fit。 */
-export const EDITOR_FAMILY_ROUTES = new Set(['studio', 'studio-editor', 'stage'])
+const EDITOR_FAMILY_ROUTES = new Set(['studio', 'studio-editor', 'stage'])
 
 /** 正向 body class 已迁路由 meta.bodyClass（router/index.ts 的 stage 先例），这里只保留非 meta 化的回收与档位切换。 */
 export function applyRouteClassRecycle(to: { name?: unknown; path?: unknown; query?: Record<string, unknown> }): void {

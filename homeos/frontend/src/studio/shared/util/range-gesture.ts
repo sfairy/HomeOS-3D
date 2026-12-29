@@ -5,7 +5,7 @@
  * 松手时若值没变则还原，若资源边界（min/max/step）或外部状态在拖拽期间变化则取消并还原，
  * 否则调用 `commit(Number(input.value))`。键盘输入仍走原生 input/change。
  */
-export type RangeGestureOptions = {
+type RangeGestureOptions = {
   capture: () => () => boolean
   enabled: () => boolean
   preview: () => void

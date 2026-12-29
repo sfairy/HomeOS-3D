@@ -17,7 +17,7 @@ const defaultCapabilitiesByDomain: Record<string, any[]> = {
   },
   capabilityAdapterByDomain = new Map<string, any>()
 
-export function deviceCapabilityAdapter(lookupDomain: any) {
+function deviceCapabilityAdapter(lookupDomain: any) {
   return capabilityAdapterByDomain.get(String(lookupDomain || '')) || null
 }
 const resolveDomain = (rawEntityId: any) => String(rawEntityId || '').split('.')[0]

@@ -6,13 +6,13 @@ export const SCRIPT_GESTURES = Object.freeze({
   hold: '长按',
 })
 
-export type ScriptGesture = keyof typeof SCRIPT_GESTURES
+type ScriptGesture = keyof typeof SCRIPT_GESTURES
 
 export interface ScriptTarget {
   entityId: string
 }
 
-export interface ScriptActionOwner {
+interface ScriptActionOwner {
   type?: string
   scriptActions?: Partial<Record<ScriptGesture, ScriptTarget>>
   independentActions?: Partial<Record<ScriptGesture, any>>

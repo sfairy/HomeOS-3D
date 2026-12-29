@@ -495,7 +495,7 @@ function carStateLabels(rawState: string, displayLabel: string, extraLabels: rea
 }
 
 /** 在家/离家的显示文字：`binary_sensor` 按 device_class=presence，跟踪器按 home/not_home。 */
-export function carPresenceDisplay(entityId: string, entityState: any, displayLabel = ''): string[] {
+function carPresenceDisplay(entityId: string, entityState: any, displayLabel = ''): string[] {
   const rawState = entityState?.state == null ? '' : String(entityState.state).trim()
   if (!hasUsableState(entityState)) return []
   const domain = entityId.split('.')[0]
@@ -509,7 +509,7 @@ export function carPresenceDisplay(entityId: string, entityState: any, displayLa
 }
 
 /** 开合的显示文字：只有 `binary_sensor.door/window/...` 参与。 */
-export function carOpeningDisplay(entityId: string, entityState: any, displayLabel = ''): string[] {
+function carOpeningDisplay(entityId: string, entityState: any, displayLabel = ''): string[] {
   if (!hasUsableState(entityState)) return []
   const rawState = String(entityState.state).trim()
   const deviceClass = entityState.attributes?.device_class

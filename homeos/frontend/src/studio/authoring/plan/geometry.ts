@@ -1894,7 +1894,7 @@ export function doorLeafRotation(doorLeaf: any, swingRadians = Math.PI / 2) {
 const CORNER_OPENING_GAP_TOLERANCE = 0.005,
   CORNER_ENDPOINT_TOLERANCE = 0.001
 
-export interface CornerWallOpeningCut {
+interface CornerWallOpeningCut {
   wallId: string
   width: number
   t: number

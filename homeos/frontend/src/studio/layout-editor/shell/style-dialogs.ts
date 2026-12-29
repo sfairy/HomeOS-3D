@@ -216,7 +216,7 @@ const iconButtonKindLabel = (deps: StyleDialogsDeps, component: any) =>
       ? '设备按钮'
       : '图标按钮'
 
-export const STYLE_APPLY_TARGETS = {
+const STYLE_APPLY_TARGETS = {
   panelFrame: {
     types: ['panel-frame'],
     title: () => '应用底图框设置',
@@ -344,7 +344,7 @@ export const STYLE_APPLY_TARGETS = {
 } satisfies Record<string, StyleApplyTarget>
 
 /** 七类控件共用的「应用样式」弹窗骨架：写标题/目标行/摘要、列属性、列可套用目标、清提示、记来源。 */
-export function beginStyleApplyDialog(deps: StyleDialogsDeps, target: StyleApplyTarget) {
+function beginStyleApplyDialog(deps: StyleDialogsDeps, target: StyleApplyTarget) {
   const component = deps.removedComponent()
   if (!component || !target.types.includes(component.type)) return
   if (target.guard && !target.guard(deps, component)) return

@@ -127,7 +127,7 @@ export function createChunkNameAllocator() {
 
 /** 主应用前端的「旁路 → 线上」发布：覆盖拷贝、修剪陈旧产物、复用未变内容的预压缩 sidecar。发布顺序不能变：先拷贝资源、最后 `index.html`（新外壳上线时新 hash chunk 必须已经在了），再按旁路清单修剪旧 hash 文件 / 旧 sidecar。 */
 
-export interface PublishFrontendOptions {
+interface PublishFrontendOptions {
   /** 本轮构建的旁路目录（`frontend.building.<pid>`）。 */
   staging: string
   /** 线上目录（`dist/homeos/frontend`），保留不删。 */
@@ -162,7 +162,7 @@ export function publishFrontendEntries(options: PublishFrontendOptions): void {
 /** 复用「源文件内容未变」的预压缩 sidecar（`.br` / `.gz`）。所以这里只复用**逐字节相同**的源文件，并且要求 sidecar 当时确实由这份内容产出（sidecar mtime 与源文件对齐 —— 与 `precompress-static.mjs` 的幂等口径完全一致）。 */
 
 /** 把 `liveRoot` 里仍有效的 sidecar 拷进本次旁路 `stagingRoot`（发布时随旁路一起上线）。 */
-export function adoptUnchangedSidecars(liveRoot: string, stagingRoot: string): string[] {
+function adoptUnchangedSidecars(liveRoot: string, stagingRoot: string): string[] {
   if (!fs.existsSync(liveRoot) || !fs.existsSync(stagingRoot)) return []
   const adopted: string[] = []
   const stack = [stagingRoot]
@@ -202,7 +202,7 @@ export function adoptUnchangedSidecars(liveRoot: string, stagingRoot: string): s
 }
 
 /** 发布完成后，把复用 sidecar 的 mtime 对齐到线上新源文件。`fs.cpSync` 不保留时间戳，源文件在发布时会被写上新 mtime；不对齐的话，precompress 会把刚复用的 sidecar 全部判成「过期」，等于没省下压缩成本，`--check` 也过不了。 */
-export function syncSidecarMtimes(root: string, relativePaths: readonly string[]): void {
+function syncSidecarMtimes(root: string, relativePaths: readonly string[]): void {
   if (relativePaths.length === 0) return
   for (const relative of relativePaths) {
     const source = path.join(root, relative)

@@ -27,7 +27,7 @@ export function getCachedMaterialTheme(themeId: unknown): MaterialThemeDocument 
 }
 
 /** 替换整个主题缓存；调用方应随后同步选择器与选项组。 */
-export function replaceCachedMaterialThemes(items: unknown): MaterialThemeDocument[] {
+function replaceCachedMaterialThemes(items: unknown): MaterialThemeDocument[] {
   themeCache.clear()
   for (const raw of Array.isArray(items) ? items : []) {
     const theme = normalizeMaterialThemeDocument(raw)

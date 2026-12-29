@@ -5,7 +5,7 @@ import type { LightCombinationConfig, LightCombinationEntry } from './interactio
 /** 单个灯光组合最多容纳的灯数（与后端校验一致）。 */
 export const MAX_COMBINATION_LIGHTS = 6
 
-export interface LightEntryLike {
+interface LightEntryLike {
   id: string
   floorId?: string
   entityId?: string
@@ -66,7 +66,7 @@ export function lightEntries<Item extends LightEntryLike>(
 }
 
 /** 灯光组合 id 前缀 + 唯一后缀。 */
-export function lightCombinationId(suffix: string): string {
+function lightCombinationId(suffix: string): string {
   return `light-combo:${suffix}`
 }
 

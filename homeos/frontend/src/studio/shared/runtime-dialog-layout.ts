@@ -8,7 +8,7 @@ export const WEATHER_CALENDAR_LANDSCAPE = Object.freeze({
   designHeight: 540,
 })
 
-export type RuntimeDialogSizing = {
+type RuntimeDialogSizing = {
   layout: string
   designWidth: number
   designHeight: number

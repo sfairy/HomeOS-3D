@@ -22,7 +22,7 @@
  */
 
 /** 一次指令的完整状态。字段名与上游一致，便于对照 `.das` 常量。 */
-export type CoverOperation = {
+type CoverOperation = {
   token: number
   /** 目标位置；`null` = 停止（上游用 null 表达 stop）。 */
   target: number | null
@@ -53,7 +53,7 @@ const MIN_ACCEPT_WINDOW_MS = 15000
  * `deadline` 取 `max(15000, travel + 2000)`：一次完整行程通常 ≤ 60s，15s 下限是为了
  * 覆盖「设备状态轮询间隔 10s」这种慢信道，否则会误判成未受理。
  */
-export function beginCoverOperation(options: {
+function beginCoverOperation(options: {
   token: number
   target: number | null
   initial: number | null
@@ -82,7 +82,7 @@ export function beginCoverOperation(options: {
  * 不可推断的情形（设备标了 `assumed`、或明确说不支持整体反馈）直接原样返回 ——
  * 那是「我们不知道」，把它算成已受理会让面板显示一个假的进度。
  */
-export function observeCoverOperation(
+function observeCoverOperation(
   operation: CoverOperation | null,
   next: CoverObservation,
   previous: CoverObservation | null,
@@ -93,7 +93,7 @@ export function observeCoverOperation(
 }
 
 /** `observeCoverOperation` 的状态检查入参（也便于单测直接构造）。 */
-export type CoverObservation = {
+type CoverObservation = {
   position: number | null
   state: string
   assumed?: boolean
@@ -217,7 +217,7 @@ type OperationProgress = {
  * `已打开 · 开度未确认` / `到位未确认` / `暂停未确认` / `开合状态待确认`。
  * 分隔符用 ` · `（上游用中点，不是斜杠）。
  */
-export function operationProgress(
+function operationProgress(
   position: number | null,
   options: {
     estimated?: boolean

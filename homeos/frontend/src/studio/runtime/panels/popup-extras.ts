@@ -6,7 +6,7 @@ import { createPopupFeedback } from '@/studio/shared/util/popup-feedback'
 
 export { popupCatalogContext }
 
-export interface PopupExtrasOptions {
+interface PopupExtrasOptions {
   host: HTMLElement
   /** `true` 时把宿主标成舞台容器（摄像头/扫地机的附加卡片宿主）。 */
   parentStage?: boolean
@@ -19,7 +19,7 @@ export interface PopupExtrasOptions {
   onPendingChange?: (snapshot: Record<string, ExtraPendingEntry>) => void
 }
 
-export interface PopupExtrasViewModel {
+interface PopupExtrasViewModel {
   item: Record<string, any> | null
   states?: unknown
   editing?: boolean

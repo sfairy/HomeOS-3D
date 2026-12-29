@@ -76,7 +76,7 @@ function bindSegments(group: HTMLElement, onPick: (value: string) => void) {
   }
 }
 
-export function canvasAppearance(component: any, themes: Array<{ id: string; name: string }> = []) {
+function canvasAppearance(component: any, themes: Array<{ id: string; name: string }> = []) {
   const props = component.properties || {}
   if (component.type === 'page-background') {
     if (props.backgroundSource !== 'image') return pageBackgroundPreset(props.preset)[1]
@@ -111,7 +111,7 @@ function sharedValue(entries: AppearanceEntry[], read: (item: any) => unknown) {
   return entries.every(({ item }) => read(item) === first) ? first : null
 }
 
-export function alternateSelection(entries: AppearanceEntry[]) {
+function alternateSelection(entries: AppearanceEntry[]) {
   const key = alternateKey(entries[0].item)
   const defaults =
     key === 'alternateAppearance'
@@ -123,12 +123,12 @@ export function alternateSelection(entries: AppearanceEntry[]) {
   return { values, mixed: Object.values(values).includes(null) }
 }
 
-export function setAlternate(entries: AppearanceEntry[], next: Record<string, unknown>) {
+function setAlternate(entries: AppearanceEntry[], next: Record<string, unknown>) {
   const key = alternateKey(entries[0].item)
   for (const { item } of entries) item.properties[key] = { ...next }
 }
 
-export function setOriginalColors(components: any[], locked: boolean) {
+function setOriginalColors(components: any[], locked: boolean) {
   for (const component of colorTargets(components))
     locked
       ? ((component.style ??= {}).dayNightLockOriginal = true)

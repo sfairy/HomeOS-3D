@@ -1614,7 +1614,7 @@ export function createClimatePanel({
 }
 
 export const { createWaterHeaterFeedback, waterHeaterCapabilities } = waterHeaterRendererModule
-export function waterHeaterCapabilityStatusLabel(entityState: any) {
+function waterHeaterCapabilityStatusLabel(entityState: any) {
   const capabilities = waterHeaterRendererModule.waterHeaterCapabilities(entityState)
   if (!capabilities.available)
     return entityState?.state === 'unavailable' || entityState?.available === false ? '设备不可用' : '状态未知'
@@ -1893,7 +1893,7 @@ export function climateState(entityId: any, receivedState: any) {
   }
 }
 /** 排气扇的 `switch.*` 主实体：底子是**没有风速能力**的净化器面板 —— 因此`percentageSupported` / `speedLevels` 都不存在，风速滑杆与档位按钮自然隐藏；开关命令由 `climatePowerControl` 特判成 `switch.turn_on/off`。 */
-export function exhaustSwitchState(entityId: any, receivedState: any) {
+function exhaustSwitchState(entityId: any, receivedState: any) {
   const stateObject = receivedState?.newState || receivedState || {},
     available = stateObject.available !== false && ['on', 'off'].includes(stateObject.state)
   return {
@@ -1915,7 +1915,7 @@ export function exhaustSwitchState(entityId: any, receivedState: any) {
   }
 }
 
-export function climatePowerControl(state: any, desiredOn = !state.on, lastMode = '') {
+function climatePowerControl(state: any, desiredOn = !state.on, lastMode = '') {
   if (!state.available) throw new Error('设备当前不可用。')
   /** 排气扇 switch.* 主实体（走 switch.turn_on/off，不是 fan.* 或 climate.*）；必须放在 purifier 分支之前。 */
   if (state.exhaustSwitch)
@@ -1988,7 +1988,7 @@ export function climatePowerControl(state: any, desiredOn = !state.on, lastMode 
     data: command.data,
   }
 }
-export function climateReportSource(receivedState: any) {
+function climateReportSource(receivedState: any) {
   const rawState = receivedState?.raw || receivedState
   return rawState?.newState?.haSource ?? rawState?.haSource
 }

@@ -3,7 +3,7 @@
 import { syncUnderfloorHeatingVisibility } from '../../devices/climate/underfloor-heating-state'
 
 /** 依赖袋（宿主 `mountStage` 作用域）：`mountOptions` / `deviceStateMemo` 是挂载期不变量；ctx 字段与宿主函数走 getter / 回调现取。 */
-export interface StartupDeviceSyncDeps {
+interface StartupDeviceSyncDeps {
   mountOptions: any
   deviceStateMemo: any
   getStartupProgress: () => number

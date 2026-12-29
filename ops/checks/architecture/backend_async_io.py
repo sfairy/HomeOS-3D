@@ -281,18 +281,6 @@ class AsyncIOScanner(ast.NodeVisitor):
         self.generic_visit(node)
 
 
-def scan_file(path: Path) -> list[tuple[int, str, str]]:
-    source = path.read_text(encoding="utf-8")
-    try:
-        tree = ast.parse(source, filename=str(path))
-    except SyntaxError as error:
-        print(f"{path.relative_to(REPO_ROOT)}: 解析失败：{error}")
-        return [(error.lineno or 0, "<syntax>", "syntax error")]
-    scanner = AsyncIOScanner(path)
-    scanner.visit(tree)
-    return scanner.findings
-
-
 def main() -> int:
     total_files = 0
     total_async = 0

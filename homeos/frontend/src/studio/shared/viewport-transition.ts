@@ -19,9 +19,9 @@ export function nextAnimationFrame(timeoutMs = 80): Promise<void> {
   })
 }
 
-export type ViewportTransitionTone = 'dark' | 'light' | 'transparent'
+type ViewportTransitionTone = 'dark' | 'light' | 'transparent'
 
-export interface ViewportTransitionBeginOptions {
+interface ViewportTransitionBeginOptions {
   host?: HTMLElement | null
   paintSnapshot?: ((canvas: HTMLCanvasElement) => boolean | void) | null
   snapshot?: HTMLElement | null

@@ -79,7 +79,7 @@ function documentMaterialThemeId(runtime: StudioAppRuntime): string | null {
   return normalizeMaterialThemeId(project?.materialThemeId)
 }
 
-export interface WriteDocumentMaterialThemeOptions {
+interface WriteDocumentMaterialThemeOptions {
   /** 是否 document 标脏；默认 `true`。 */
   markDirty?: boolean
   /** 是否同步本机主题 id 偏好；默认 `true`。 */
@@ -114,7 +114,7 @@ export function writeDocumentMaterialThemeReference(
   return id
 }
 
-export interface ApplyEditorMaterialThemeOptions {
+interface ApplyEditorMaterialThemeOptions {
   /** 是否把主题 id 写回文档并标脏；默认 `false`（仅应用观感）。 */
   writeDocument?: boolean
   /** 是否同步本机主题 id 偏好；默认跟随 `writeDocument`。 */

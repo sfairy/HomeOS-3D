@@ -561,7 +561,7 @@ export function editorLightIncompatible(editorHost: any, lightItem: any): boolea
 }
 
 /** 灯光组合候选：同层、未成组（或未属于当前组合）的单灯。 */
-export function lightCombinationCandidates(
+function lightCombinationCandidates(
   properties: any,
   lightOrCombination: any,
   isIncompatible?: (light: any) => unknown,

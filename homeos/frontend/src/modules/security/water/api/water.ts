@@ -21,7 +21,7 @@ export function getWaterStatus(config?: AxiosRequestConfig) {
   return apiGet<WaterStatus>('/security/water/status', { dedupe: false, ...config })
 }
 
-export interface WaterValveCommandResult {
+interface WaterValveCommandResult {
   success: boolean
   queued?: boolean
   verified?: boolean | null

@@ -57,7 +57,7 @@ function placeModules(modules: any, columnLimit: any) {
   }
   return placements
 }
-export function packPopupModules(moduleList: any, columnTotal: any) {
+function packPopupModules(moduleList: any, columnTotal: any) {
   const columnCount = popupLayoutColumns(columnTotal),
     packedPlacements = placeModules(moduleList, columnCount) || [],
     rowCount = Math.max(
@@ -89,16 +89,16 @@ export function popupLayoutMetrics(moduleSpecs: any, layoutOptions: any) {
 
 /** 组合弹窗分页（1.0.1 `popup-layout.js` + `editor-popup-pages.js` 等价实现）。 */
 
-export interface PopupPageRecord {
+interface PopupPageRecord {
   id: string
   name: string
 }
 
-export interface PopupPageWithModules<Module = any> extends PopupPageRecord {
+interface PopupPageWithModules<Module = any> extends PopupPageRecord {
   modules: Module[]
 }
 
-export interface PopupWithPages<Module = any> {
+interface PopupWithPages<Module = any> {
   id?: string
   layout?: any
   pages?: PopupPageRecord[]
@@ -178,7 +178,7 @@ export function overflowingPopupPage(popup: PopupWithPages, layout = popup.layou
   return popupPages(popup).find((page) => !packPopupModules(page.modules, layout).fits)
 }
 
-export interface ChangePopupPageOptions {
+interface ChangePopupPageOptions {
   action: 'add' | 'copy' | 'remove' | 'edit'
   id?: string
   name?: string

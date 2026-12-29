@@ -8,7 +8,7 @@ import type {
 
 /** 对话结果归一（agent-chat / agent-chat-stream 共用的叶子层，避免两文件互指成环）。 */
 
-export function emptyResult(partial: Partial<AgentChatResult> = {}): AgentChatResult {
+function emptyResult(partial: Partial<AgentChatResult> = {}): AgentChatResult {
   return {
     reply: '',
     speak: false,

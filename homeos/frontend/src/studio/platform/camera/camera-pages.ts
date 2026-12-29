@@ -1,7 +1,7 @@
 /** 摄像头双画面分页圆点：`.hb-camera-pages > button[aria-pressed]` 与垂直手势。 */
 import { bindVerticalPaging } from '@/studio/shared/vertical-paging'
 
-export type CameraPageChangeHandler = (page: number) => void | (() => void)
+type CameraPageChangeHandler = (page: number) => void | (() => void)
 
 const CAMERA_PAGE_LABELS = ['第一画面', '第二画面'] as const
 

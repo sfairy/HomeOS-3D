@@ -4,7 +4,7 @@
  * ≤ 20% 危险、≤ 40% 警告、其余正常；无法解析时为 unknown。
  * 放在根 `core/base` 是为了同时满足根模块（modules/entities）与 studio 的依赖边界。
  */
-export type BatteryLevelTone = 'danger' | 'warn' | 'good' | 'unknown'
+type BatteryLevelTone = 'danger' | 'warn' | 'good' | 'unknown'
 
 export const BATTERY_DANGER_THRESHOLD = 20
 export const BATTERY_WARNING_THRESHOLD = 40

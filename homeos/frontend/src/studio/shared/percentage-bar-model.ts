@@ -81,7 +81,7 @@ export function percentageBarDimensions(overrides: Record<string, any> = {}, bar
         height: options.length + num + labelSpan,
       }
 }
-export function refitPercentageBar(refitComponent: any, nextOptions: any, refitBarCount: any) {
+function refitPercentageBar(refitComponent: any, nextOptions: any, refitBarCount: any) {
   const nextBarDimensions = percentageBarDimensions(nextOptions, refitBarCount),
     currentBarDimensions = percentageBarDimensions(
       refitComponent.properties,

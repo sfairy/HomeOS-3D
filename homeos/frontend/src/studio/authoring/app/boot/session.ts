@@ -25,7 +25,7 @@ export function registerStudioInstance(handle: {
 }
 
 /** 取回收句柄（teardown 入口）。 */
-export function takeStudioDispose(): (() => void) | null {
+function takeStudioDispose(): (() => void) | null {
   return session.dispose
 }
 
@@ -35,12 +35,12 @@ export function takeStudioFlush(): (() => Promise<void>) | null {
 }
 
 /** 取启动中止钩子：teardown 一开始就中止进行中的启动流程，避免落盘等待期间继续挂载舞台。 */
-export function takeStudioAbort(): (() => void) | null {
+function takeStudioAbort(): (() => void) | null {
   return session.abort
 }
 
 /** 清空登记（teardown 完成后调用）。 */
-export function clearStudioInstance(): void {
+function clearStudioInstance(): void {
   session.dispose = null
   session.flush = null
   session.abort = null

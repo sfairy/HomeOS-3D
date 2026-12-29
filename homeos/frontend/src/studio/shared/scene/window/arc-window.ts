@@ -6,7 +6,7 @@ import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
 import { isArcWall, pointOnWall, wallArcBand, wallArcFrame, wallArcMetrics } from '../arc'
 import { arcPose } from './arc'
 
-export function createArcStripGeometry(
+function createArcStripGeometry(
   inner: Array<{ x: number; y: number }>,
   outer: Array<{ x: number; y: number }>,
   bottom: number,

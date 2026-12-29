@@ -22,7 +22,7 @@ export const MANAGED_ATTR = 'data-spa-managed'
  * `@import` 消费）区分开：这里只认 SPA 外壳标注过的那批，避免把舞台的串行引用提前
  * 变成一条独立样式表而改变层叠顺序。
  */
-export const PRELOAD_ATTR = 'data-spa-preload'
+const PRELOAD_ATTR = 'data-spa-preload'
 
 /**
  * 「预装但未生效」的样式表标记（见 {@link stagePageStylesheets}）。

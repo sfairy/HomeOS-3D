@@ -133,7 +133,7 @@ function createFrameReader(runtime: StudioAppRuntime): { frame: () => FloorFrame
   return { frame, clear }
 }
 
-export function planPointOf(runtime: StudioAppRuntime, id: string): PlanPoint | null {
+function planPointOf(runtime: StudioAppRuntime, id: string): PlanPoint | null {
   const item = findItem(runtime, id)
   if (!item) return null
   return {
@@ -381,7 +381,7 @@ function createGeometry(runtime: StudioAppRuntime, canvas: HTMLCanvasElement, de
 
 /** 3D 视口编辑的选中桥（将场景对象与 item id 对上、选中时重建场景、拖动期间同步朝向）。 */
 
-export interface SelectionBridge {
+interface SelectionBridge {
   ids: () => string[]
   select: (pick: EditorPick | null, additive: boolean) => void
   rebuildIndex: () => void
@@ -494,7 +494,7 @@ function createSelectionBridge(runtime: StudioAppRuntime, mapper: () => PlanMapp
 }
 
 /** 修改一个物件的状态，并把朝向同步到它的三维对象（拖动期间的即时反馈）。 */
-export function writeItemState(
+function writeItemState(
   runtime: StudioAppRuntime,
   selection: SelectionBridge,
   id: string,
@@ -513,7 +513,7 @@ export function writeItemState(
 
 /** 3D 叠层的选项装配（按用途拆成移动旋转吸附 / 离地手势校验 / 事务拾取避让三块，每块只依赖 geometry 与 selection）。 */
 
-export interface TransactionState {
+interface TransactionState {
   snapshot: unknown
 }
 
@@ -593,7 +593,7 @@ function createTransformOptions({ runtime, geometry, selection }: OverlayOptionD
 }
 
 /** 离地上下限：按类型定的最小安装高度与 6m 上限。 */
-export function elevationLimitsOf(runtime: StudioAppRuntime, id: string): { minimum: number; maximum: number } {
+function elevationLimitsOf(runtime: StudioAppRuntime, id: string): { minimum: number; maximum: number } {
   const item = findItem(runtime, id)
   const minimum =
     item?.type === 'airer'
@@ -753,7 +753,7 @@ function createOverlayOptions(deps: OverlayOptionDeps): Editor3DOverlayOptions {
 /** 3D 叠层的读取状态与离地吸附目标（共用物件 / 包围盒 / 相机上下文）。 */
 
 /** 模型装载中（pending / queued / active 任一非零）：此时改几何画面上看不到。 */
-export function modelPendingOf(runtime: StudioAppRuntime): boolean {
+function modelPendingOf(runtime: StudioAppRuntime): boolean {
   const state = (
     runtime as unknown as { externalModelRegistry?: { modelLoadState?: () => Record<string, number> } }
   ).externalModelRegistry?.modelLoadState?.()
@@ -767,7 +767,7 @@ function verticalScreenPixelsPerMeter(geometry: Geometry, world: Vec3): number {
 }
 
 /** 相机右向量在屏幕上 1m 对应的像素数（高度手柄臂长用它换算，与上游 `fS()` 一致）。 */
-export function screenPixelsPerMeter(runtime: StudioAppRuntime, geometry: Geometry, world: Vec3): number {
+function screenPixelsPerMeter(runtime: StudioAppRuntime, geometry: Geometry, world: Vec3): number {
   const camera = runtime.appCtx.threeCamera as { quaternion?: unknown } | null
   if (!camera?.quaternion) return 0
   const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion as never)
@@ -1956,7 +1956,7 @@ function createSnapOptions(
   }
 }
 
-export function createToolbarOptions(deps: ToolbarOptionDeps): LightToolbarOptions {
+function createToolbarOptions(deps: ToolbarOptionDeps): LightToolbarOptions {
   const { runtime, geometry, selection, beginInteraction, commitLights } = deps
   // gizmo 只服务单选：多选时若取第一个 id，拖动圆环只会转其中一件，用户会以为「多选失效」。
   const selectedId = (): string | null => {

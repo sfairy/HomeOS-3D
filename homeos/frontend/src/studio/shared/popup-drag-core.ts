@@ -37,7 +37,7 @@ export const POPUP_DRAG_BLOCKED_SELECTOR = [
 export const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
 export const clampPercent = (value: number) => clamp(Math.round(value), 0, 100)
 
-export interface PopupLayoutMetricsLike {
+interface PopupLayoutMetricsLike {
   width: number
   height: number
   margin: number

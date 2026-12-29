@@ -6,9 +6,9 @@
  * - boot 抛错时先调用 `onError`（供视图做自身清理/文案），再执行已登记的 teardown（失败只记日志，不阻断）。
  */
 
-export type BootTeardown = () => void | Promise<void>
+type BootTeardown = () => void | Promise<void>
 
-export interface BootContext {
+interface BootContext {
   /** 本次挂载的代次。 */
   epoch: number
   /** 代次仍有效（未被 unmount / 禁用且仍是最新代次）。 */
@@ -17,7 +17,7 @@ export interface BootContext {
   registerTeardown(teardown: BootTeardown): void
 }
 
-export interface BootControllerOptions {
+interface BootControllerOptions {
   /** 同视图的多个实例共享同名 teardown 串行链。也会用作日志 phase 前缀：`${name}-boot` / `${name}-teardown`。 */
   name: string
   /** 执行引导。应通过 `ctx.isCurrent()` 在每个 await 之后校验是否仍可继续。 */

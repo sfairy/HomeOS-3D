@@ -71,7 +71,7 @@ function stableEquals(left: any, right: any): boolean {
   return Number.isNaN(left) && Number.isNaN(right)
 }
 /** 去掉楼层饰面/区域色调，用于「仅饰面变化」的按需刷新与同步判定。 */
-export function withoutFloorTones(scene: any) {
+function withoutFloorTones(scene: any) {
   const next = omitKeys(scene, ['floorFinishTones'])
   if (Array.isArray(next.floorRegions))
     next.floorRegions = next.floorRegions.map((region: any) => (region ? omitKeys(region, ['tones']) : region))

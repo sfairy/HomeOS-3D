@@ -54,7 +54,7 @@ export interface MaterialThemePreviewTheme extends StudioThemeDraft {
   revision?: number
 }
 
-export interface MaterialThemePreviewReadyInfo {
+interface MaterialThemePreviewReadyInfo {
   floors?: Array<{ id: string; name: string }>
   activeFloorId?: string
   hasCourtyard?: boolean
@@ -84,7 +84,7 @@ export interface MaterialThemeLibraryChange {
   entry?: unknown
 }
 
-export interface MaterialThemeStudioOptions {
+interface MaterialThemeStudioOptions {
   /** 当前场景风格（新建主题的默认基底）。 */
   sceneStyle: string
   /** 当前生效的主题 id（打开时定位到它）。 */

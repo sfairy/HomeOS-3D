@@ -84,7 +84,7 @@ export function expandFloorPath(points: FloorDrawPoint[], pixelsPerMeter: number
   return expanded
 }
 
-export function floorBudgetError(regions: Array<Pick<FloorRegion, 'outline' | 'holes'>>) {
+function floorBudgetError(regions: Array<Pick<FloorRegion, 'outline' | 'holes'>>) {
   if (regions.length > MAX_REGIONS) return '每层最多 64 个地面分区。'
   if (regions.some((region) => region.holes.length > MAX_HOLES)) return '单个分区最多 16 个孔洞。'
   const rings = regions.flatMap((region) => [region.outline, ...region.holes])
@@ -158,7 +158,7 @@ function validWallEdge(edge: FloorWallEdge | undefined) {
   )
 }
 
-export function linkFloorEdges(
+function linkFloorEdges(
   regions: Array<Pick<FloorRegion, 'outline' | 'holes'>>,
   walls: any[],
   pixelsPerMeter: number,

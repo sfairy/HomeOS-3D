@@ -41,7 +41,7 @@ export const buildSolarPanel: MdBuilder = (g) => `
 `
 
 /** 台式电脑：显示器（带桌面 UI）+ 侧边立式主机。 */
-export const buildDesktop: MdBuilder = (g) => `
+const buildDesktop: MdBuilder = (g) => `
   ${mdAura(60, 62, 50, 38)}
   ${mdShadow(60, 104, 44, 3)}
   ${mdEllipse(46, 100, 20, 4, g.metal)}
@@ -65,7 +65,7 @@ export const buildDesktop: MdBuilder = (g) => `
 `
 
 /** 笔记本电脑：展开的屏幕 + 键盘底座 + 触控板。 */
-export const buildLaptop: MdBuilder = (g) => `
+const buildLaptop: MdBuilder = (g) => `
   ${mdAura(60, 62, 44, 36)}
   ${mdShadow(60, 102, 40, 3)}
   ${mdRect(24, 24, 72, 56, 6, g.dark)}
@@ -88,7 +88,7 @@ export const buildLaptop: MdBuilder = (g) => `
 `
 
 /** 三人位沙发：高靠背 + 三组坐垫 + 宽扶手 + 抱枕。 */
-export const buildSofa: MdBuilder = (g) => `
+const buildSofa: MdBuilder = (g) => `
   ${mdAura(60, 66, 50, 30)}
   ${mdShadow(60, 102, 44, 3)}
   ${mdRect(14, 40, 92, 38, 16, g.fabric)}
@@ -108,7 +108,7 @@ export const buildSofa: MdBuilder = (g) => `
 `
 
 /** 单人沙发：圆润高背 + 双扶手 + 单个抱枕。 */
-export const buildSofaSingle: MdBuilder = (g) => `
+const buildSofaSingle: MdBuilder = (g) => `
   ${mdAura(60, 64, 38, 32)}
   ${mdShadow(60, 102, 34, 3)}
   ${mdRect(28, 32, 64, 46, 22, g.fabric)}
@@ -123,7 +123,7 @@ export const buildSofaSingle: MdBuilder = (g) => `
 `
 
 /** L 型沙发：主位三座 + 右侧贵妃榻延伸段。 */
-export const buildSofaL: MdBuilder = (g) => `
+const buildSofaL: MdBuilder = (g) => `
   ${mdAura(58, 68, 50, 30)}
   ${mdShadow(58, 103, 46, 3)}
   ${mdRect(8, 36, 78, 38, 15, g.fabric)}
@@ -143,7 +143,7 @@ export const buildSofaL: MdBuilder = (g) => `
 `
 
 /** 双人床：木质床头板 + 两个枕头 + 白色床垫 + 垂坠被子。 */
-export const buildBed: MdBuilder = (g) => `
+const buildBed: MdBuilder = (g) => `
   ${mdAura(60, 64, 48, 34)}
   ${mdShadow(60, 102, 42, 3)}
   ${mdRect(14, 26, 92, 52, 10, g.wood)}
@@ -160,7 +160,7 @@ export const buildBed: MdBuilder = (g) => `
 `
 
 /** 圆形双人床：半圆软包床头 + 圆形床垫/被褥 + 圆抱枕。 */
-export const buildBedRound: MdBuilder = (g) => `
+const buildBedRound: MdBuilder = (g) => `
   ${mdAura(60, 64, 44, 34)}
   ${mdShadow(60, 102, 40, 3)}
   ${mdPath('M16 76 Q16 26 60 26 Q104 26 104 76 Z', g.fabric)}
@@ -178,7 +178,7 @@ export const buildBedRound: MdBuilder = (g) => `
 `
 
 /** 绿植（龟背竹/橡皮树类大叶盆栽）：陶盆 + 宽大叶片。 */
-export const buildPlant: MdBuilder = (g) => `
+const buildPlant: MdBuilder = (g) => `
   ${mdAura(60, 60, 38, 42)}
   ${mdShadow(60, 104, 26, 3)}
   ${mdPath('M42 78 H78 L72 104 H48 Z', g.sand)}
@@ -197,7 +197,7 @@ export const buildPlant: MdBuilder = (g) => `
 `
 
 /** 龟背竹：带裂口的大叶片。 */
-export const buildPlantMonstera: MdBuilder = (g) => `
+const buildPlantMonstera: MdBuilder = (g) => `
   ${mdAura(60, 60, 40, 42)}
   ${mdShadow(60, 104, 26, 3)}
   ${mdPath('M42 78 H78 L72 104 H48 Z', g.white)}
@@ -218,7 +218,7 @@ export const buildPlantMonstera: MdBuilder = (g) => `
 `
 
 /** 散尾葵：高挑陶盆 + 羽状棕榈叶。 */
-export const buildPlantPalm: MdBuilder = (g) => `
+const buildPlantPalm: MdBuilder = (g) => `
   ${mdAura(60, 58, 42, 44)}
   ${mdShadow(60, 104, 24, 3)}
   ${mdPath('M44 80 H76 L72 104 H48 Z', g.white)}
@@ -241,7 +241,7 @@ export const buildPlantPalm: MdBuilder = (g) => `
 `
 
 /** 虎皮兰：直立剑形叶片，带浅色横纹。 */
-export const buildPlantSnake: MdBuilder = (g) => `
+const buildPlantSnake: MdBuilder = (g) => `
   ${mdAura(60, 62, 32, 40)}
   ${mdShadow(60, 104, 24, 3)}
   ${mdPath('M42 78 H78 L72 104 H48 Z', g.sand)}
@@ -259,7 +259,7 @@ export const buildPlantSnake: MdBuilder = (g) => `
 `
 
 /** 绿萝：圆润盆器 + 垂坠藤蔓与心形叶。 */
-export const buildPlantPothos: MdBuilder = (g) => `
+const buildPlantPothos: MdBuilder = (g) => `
   ${mdAura(60, 62, 38, 38)}
   ${mdShadow(60, 102, 26, 3)}
   ${mdPath('M40 66 H80 L74 96 H46 Z', g.white)}
@@ -280,7 +280,7 @@ export const buildPlantPothos: MdBuilder = (g) => `
 `
 
 /** 蝴蝶兰/开花盆栽：花盆 + 弯垂花梗与成串花朵。 */
-export const buildPlantFlower: MdBuilder = (g) => `
+const buildPlantFlower: MdBuilder = (g) => `
   ${mdAura(60, 62, 36, 40)}
   ${mdShadow(60, 104, 22, 3)}
   ${mdPath('M46 78 H74 L70 104 H50 Z', g.pearl)}
@@ -306,7 +306,7 @@ export const buildPlantFlower: MdBuilder = (g) => `
 `
 
 /** 小盆栽：小巧盆器 + 莲座状多肉。 */
-export const buildPlantSmall: MdBuilder = (g) => `
+const buildPlantSmall: MdBuilder = (g) => `
   ${mdAura(60, 64, 28, 28)}
   ${mdShadow(60, 102, 22, 2.8)}
   ${mdPath('M44 78 H76 L72 100 H48 Z', g.white)}
@@ -324,7 +324,7 @@ export const buildPlantSmall: MdBuilder = (g) => `
 `
 
 /** 小汽车：圆润电动轿车侧面轮廓 + 双色车身 + 亮起的大灯与充电指示。 */
-export const buildCar: MdBuilder = (g) => `
+const buildCar: MdBuilder = (g) => `
   ${mdAura(60, 66, 50, 28)}
   ${mdShadow(60, 94, 44, 3.4)}
   ${mdPath('M12 82 Q12 64 26 60 L38 42 Q42 36 52 36 H72 Q82 36 88 44 L98 60 Q108 64 108 78 V86 Q108 90 104 90 H16 Q12 90 12 86 Z', g.pearl)}
@@ -345,7 +345,7 @@ export const buildCar: MdBuilder = (g) => `
 `
 
 /** SUV / 越野车：更高的车身 + 车顶行李架 + 大尺寸轮毂。 */
-export const buildSuv: MdBuilder = (g) => `
+const buildSuv: MdBuilder = (g) => `
   ${mdAura(60, 64, 50, 30)}
   ${mdShadow(60, 96, 44, 3.4)}
   ${mdPath('M10 84 V66 Q10 58 22 56 L32 34 Q36 28 46 28 H76 Q88 28 92 36 L100 56 Q110 58 110 68 V84 Q110 90 104 90 H16 Q10 90 10 84 Z', g.white)}
@@ -369,7 +369,7 @@ export const buildSuv: MdBuilder = (g) => `
 `
 
 /** 电动踏板车：小车轮 + 低踏板 + 竖向车把 + 座垫与大灯。 */
-export const buildScooter: MdBuilder = (g) => `
+const buildScooter: MdBuilder = (g) => `
   ${mdAura(60, 66, 42, 32)}
   ${mdShadow(60, 98, 42, 3)}
   ${mdCircle(28, 88, 11, g.dark)}

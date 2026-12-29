@@ -2,7 +2,7 @@
 import { ref, watch, nextTick, onMounted, onUnmounted, type Ref } from 'vue'
 
 /** 横向滚动状态快照。 */
-export interface HorizontalScrollState {
+interface HorizontalScrollState {
   /** 是否存在横向溢出（scrollWidth 比 clientWidth 多 2px 以上） */
   hasOverflow: boolean
   /** 是否可向左滚动 */

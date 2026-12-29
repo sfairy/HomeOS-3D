@@ -9,10 +9,10 @@
 export const STUDIO_RANGE_SCENE_ID = 'studio-draft'
 
 /** 跨窗口共享柔光范围的广播通道名。 */
-export const STUDIO_LIGHT_RANGE_CHANNEL = 'ha-bridge-studio-light-ranges'
+const STUDIO_LIGHT_RANGE_CHANNEL = 'ha-bridge-studio-light-ranges'
 
 /** 一个柔光范围描述符（与后端 `valid_light_region_overrides` 同口径）。 */
-export type LightRangeDescriptor = {
+type LightRangeDescriptor = {
   shape: 'circle' | 'square' | 'ellipse' | 'strip'
   width: number
   depth: number
@@ -29,7 +29,7 @@ export type LightRangeDescriptor = {
 
 export type LightRangeOverrides = Record<string, LightRangeDescriptor | null>
 
-export type SharedLightRangePayload = {
+type SharedLightRangePayload = {
   revision: number
   overrides: LightRangeOverrides
 }

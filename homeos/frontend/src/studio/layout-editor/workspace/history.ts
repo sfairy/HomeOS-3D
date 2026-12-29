@@ -25,7 +25,7 @@ import { shellNotify } from '@/studio/platform/shell-chrome'
 import { validateGo2rtcDocument } from '@/studio/platform/go2rtc-url'
 
 /** 对齐上游 `editor-history.js#rebasePopupEdits`：把本地相对基线的弹窗修改叠加到远端弹窗列表上。 */
-export function rebasePopupEdits(base: any[] = [], local: any[] = [], remote: any[] = []): any[] {
+function rebasePopupEdits(base: any[] = [], local: any[] = [], remote: any[] = []): any[] {
   const baseSignature = documentSignature(base)
   if (baseSignature === documentSignature(local)) return clone(remote)
   if (baseSignature === documentSignature(remote)) return clone(local)
@@ -43,7 +43,7 @@ export function rebasePopupEdits(base: any[] = [], local: any[] = [], remote: an
 }
 
 /** 对齐上游 `$E`：保存/撤销回显后，按远端弹窗修订 rebase 当前文档与撤销栈里的弹窗编辑。 */
-export function reconcilePopupHistory(
+function reconcilePopupHistory(
   deps: WorkspaceHistoryDeps,
   baseDocument: any,
   serverDocument: any,
@@ -63,7 +63,7 @@ export function reconcilePopupHistory(
 }
 
 /** 收集文档里会被清理器回收的私有预览与不可变场景编号。 */
-export function collectDraftLeaseReferences(document: any): { scenes: Set<string>; exports: Set<string> } {
+function collectDraftLeaseReferences(document: any): { scenes: Set<string>; exports: Set<string> } {
   const scenes = new Set<string>()
   const exports = new Set<string>()
   const visit = (node: any) => {
@@ -83,7 +83,7 @@ export function collectDraftLeaseReferences(document: any): { scenes: Set<string
 }
 
 /** 收集撤销/重做恢复的历史条目可能引用到的场景与素材编号。 */
-export function collectHistoryLeaseReferences(document: any): { scenes: Set<string>; assets: Set<string> } {
+function collectHistoryLeaseReferences(document: any): { scenes: Set<string>; assets: Set<string> } {
   const scenes = new Set<string>()
   const assets = new Set<string>()
   const visit = (node: any) => {

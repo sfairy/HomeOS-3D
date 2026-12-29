@@ -8,9 +8,9 @@
  * 阈值与文案只保留这一份，避免两处弹窗给出不同质量结论。
  */
 
-export type AirQualityLevel = 'excellent' | 'good' | 'warning' | 'poor' | 'unknown'
+type AirQualityLevel = 'excellent' | 'good' | 'warning' | 'poor' | 'unknown'
 
-export interface AirQualityDisplay {
+interface AirQualityDisplay {
   text: string
   level: AirQualityLevel
 }
@@ -88,7 +88,7 @@ export function resolveAirQualityDisplay({
 }
 
 /** 仪表进度百分比（无 PM2.5 数值时的等级兜底值）。 */
-export const AIR_QUALITY_GAUGE_PROGRESS: Record<AirQualityLevel, number> = {
+const AIR_QUALITY_GAUGE_PROGRESS: Record<AirQualityLevel, number> = {
   excellent: 72,
   good: 58,
   warning: 42,

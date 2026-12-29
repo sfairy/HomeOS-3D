@@ -16,7 +16,7 @@ export const EVENT_LOG_WALL_AUTO_DOMAINS = [
 ] as const
 
 /** 即时消息墙可展示的实体域：控制类自动白名单 + 手动模式允许指定的 sensor。 */
-export const EVENT_LOG_WALL_DOMAINS = [...EVENT_LOG_WALL_AUTO_DOMAINS, 'sensor'] as const
+const EVENT_LOG_WALL_DOMAINS = [...EVENT_LOG_WALL_AUTO_DOMAINS, 'sensor'] as const
 
 const EVENT_LOG_WALL_DOMAIN_SET = new Set<string>(EVENT_LOG_WALL_DOMAINS)
 const EVENT_LOG_WALL_AUTO_DOMAIN_SET = new Set<string>(EVENT_LOG_WALL_AUTO_DOMAINS)

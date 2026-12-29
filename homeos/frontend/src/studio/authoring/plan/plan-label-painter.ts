@@ -3,7 +3,7 @@ import { drawTrackedText } from './canvas-primitives'
 import { finite, normalizeLabelText } from '../loaders/normalization'
 import { dashboardCanvasFont } from '@/studio/shared/dashboard-fonts'
 
-export type PlanLabelPainterSpec = {
+type PlanLabelPainterSpec = {
   title?: string
   subtitle?: string
   titleSpacing?: number
@@ -11,7 +11,7 @@ export type PlanLabelPainterSpec = {
   lineLength?: number
 }
 
-export type PlanLabelPainterColors = {
+type PlanLabelPainterColors = {
   text: string
   line?: string | null
 }

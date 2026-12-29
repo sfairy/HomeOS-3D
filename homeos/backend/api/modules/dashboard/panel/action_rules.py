@@ -15,7 +15,6 @@ ENTITY_ID = re.compile(r"^[a-z0-9_]+\.[a-z0-9_]+$")
 VIRTUAL_ENTITY_ID = re.compile(r"^virtual\.[a-z0-9_]+\.[a-z0-9_]+$")
 
 ACTION_TYPES = frozenset({"toggle", "navigate", "more-info"})
-POPUP_SOURCES = frozenset({"custom", "entity", "current"})
 TOGGLE_ENTITY_DOMAINS = frozenset(
     {
         "fan",
@@ -42,16 +41,6 @@ def valid_entity_id(value: Any) -> bool:
     if not isinstance(value, str):
         return False
     return valid_ha_entity_id(value) or bool(VIRTUAL_ENTITY_ID.fullmatch(value))
-
-
-def action_popup_source(action: Any) -> str:
-    data = getattr(action, "data", None)
-    if isinstance(action, dict):
-        data = action.get("data")
-    if not isinstance(data, dict):
-        data = {}
-    source = str(data.get("popupSource", "current"))
-    return source if source in POPUP_SOURCES else "current"
 
 
 INDEPENDENT_OPERATIONS: dict[str, set[str]] = {

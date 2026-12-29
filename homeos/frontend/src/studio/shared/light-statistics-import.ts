@@ -2,15 +2,15 @@
 
 export const LIGHT_STATISTICS_ENTITY_LIMIT = 500
 
-export type LightStatisticsImportKind = 'lights' | 'curtains' | 'airConditioners'
+type LightStatisticsImportKind = 'lights' | 'curtains' | 'airConditioners'
 
-export interface LightStatistics3dSource {
+interface LightStatistics3dSource {
   id: string
   label: string
   current: boolean
 }
 
-export interface LightStatisticsImportResult {
+interface LightStatisticsImportResult {
   added: number
   duplicate: number
   unbound: number
@@ -18,7 +18,7 @@ export interface LightStatisticsImportResult {
   overflow: boolean
 }
 
-export function lightStatisticsEntityIds(component: any): string[] {
+function lightStatisticsEntityIds(component: any): string[] {
   const ids = Array.isArray(component?.properties?.entityIds) ? component.properties.entityIds : []
   return [...new Set<string>(ids.map((id: any) => String(id || '').trim()).filter(Boolean))]
 }

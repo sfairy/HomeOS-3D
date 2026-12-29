@@ -466,7 +466,7 @@ function isPowerNamedControl(control: any, states: any) {
   )
 }
 /** 识别通用设备唯一明确的主开关：单一 switch 卡片 / 电源命名开关 / 主实体本身可开关。 */
-export function resolvePrimarySwitch(item: any, states: any): PrimarySwitchCandidate | null {
+function resolvePrimarySwitch(item: any, states: any): PrimarySwitchCandidate | null {
   if (!item) return null
   const deviceKind = String(item.deviceKind || '')
   // 冰箱由门磁驱动、电脑与游戏机有各自专属电源入口，不参与通用角标点击。
@@ -500,7 +500,7 @@ function isPrimarySwitchUsable(primary: PrimarySwitchCandidate | null, states: a
   return true
 }
 /** 无状态规则时的通用设备状态推断：可操作卡片 + 乐观 pending 共同决定 on/running/level。 */
-export function inferGenericVisualState(
+function inferGenericVisualState(
   item: any,
   states: any,
   pending: Record<string, ExtraPendingEntry> = {},
@@ -2428,7 +2428,7 @@ export function createDeviceStatusReader(): DeviceStatusReader {
   return read
 }
 
-export function deviceStatus(
+function deviceStatus(
   device: any,
   entityStates: Record<string, any> | Map<string, any> = {},
   memory?: Map<string, any>,
@@ -3173,7 +3173,7 @@ const MODE_COLORS: Record<string, string> = {
  * @param gameConfig 舞台上的设备项（`deviceKind` / `mainEntityId`）
  * @param stateSource HA 实体状态（Map 或普通对象）
  */
-export function gameConsoleState(gameConfig: any, stateSource: any = {}) {
+function gameConsoleState(gameConfig: any, stateSource: any = {}) {
   const deviceKind = gameConfig.deviceKind,
     mainState = readMainState(gameConfig, stateSource),
     stateAttributes = mainState.attributes || {},
@@ -3289,12 +3289,7 @@ export function gameConsoleIndicator(gameConfig: any, stateSource: any = {}) {
  * `enabled` 同时校验：类型是 PlayStation（只有它有 `supported_features`）、实体可用、
  * 对应位图位已打开、本次调用没有多余参数、以及「开关」方向与当前状态相反。
  */
-export function gameConsoleCommand(
-  gameConfig: any,
-  stateSource: any,
-  service: any,
-  serviceData: Record<string, any> = {},
-) {
+function gameConsoleCommand(gameConfig: any, stateSource: any, service: any, serviceData: Record<string, any> = {}) {
   const consoleState = gameConsoleState(gameConfig, stateSource),
     featureBit = ({ turn_on: 0x80, turn_off: 0x100, select_source: 0x800 } as Record<string, number>)[service],
     hasValidData =

@@ -7,7 +7,7 @@ import { domElement } from '@/studio/shared/util/dom'
 
 /** 组合弹窗摄像头模块的声音开关。 */
 
-export interface PopupCameraAudioOptions {
+interface PopupCameraAudioOptions {
   /** 视频挂载容器：用来判断弹窗是否还活着。 */
   stage: HTMLElement
   /** 声音按钮的宿主（模块标题行）。 */

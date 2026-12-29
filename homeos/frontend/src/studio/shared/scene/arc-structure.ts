@@ -3,7 +3,7 @@
 import { clampWindowT } from '@/studio/authoring/plan/geometry'
 import { intersectWallArc, isArcWall, projectWallArc, sampleWallArc, wallArcBand, wallArcMetrics } from './arc'
 
-export const samplingProfile = ['arc-1b', 0.008] as const
+const samplingProfile = ['arc-1b', 0.008] as const
 
 const toPlan = (world: any) => ({ x: world.x, y: world.z })
 const dist = (a: any, b: any) => Math.hypot(a.x - b.x, a.y - b.y)

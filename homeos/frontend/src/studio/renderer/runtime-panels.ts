@@ -1705,7 +1705,7 @@ type RuntimeSubscriptionFrame = {
  * 与上游 `renderer.js::runtimeChartEntityIds` 同口径：只统计已在订阅集合里的实体，
  * 供展示连接在 subscribe / update_subscription 后上报 `chartEntityIds`/`chart-hint`。
  */
-export function runtimeChartEntityIds(self: PanelRenderer, subscription: RuntimeSubscriptionFrame): Set<string> {
+function runtimeChartEntityIds(self: PanelRenderer, subscription: RuntimeSubscriptionFrame): Set<string> {
   const entityIds = new Set(subscription.entityIds || [])
   const chartEntityIds = new Set(
     collectComponents(subscription.runtimeComponents || [], (chartComponent) => chartComponent.type === 'line-chart')

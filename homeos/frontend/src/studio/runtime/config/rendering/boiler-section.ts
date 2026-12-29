@@ -7,7 +7,7 @@ import { bindPickerRow } from './picker-row'
 import { openConfigurationPicker } from '../configuration-picker'
 
 /** 一条壁挂炉绑定记录（与后端 `heatingBoilers[]` 的完整字段一一对应）。 */
-export type BoilerBinding = {
+type BoilerBinding = {
   id: string
   floorId: string
   modelId: string

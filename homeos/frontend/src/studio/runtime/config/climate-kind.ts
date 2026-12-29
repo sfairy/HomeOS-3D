@@ -1,16 +1,16 @@
 /** 空调/出风口与浴霸共用 `airConditioners`，列表归属看模型 `type`，不看条目上的 `climateType`。 */
 
-export type ClimateCollectionKind = 'climate' | 'bath-heater'
+type ClimateCollectionKind = 'climate' | 'bath-heater'
 
 export function isClimateCollectionKind(kind: string): kind is ClimateCollectionKind {
   return kind === 'climate' || kind === 'bath-heater'
 }
 
-export function climateKindForModel(model: { type?: unknown } | null | undefined): ClimateCollectionKind {
+function climateKindForModel(model: { type?: unknown } | null | undefined): ClimateCollectionKind {
   return model?.type === 'bath-heater' ? 'bath-heater' : 'climate'
 }
 
-export function modelBelongsToClimateKind(model: { type?: unknown } | null | undefined, kind: string): boolean {
+function modelBelongsToClimateKind(model: { type?: unknown } | null | undefined, kind: string): boolean {
   return !isClimateCollectionKind(kind) || climateKindForModel(model) === kind
 }
 
@@ -31,7 +31,7 @@ interface ClimateBindingRecord {
   modelId?: unknown
 }
 
-export function climateKindForBinding(
+function climateKindForBinding(
   binding: ClimateBindingRecord | null | undefined,
   floors: ReadonlyArray<ClimateFloorRecord> | null | undefined,
 ): ClimateCollectionKind {

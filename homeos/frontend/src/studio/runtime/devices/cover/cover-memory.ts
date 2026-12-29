@@ -268,7 +268,7 @@ function observeCoverMemoryState(
   return next.position || next.tilt || next.closedAt || Object.keys(next.estimates).length ? next : current
 }
 
-export interface AttachCoverMemoryOptions {
+interface AttachCoverMemoryOptions {
   /**
    * 状态表里没有、但记忆里有的实体，是否补一条 `unavailable` 占位。
    *
@@ -312,7 +312,7 @@ function attachCoverMemory(
   return patchedStates || states
 }
 
-export interface CoverMemoryClientOptions {
+interface CoverMemoryClientOptions {
   projectId?: string
   componentId?: string
   /** 注入用（单测 / 宿主自带的 fetch）；默认 `window.fetch`。 */
@@ -321,7 +321,7 @@ export interface CoverMemoryClientOptions {
   timeoutMs?: number
 }
 
-export interface CoverMemoryClient {
+interface CoverMemoryClient {
   /** 记录一批 HA 状态（不传 `patch` 时按整表替换实体集合）。 */
   observe(states: Record<string, any> | null | undefined, options?: { patch?: boolean }): void
   /**

@@ -128,7 +128,7 @@ export function createLightTransition(fromState: any, toState: any, startedAtMs:
   }
 }
 /** 开关灯时的亮度曲线：低亮度段更慢更细腻，避免线性过渡在接近 0 时突然「跳灭」。 */
-export function lightPowerAmount(powerProgress: number) {
+function lightPowerAmount(powerProgress: number) {
   const edgeDistance = Math.min(powerProgress, 1 - powerProgress),
     normalized = edgeDistance / 0.3,
     edgeAmount = edgeDistance < 0.3 ? 0.3 * normalized ** 3 * (1 - normalized / 2) : edgeDistance - 0.15

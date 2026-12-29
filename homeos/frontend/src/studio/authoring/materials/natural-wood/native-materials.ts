@@ -108,7 +108,7 @@ const NATIVE_APPLIANCE_SLOT_ROLES: Readonly<Record<string, readonly string[]>> =
   'bath-heater': ['casing', 'bezel'],
 })
 
-export interface NativeDeviceMaterialSettings {
+interface NativeDeviceMaterialSettings {
   naturalWood?: boolean
   materialThemeRoles?: boolean
 }
@@ -118,7 +118,7 @@ export interface NativeDeviceMaterialSettings {
  *
  * 额外参数（如 `emissive` / `emissiveIntensity`）先展开，再由饰面表覆盖颜色、粗糙度、金属度与光泽。
  */
-export function createNaturalNativeMaterial(
+function createNaturalNativeMaterial(
   three: any,
   modelType: string,
   role: string,
@@ -147,7 +147,7 @@ export function createNaturalNativeMaterial(
 }
 
 /** 按 `materialThemeRoles` 给设备主体部件标注 `appliance` 槽位（上游 `tagNativeApplianceMaterial`）。 */
-export function tagNativeApplianceMaterial<T>(
+function tagNativeApplianceMaterial<T>(
   material: T,
   modelType: string,
   role: string,

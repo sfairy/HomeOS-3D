@@ -623,33 +623,6 @@ export function boundsOf(geometry) {
   return { min, max, size: [max[0] - min[0], max[1] - min[1], max[2] - min[2]] }
 }
 
-/** 把整株按比例收进 `size`：各轴独立缩放 → 底面落到 y=0、x/z 居中。 */
-export function fitSize(geometry, size) {
-  const bounds = boundsOf(geometry)
-  const scale = size.map((value, axis) => value / Math.max(1e-6, bounds.size[axis]))
-  const positions = geometry.positions.map((value, index) => {
-    const axis = index % 3
-    return axis === 0
-      ? (value - (bounds.min[0] + bounds.max[0]) / 2) * scale[0]
-      : axis === 1
-        ? (value - bounds.min[1]) * scale[1]
-        : (value - (bounds.min[2] + bounds.max[2]) / 2) * scale[2]
-  })
-  // 法线按逆缩放权重重算（非均匀缩放下不能用原法线）。
-  const normals = geometry.normals.map((value, index) => {
-    const axis = index % 3
-    return value / Math.max(1e-6, scale[axis])
-  })
-  const normalized = normals.map(() => 0)
-  for (let index = 0; index < normals.length; index += 3) {
-    const length = Math.hypot(normals[index], normals[index + 1], normals[index + 2]) || 1
-    normalized[index] = normals[index] / length
-    normalized[index + 1] = normals[index + 1] / length
-    normalized[index + 2] = normals[index + 2] / length
-  }
-  return { ...geometry, positions, normals: normalized }
-}
-
 /**
  * 把**多组**几何当成一整株收进 `size`：共用同一组缩放/平移，构件之间的相对位置不变。单组 `fitSize` 只能用于独立零件，逐组调用会把树干、枝叶各自拉满包围盒。
  * @param {{geometry:object}[]} groups

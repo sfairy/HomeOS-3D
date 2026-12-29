@@ -3,7 +3,7 @@ import { mergeGeometries } from '/static/vendor/three/0.188.0/BufferGeometryUtil
 import { tagMaterialThemeSlot } from '../materials/material-theme-batches'
 import type { MaterialThemeSlotId } from '../materials/material-theme-slots'
 
-export interface SolarSettings {
+interface SolarSettings {
   solarColumns: number
   solarRows: number
   solarTilt: number
@@ -42,7 +42,7 @@ export function solarDimensions(source: Record<string, any>, changes: Record<str
   }
 }
 
-export interface SolarPanelBuildOptions {
+interface SolarPanelBuildOptions {
   appliance?: number
   furnitureLight?: number
   warmWood?: boolean

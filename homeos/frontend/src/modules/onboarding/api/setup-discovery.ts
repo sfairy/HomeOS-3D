@@ -10,7 +10,7 @@ export interface SetupDiscoverySubnet {
 }
 
 /** GET /setup/discovery/subnets 响应。 */
-export interface SetupDiscoverySubnetsResponse {
+interface SetupDiscoverySubnetsResponse {
   subnets: SetupDiscoverySubnet[]
   isBridgeOnly: boolean
   bridgeWarning?: string | null
@@ -26,14 +26,14 @@ export interface SetupDiscoveryInstance {
 }
 
 /** GET /setup/discovery/homeassistant 响应（非 SSE 一次性返回）。 */
-export interface SetupDiscoveryScanResponse {
+interface SetupDiscoveryScanResponse {
   success: boolean
   total: number
   instances: SetupDiscoveryInstance[]
 }
 
 /** POST /setup/discovery/homeassistant/test-and-sync 响应。 */
-export interface SetupDiscoverySyncResponse {
+interface SetupDiscoverySyncResponse {
   success: boolean
   saved: boolean
   baseUrl: string

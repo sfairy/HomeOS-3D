@@ -183,7 +183,7 @@ async function fetchLogExport(
   return text
 }
 
-export function setupGlobalLog({ api: apiRequest }: { api: typeof apiFetch }) {
+function setupGlobalLog({ api: apiRequest }: { api: typeof apiFetch }) {
   const openButton = document.querySelector<HTMLButtonElement>('#global-log-open')
   const dialog = document.querySelector<HTMLDialogElement>('#global-log-dialog')
   if (!openButton || !dialog || openButton.dataset.globalLogReady === 'true') return null

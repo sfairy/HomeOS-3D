@@ -1,7 +1,7 @@
 /** 面板注册表契约：具体面板实现向此注册，低频/聚合模块只通过契约取用，避免互相回边导入。 */
-export type PanelFactory = (options: any) => any
+type PanelFactory = (options: any) => any
 
-export interface PanelRegistry {
+interface PanelRegistry {
   createNativeExtraPanel?: PanelFactory
 }
 

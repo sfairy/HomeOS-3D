@@ -15,7 +15,7 @@ import {
 } from '@/studio/bridge/presets'
 
 /** vacuum 家族依赖袋：`mountOptions` / `stageModelIndex` 是挂载期不变量直接持有；宿主函数与可变状态一律走 getter / setter 现取。 */
-export interface VacuumFamilyDeps {
+interface VacuumFamilyDeps {
   mountOptions: any
   stageModelIndex: any
   three: any
@@ -270,7 +270,7 @@ export function createRoborockPollerController(deps: VacuumFamilyDeps, syncVacuu
 }
 
 /** 跟拍 / 轮询 / 地图可见性的公共开关判定。 */
-export function isVacuumTrackingActive(deps: VacuumFamilyDeps) {
+function isVacuumTrackingActive(deps: VacuumFamilyDeps) {
   return (
     deps.getStartupProgress() > 0 &&
     deps.getIsStagePresented() &&

@@ -16,9 +16,9 @@ import type {
   DerivedSnapshotPatch,
 } from '../model/entity'
 
-export type DerivedOpts = { deferSecondary?: boolean }
+type DerivedOpts = { deferSecondary?: boolean }
 
-export interface DerivedIndexEngine {
+interface DerivedIndexEngine {
   rebuildDerivedSnapshot: (
     entities: Record<string, DerivedEntityProjection>,
     opts?: DerivedOpts,

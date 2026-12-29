@@ -10,7 +10,7 @@ interface VacuumCalibrationPoint {
   map: VacuumPoint
 }
 
-export interface VacuumMapConfig {
+interface VacuumMapConfig {
   x?: number
   y?: number
   width?: number
@@ -77,7 +77,7 @@ export function vacuumPixelProjection(points: unknown): ((point: VacuumPoint) =>
   }
 }
 
-export function rotateVacuumPoint(x: number, y: number, degrees = 0): VacuumPoint {
+function rotateVacuumPoint(x: number, y: number, degrees = 0): VacuumPoint {
   const radians = (degrees * Math.PI) / 180
   const cos = Math.cos(radians)
   const sin = Math.sin(radians)

@@ -1,6 +1,6 @@
 /** 数字输入框 ± 步进按钮的共享长按逻辑（单击步进一次、按住 320ms 后每 55ms 连续步进）。 */
 
-export interface StepperPressOptions {
+interface StepperPressOptions {
   /** 输入框被移出 DOM 时立即停表（避免定时器对着游离节点空转）。 */
   stopWhenDisconnected?: boolean
   /** 窗口失焦时收尾（按住后切走窗口不会派发 pointerup）。 */

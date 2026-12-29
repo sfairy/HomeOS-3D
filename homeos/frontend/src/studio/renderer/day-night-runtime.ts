@@ -13,7 +13,7 @@ function report(message: string, context: Record<string, unknown> = {}) {
   }
 }
 
-export class DayNightRuntime {
+class DayNightRuntime {
   renderer: any
   config: any
   sun: string | null

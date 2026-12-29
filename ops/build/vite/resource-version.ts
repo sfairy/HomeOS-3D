@@ -5,9 +5,9 @@ import { withFileLock } from '../../shared/file-lock.mjs'
 import { walkFiles } from '../../shared/fs.mjs'
 import { SIDECAR_SUFFIXES } from '../../shared/dist-sidecar.mjs'
 
-export type ResourceVersionTarget = 'app' | 'store'
+type ResourceVersionTarget = 'app' | 'store'
 
-export interface WriteResourceVersionOptions {
+interface WriteResourceVersionOptions {
   outDir: string
   spaEntry: string
   /** 产物布局：主应用 / 商店。默认 `app`，保持既有调用方语义不变。 */
@@ -457,7 +457,7 @@ function stampServiceWorker(source: string, revision: string): string {
   throw new Error(`sw.js 缺少资源版本占位符 ${RESOURCE_VERSION_TOKEN}：SW 缓存名将退化为固定值，升级后会混用旧缓存`)
 }
 
-export interface CheckResourceVersionResult {
+interface CheckResourceVersionResult {
   ok: boolean
   errors: string[]
 }
@@ -583,5 +583,3 @@ export async function writeResourceVersion(opts: WriteResourceVersionOptions): P
     }
   })
 }
-
-export const RESOURCE_VERSION_MANIFEST_NAME = RESOURCE_VERSION_FILE

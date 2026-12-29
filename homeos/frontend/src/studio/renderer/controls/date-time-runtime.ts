@@ -79,7 +79,7 @@ function systemTimeZone(): string {
   return cachedSystemTimeZone
 }
 
-export function cachedDateTimeFormatter(locale: string, options: any = {}) {
+function cachedDateTimeFormatter(locale: string, options: any = {}) {
   cachedDateTimeFormatterConstructor !== Intl.DateTimeFormat &&
     (dateTimeFormatterCache.clear(), (cachedDateTimeFormatterConstructor = Intl.DateTimeFormat))
   const timeZone = options?.timeZone ?? systemTimeZone(),
@@ -205,7 +205,7 @@ export function subscribeSharedClock(onTick: () => void, includeSeconds = false)
   }
 }
 
-export interface ChineseCalendarParts {
+interface ChineseCalendarParts {
   month: string
   dayName: string
   relatedYear?: string

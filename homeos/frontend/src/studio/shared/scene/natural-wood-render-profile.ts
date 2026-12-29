@@ -136,7 +136,7 @@ function resolveSceneDepthNear(camera: any, distance: number, near: number, boun
 }
 
 /** 将动态近裁剪面与远裁剪面写回相机；返回是否实际修改了投影矩阵。 */
-export function applySceneCameraDepth(camera: any, target: any, bounds: any = null, groundHeight: any = null): boolean {
+function applySceneCameraDepth(camera: any, target: any, bounds: any = null, groundHeight: any = null): boolean {
   if (!camera || !target) return false
   const cameraProfile = NATURAL_WOOD_RENDER_PROFILE.camera
   const distance = Math.max(camera.position.distanceTo(target), 1)

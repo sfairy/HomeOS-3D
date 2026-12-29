@@ -6,7 +6,7 @@ import {
 } from '../../materials/material-theme'
 
 /** 接线需要的外部状态：诊断上报 + 场景调色板读取（每次读取时现算，失败返回 null）。 */
-export interface MaterialThemeWiringDeps {
+interface MaterialThemeWiringDeps {
   emitRuntimeDiagnostic: (kind: string, payload: any) => void
   readBackgroundSettings: () => any
 }

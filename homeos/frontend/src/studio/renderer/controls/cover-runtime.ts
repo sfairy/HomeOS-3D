@@ -17,7 +17,7 @@ const COVER_FEATURE_BITS: Record<string, number> = Object.freeze({
   stop_cover_tilt: 64,
   set_cover_tilt_position: 128,
 })
-export const REPORTED_COVER_STATE = Symbol('reportedCoverState')
+const REPORTED_COVER_STATE = Symbol('reportedCoverState')
 export function reportedCoverState(state: any) {
   return state && Object.hasOwn(state, REPORTED_COVER_STATE) ? state[REPORTED_COVER_STATE] : state
 }

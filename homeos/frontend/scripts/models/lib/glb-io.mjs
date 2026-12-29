@@ -18,7 +18,6 @@ const { modelAssetFolderFromPath, modelAssetIdForStem, isRetiredModelAssetId } =
 )
 
 const GLB_MAGIC = 0x46546c67 // "glTF"
-const GLB_VERSION = 2
 const CHUNK_JSON = 0x4e4f534a // "JSON"
 const CHUNK_BIN = 0x004e4942 // "BIN\0"
 
@@ -123,46 +122,6 @@ export function parseGlb(buffer) {
 /** 读 GLB 文件。 */
 export function readGlbFile(filePath) {
   return parseGlb(fs.readFileSync(filePath))
-}
-
-/** 拼 GLB：JSON 用空格补齐到 4 字节，BIN 用 0 补齐（与规范一致）。 */
-function buildGlbBuffer(json, bin) {
-  const jsonBytes = Buffer.from(JSON.stringify(json), 'utf8')
-  const jsonPad = Buffer.alloc((4 - (jsonBytes.length % 4)) % 4, 0x20)
-  const binBytes = bin ?? Buffer.alloc(0)
-  const binPad = Buffer.alloc((4 - (binBytes.length % 4)) % 4, 0)
-  const jsonChunk = Buffer.concat([jsonBytes, jsonPad])
-  const binChunk = Buffer.concat([binBytes, binPad])
-  const header = Buffer.alloc(12)
-  header.writeUInt32LE(GLB_MAGIC, 0)
-  header.writeUInt32LE(GLB_VERSION, 4)
-  header.writeUInt32LE(12 + 8 + jsonChunk.length + (binChunk.length ? 8 + binChunk.length : 0), 8)
-  const jsonHeader = Buffer.alloc(8)
-  jsonHeader.writeUInt32LE(jsonChunk.length, 0)
-  jsonHeader.writeUInt32LE(CHUNK_JSON, 4)
-  if (!binChunk.length) return Buffer.concat([header, jsonHeader, jsonChunk])
-  const binHeader = Buffer.alloc(8)
-  binHeader.writeUInt32LE(binChunk.length, 0)
-  binHeader.writeUInt32LE(CHUNK_BIN, 4)
-  return Buffer.concat([header, jsonHeader, jsonChunk, binHeader, binChunk])
-}
-
-/**
- * 只替换 JSON chunk（BIN 逐字节保留）。`mutate(json)` 直接改传入对象；返回 `false` 表示这一次不动（用于「本来就没问题」的模型）。
- * @returns {{changed: boolean, bytesBefore: number, bytesAfter: number}}
- */
-export function patchGlbJson(filePath, mutate, { dryRun = false } = {}) {
-  const original = fs.readFileSync(filePath)
-  const parsed = parseGlb(original)
-  const json = JSON.parse(JSON.stringify(parsed.json))
-  const result = mutate(json)
-  if (result === false) return { changed: false, bytesBefore: original.length, bytesAfter: original.length }
-  const next = buildGlbBuffer(json, parsed.bin)
-  if (next.equals(original)) {
-    return { changed: false, bytesBefore: original.length, bytesAfter: original.length }
-  }
-  if (!dryRun) fs.writeFileSync(filePath, next)
-  return { changed: true, bytesBefore: original.length, bytesAfter: next.length }
 }
 
 /* 数值工具 */

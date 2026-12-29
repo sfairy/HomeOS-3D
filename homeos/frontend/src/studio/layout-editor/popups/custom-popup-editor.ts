@@ -31,7 +31,7 @@ export interface CustomPopupEditorContext {
   loadNavigationIconOptions?: any
 }
 
-export interface PopupPageEditor {
+interface PopupPageEditor {
   select: (popupId: any, pageId: any) => void
   current: (popup: any, pages?: any[]) => any
   navigation: (popup: any, pages: any[], activePage: any) => HTMLElement
@@ -47,7 +47,7 @@ function nextPopupPageName(pages: any[]) {
 }
 
 /** 分页设置对话框（上游 `editor-popup-pages.js` 的 `createPopupPageEditor`）。 */
-export function createPopupPageEditor(
+function createPopupPageEditor(
   dialog: any,
   mutatePopup: (popupId: any, updater: (popup: any) => any) => void,
   onPageChange: () => void,

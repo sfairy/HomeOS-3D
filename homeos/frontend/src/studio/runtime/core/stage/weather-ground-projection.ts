@@ -36,7 +36,7 @@ function collectWeatherGroundBox(three: any, sceneRoot: WeatherGroundSceneNode) 
 }
 
 /** 依赖袋：`three` / `mountOptions` 都是挂载期不变量，直接持有引用即可。 */
-export interface StageWeatherGroundProjectionDeps {
+interface StageWeatherGroundProjectionDeps {
   three: any
   mountOptions: any
 }

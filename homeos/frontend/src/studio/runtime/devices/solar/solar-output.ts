@@ -1,6 +1,6 @@
 import { isPrimaryExtra } from './solar-binding'
 
-export interface SolarOutputState {
+interface SolarOutputState {
   text: string
   active: boolean
 }

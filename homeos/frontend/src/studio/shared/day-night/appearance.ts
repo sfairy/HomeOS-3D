@@ -51,7 +51,7 @@ export function appearanceItems(document: any) {
   return items
 }
 
-export function primaryAppearance(
+function primaryAppearance(
   document: any,
   page: any,
   type = 'interaction3d',
@@ -85,14 +85,14 @@ export function primaryAppearance(
   )
 }
 
-export function inferBasePhase(document: any): DayNightPhase {
+function inferBasePhase(document: any): DayNightPhase {
   const page = document.pages?.find((item: any) => item.path === document.defaultPagePath) || document.pages?.[0]
   const appearance = primaryAppearance(document, page) || primaryAppearance(document, page, 'page-background')
   const phase = appearance && inferredPhase(appearance)
   return phase || (lightCanvas(document.canvas?.background?.color) ? 'day' : 'night')
 }
 
-export function defaultAlternate(component: any, basePhase: DayNightPhase) {
+function defaultAlternate(component: any, basePhase: DayNightPhase) {
   return component.type === 'interaction3d'
     ? {
         sceneStyle: normalizeSceneStyle(component.properties?.sceneStyle) === 'default' ? 'natural-wood' : 'default',

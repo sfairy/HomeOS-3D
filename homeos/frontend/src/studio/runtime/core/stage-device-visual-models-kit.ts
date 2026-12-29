@@ -7,7 +7,7 @@
  */
 
 /** 各设备图形共用的材质渐变引用（`url(#<uid>-pearl)` 等）。 */
-export type MdGradients = {
+type MdGradients = {
   pearl: string
   white: string
   panel: string
@@ -45,7 +45,7 @@ function gradient(
 }
 
 /** 为一次绘制生成整套材质渐变定义；每次挂载递增前缀，避免同文档内 id 冲突。 */
-export function mdDefs() {
+function mdDefs() {
   const uid = 'mdv' + ++drawingSequence
   const id = (name: string) => `${uid}-${name}`
   const definitions = [

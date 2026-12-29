@@ -986,12 +986,7 @@ type ExtendedExtraPanelOptions = {
   feedbackSlot?: FeedbackSlot
 }
 
-export function createExtendedExtraPanel({
-  element: hostElement,
-  kind,
-  onControl,
-  feedbackSlot,
-}: ExtendedExtraPanelOptions) {
+function createExtendedExtraPanel({ element: hostElement, kind, onControl, feedbackSlot }: ExtendedExtraPanelOptions) {
   const ownerDocument = hostElement.ownerDocument || globalThis.document
   const primaryElement = ownerDocument.createElement('div')
   const secondaryElement = ownerDocument.createElement('div')

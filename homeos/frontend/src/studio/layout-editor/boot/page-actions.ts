@@ -2,14 +2,14 @@
 import { confirmAction } from '../../shared/ui'
 import { clone } from '../editor'
 
-export interface DeletePageDeps {
+interface DeletePageDeps {
   editorCtx: any
   handleOperationError: (error: any) => void
   projectSummary: (document: any, fallbackPagePath: string | null) => Promise<any>
 }
 
 /** 删除页面后，把指向它的导航按钮与 navigate 动作改指回退页（没有回退页则移除）。 */
-export function remapDeletedPageReferences(
+function remapDeletedPageReferences(
   scannedComponent: any,
   pagePath: string,
   deletedName: string | undefined,

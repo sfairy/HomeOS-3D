@@ -15,7 +15,7 @@ import {
 } from './stage-device-visual-models-kit'
 
 /** 路由器：扁平卧式机身 + 四根后置天线 + 顶面散热槽 + 前缘状态灯与 Wi-Fi 信号弧。 */
-export const buildRouter: MdBuilder = (g) => `
+const buildRouter: MdBuilder = (g) => `
   ${mdAura(60, 64, 50, 34)}
   ${mdShadow(60, 98, 42, 3)}
   ${mdPath('M30 66 L18 28', 'none', 'stroke="' + g.metal + '" stroke-width="4.6"')}
@@ -45,7 +45,7 @@ export const buildRouter: MdBuilder = (g) => `
 `
 
 /** 打印机：桌面多功能一体机 —— 顶部扫描平台 + 控制键区 + 中部出纸口吐出的纸张。 */
-export const buildPrinter: MdBuilder = (g) => `
+const buildPrinter: MdBuilder = (g) => `
   ${mdAura(60, 64, 48, 42)}
   ${mdShadow(60, 104, 38, 3.2)}
   ${mdRect(20, 22, 80, 30, 7, g.pearl)}
@@ -73,7 +73,7 @@ export const buildPrinter: MdBuilder = (g) => `
 `
 
 /** 3D 打印机：龙门架结构 + 打印平台与喷头 + 顶部料盘 + 正在成型的小花瓶。 */
-export const buildPrinter3d: MdBuilder = (g) => `
+const buildPrinter3d: MdBuilder = (g) => `
   ${mdAura(60, 64, 40, 46)}
   ${mdShadow(60, 104, 38, 3)}
   ${mdRect(22, 86, 76, 16, 6, g.dark)}
@@ -101,7 +101,7 @@ export const buildPrinter3d: MdBuilder = (g) => `
 `
 
 /** 家用网络机柜：立式机柜 + 透视玻璃门内多层设备与闪烁指示灯。 */
-export const buildNetworkCabinet: MdBuilder = (g) => `
+const buildNetworkCabinet: MdBuilder = (g) => `
   ${mdAura(60, 60, 34, 48)}
   ${mdShadow(60, 106, 28, 3)}
   ${mdRect(32, 8, 56, 96, 7, g.dark)}
@@ -135,7 +135,7 @@ export const buildNetworkCabinet: MdBuilder = (g) => `
 `
 
 /** 86 型智能插座：方形面板 + 五孔插套 + 双 USB + 状态指示灯。 */
-export const buildSocket: MdBuilder = (g) => `
+const buildSocket: MdBuilder = (g) => `
   ${mdAura(60, 62, 34, 40)}
   ${mdShadow(60, 104, 28, 2.8)}
   ${mdRect(24, 14, 72, 90, 15, g.pearl)}
@@ -155,7 +155,7 @@ export const buildSocket: MdBuilder = (g) => `
 `
 
 /** 电表：白色表箱 + 深色液晶读数窗 + 校验封印 + 顶部进出线管。 */
-export const buildElectricMeter: MdBuilder = (g) => `
+const buildElectricMeter: MdBuilder = (g) => `
   ${mdAura(60, 62, 42, 42)}
   ${mdShadow(60, 104, 34, 3)}
   ${mdRect(40, 8, 8, 18, 3, g.metal)}
@@ -176,7 +176,7 @@ export const buildElectricMeter: MdBuilder = (g) => `
 `
 
 /** 燃气表：金属壳体 + 上翻窗内的字轮读数与流量表盘 + 两侧燃气管接口。 */
-export const buildGasMeter: MdBuilder = (g) => `
+const buildGasMeter: MdBuilder = (g) => `
   ${mdAura(60, 62, 44, 36)}
   ${mdShadow(60, 104, 36, 3)}
   ${mdRect(8, 70, 22, 12, 4, g.brass)}
@@ -200,7 +200,7 @@ export const buildGasMeter: MdBuilder = (g) => `
 `
 
 /** 水表：水平管段 + 圆形表头 + 读数窗 + 蓝色计数环。 */
-export const buildWaterMeter: MdBuilder = (g) => `
+const buildWaterMeter: MdBuilder = (g) => `
   ${mdAura(60, 62, 48, 28)}
   ${mdShadow(60, 96, 42, 2.6)}
   ${mdRect(6, 56, 108, 12, 5, g.brass)}
@@ -220,7 +220,7 @@ export const buildWaterMeter: MdBuilder = (g) => `
 `
 
 /** Switch 游戏机：中间平板屏 + 左蓝右红 Joy-Con。 */
-export const buildSwitchConsole: MdBuilder = (g) => `
+const buildSwitchConsole: MdBuilder = (g) => `
   ${mdAura(60, 62, 46, 34)}
   ${mdShadow(60, 102, 40, 3)}
   ${mdRect(16, 30, 18, 56, 8, '#4aa6e8')}
@@ -245,7 +245,7 @@ export const buildSwitchConsole: MdBuilder = (g) => `
 `
 
 /** PlayStation 5：竖立主机 —— 左右白色弧形护翼 + 黑色中核 + 蓝色灯带 + 底座。 */
-export const buildPlayStation: MdBuilder = (g) => `
+const buildPlayStation: MdBuilder = (g) => `
   ${mdAura(60, 62, 34, 46)}
   ${mdShadow(60, 104, 26, 2.8)}
   ${mdRect(34, 98, 52, 6, 3, g.dark)}
@@ -261,7 +261,7 @@ export const buildPlayStation: MdBuilder = (g) => `
 `
 
 /** 宠物喂食器：立式机身 + 顶部储粮仓透视窗 + 出粮口 + 底部食盆。 */
-export const buildPetFeeder: MdBuilder = (g) => `
+const buildPetFeeder: MdBuilder = (g) => `
   ${mdAura(60, 64, 38, 40)}
   ${mdShadow(60, 104, 34, 3)}
   ${mdRect(36, 24, 48, 72, 15, g.pearl)}
@@ -287,7 +287,7 @@ export const buildPetFeeder: MdBuilder = (g) => `
 `
 
 /** 智能猫砂盆：圆润封闭筒体 + 正面圆形入口 + 踏板底座 + 状态灯。 */
-export const buildLitterBox: MdBuilder = (g) => `
+const buildLitterBox: MdBuilder = (g) => `
   ${mdAura(60, 64, 42, 38)}
   ${mdShadow(60, 104, 34, 3)}
   ${mdRect(22, 26, 76, 70, 26, g.pearl)}
@@ -308,7 +308,7 @@ export const buildLitterBox: MdBuilder = (g) => `
 `
 
 /** 宠物饮水机：圆形水盘 + 中央涌泉花托 + 溢流水幕与涟漪。 */
-export const buildPetFountain: MdBuilder = (g) => `
+const buildPetFountain: MdBuilder = (g) => `
   ${mdAura(60, 66, 42, 30)}
   ${mdShadow(60, 100, 36, 3)}
   ${mdRect(20, 58, 80, 40, 13, g.pearl)}
@@ -328,7 +328,7 @@ export const buildPetFountain: MdBuilder = (g) => `
 `
 
 /** 宠物烘干机：圆角方箱 + 正面圆形观察窗（可见宠物轮廓）+ 暖风循环 + 侧面散热格栅。 */
-export const buildPetDryer: MdBuilder = (g) => `
+const buildPetDryer: MdBuilder = (g) => `
   ${mdAura(60, 64, 42, 40)}
   ${mdShadow(60, 104, 34, 3)}
   ${mdRect(20, 22, 80, 78, 14, g.pearl)}
@@ -355,7 +355,7 @@ export const buildPetDryer: MdBuilder = (g) => `
 `
 
 /** 鱼缸：底柜 + 透明玻璃缸（水草/游鱼/气泡/底砂）+ 顶部照明灯条。 */
-export const buildAquarium: MdBuilder = (g) => `
+const buildAquarium: MdBuilder = (g) => `
   ${mdAura(60, 60, 50, 46)}
   ${mdShadow(60, 106, 40, 3)}
   ${mdRect(16, 14, 88, 10, 4, g.dark)}

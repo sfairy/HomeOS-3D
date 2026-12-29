@@ -18,7 +18,7 @@ import {
 } from './stage-device-visual-models-kit'
 
 /** 管线机：壁挂 / 桌面方形机身，深色玻璃前面板 + 内凹出水腔 + 接水盘 + 顶部数显。 */
-export const buildWaterDispenser: MdBuilder = (g) => `
+const buildWaterDispenser: MdBuilder = (g) => `
   ${mdAura(60, 62, 44, 44)}
   ${mdShadow(60, 106, 28, 3.4)}
   ${mdRect(20, 14, 80, 90, 13, g.pearl, 'stroke="' + g.copper + '" stroke-width="1.6"')}
@@ -42,7 +42,7 @@ export const buildWaterDispenser: MdBuilder = (g) => `
 `
 
 /** 电饭煲：圆润白瓷煲体 + 上盖提手/蒸汽阀 + 正面深色控制面板。 */
-export const buildRiceCooker: MdBuilder = (g) => `
+const buildRiceCooker: MdBuilder = (g) => `
   ${mdAura(60, 64, 40, 38)}
   ${mdShadow(60, 104, 30, 3.2)}
   ${mdRect(22, 58, 8, 10, 3, g.pearl)}
@@ -66,7 +66,7 @@ export const buildRiceCooker: MdBuilder = (g) => `
 `
 
 /** 电压力锅：不锈钢煲体 + 锁盖滑槽双耳 + 顶部限压阀喷汽。 */
-export const buildPressureCooker: MdBuilder = (g) => `
+const buildPressureCooker: MdBuilder = (g) => `
   ${mdAura(60, 64, 40, 38)}
   ${mdShadow(60, 104, 30, 3.2)}
   ${mdRect(18, 46, 12, 10, 4, g.dark)}
@@ -89,7 +89,7 @@ export const buildPressureCooker: MdBuilder = (g) => `
 `
 
 /** 蒸烤箱：嵌入式黑玻机身 + 顶部数显/旋钮 + 内腔烤架与蒸汽。 */
-export const buildSteamOven: MdBuilder = (g) => `
+const buildSteamOven: MdBuilder = (g) => `
   ${mdAura(60, 62, 48, 42)}
   ${mdShadow(60, 104, 38, 3.4)}
   ${mdRect(12, 22, 96, 82, 8, g.dark)}
@@ -115,7 +115,7 @@ export const buildSteamOven: MdBuilder = (g) => `
 `
 
 /** 微波炉：横向白瓷机身 + 左侧大面积黑玻视窗（带转盘）+ 右侧控制面板。 */
-export const buildMicrowave: MdBuilder = (g) => `
+const buildMicrowave: MdBuilder = (g) => `
   ${mdAura(60, 64, 50, 34)}
   ${mdShadow(60, 96, 44, 3.4)}
   ${mdRect(12, 36, 96, 58, 9, g.pearl)}
@@ -141,7 +141,7 @@ export const buildMicrowave: MdBuilder = (g) => `
 `
 
 /** 洗碗机：不锈钢门体 + 顶部控制条 + 透视玻璃门内双层碗架/喷淋臂。 */
-export const buildDishwasher: MdBuilder = (g) => `
+const buildDishwasher: MdBuilder = (g) => `
   ${mdAura(60, 62, 48, 44)}
   ${mdShadow(60, 106, 40, 3.4)}
   ${mdRect(16, 16, 88, 86, 7, g.metal)}
@@ -168,7 +168,7 @@ export const buildDishwasher: MdBuilder = (g) => `
 `
 
 /** 洗衣机：白色滚筒机身 + 顶部控制面板 + 圆形舷窗与旋转滚筒。 */
-export const buildWasher: MdBuilder = (g) => `
+const buildWasher: MdBuilder = (g) => `
   ${mdAura(60, 64, 40, 42)}
   ${mdShadow(60, 106, 32, 3.4)}
   ${mdRect(22, 10, 76, 94, 11, g.pearl)}
@@ -195,7 +195,7 @@ export const buildWasher: MdBuilder = (g) => `
 `
 
 /** 烘干机：与洗衣机同宽，但舷窗为暖色热风滚筒 + 顶部滤网槽。 */
-export const buildDryer: MdBuilder = (g) => `
+const buildDryer: MdBuilder = (g) => `
   ${mdAura(60, 64, 40, 42)}
   ${mdShadow(60, 106, 32, 3.4)}
   ${mdRect(22, 10, 76, 94, 11, g.pearl)}
@@ -224,7 +224,7 @@ export const buildDryer: MdBuilder = (g) => `
 `
 
 /** 空气炸锅：黑色哑光立式机身 + 上部触控屏 + 前部抽拉炸篮。 */
-export const buildAirFryer: MdBuilder = (g) => `
+const buildAirFryer: MdBuilder = (g) => `
   ${mdAura(60, 66, 32, 40)}
   ${mdShadow(60, 104, 28, 3)}
   ${mdRect(31, 18, 58, 84, 16, g.dark)}
@@ -244,7 +244,7 @@ export const buildAirFryer: MdBuilder = (g) => `
 `
 
 /** 茶吧机：下柜（带透视水桶窗）+ 上部背板/龙头 + 茶壶与接水杯。 */
-export const buildTeaBarMachine: MdBuilder = (g) => `
+const buildTeaBarMachine: MdBuilder = (g) => `
   ${mdAura(58, 62, 44, 46)}
   ${mdShadow(58, 108, 34, 3.2)}
   ${mdRect(28, 54, 60, 52, 8, g.pearl)}
@@ -272,7 +272,7 @@ export const buildTeaBarMachine: MdBuilder = (g) => `
 `
 
 /** 净水器主机：修长立式机身 + 顶部三支滤芯口 + 正面发光水质状态环。 */
-export const buildWaterPurifier: MdBuilder = (g) => `
+const buildWaterPurifier: MdBuilder = (g) => `
   ${mdAura(60, 64, 30, 46)}
   ${mdShadow(60, 108, 24, 3)}
   ${mdRect(37, 12, 46, 96, 12, g.pearl)}
@@ -299,7 +299,7 @@ export const buildWaterPurifier: MdBuilder = (g) => `
 `
 
 /** 咖啡机：顶部豆仓 + 正面冲煮头/手柄 + 滴落咖啡的玻璃杯 + 蒸汽棒。 */
-export const buildCoffeeMachine: MdBuilder = (g) => `
+const buildCoffeeMachine: MdBuilder = (g) => `
   ${mdAura(58, 64, 46, 42)}
   ${mdShadow(58, 104, 36, 3.2)}
   ${mdRect(18, 34, 82, 68, 9, g.pearl)}
@@ -331,7 +331,7 @@ export const buildCoffeeMachine: MdBuilder = (g) => `
 `
 
 /** 电热水壶：不锈钢/珍珠白壶身 + 左侧壶嘴 + 右侧弧形把手 + 圆形电源底座。 */
-export const buildElectricKettle: MdBuilder = (g) => `
+const buildElectricKettle: MdBuilder = (g) => `
   ${mdAura(56, 64, 40, 40)}
   ${mdShadow(56, 104, 32, 3.2)}
   ${mdEllipse(56, 96, 33, 8, g.dark)}
@@ -355,7 +355,7 @@ export const buildElectricKettle: MdBuilder = (g) => `
 `
 
 /** 养生壶：透明玻璃壶身 + 琥珀色茶汤与食材 + 右侧把手 + 带触控环的加热底座。 */
-export const buildHealthKettle: MdBuilder = (g) => `
+const buildHealthKettle: MdBuilder = (g) => `
   ${mdAura(58, 62, 40, 42)}
   ${mdShadow(58, 104, 32, 3.2)}
   ${mdRect(30, 84, 60, 18, 8, g.pearl)}
@@ -383,7 +383,7 @@ export const buildHealthKettle: MdBuilder = (g) => `
 `
 
 /** 榨汁机：白色机身底座 + 透明榨汁杯（橙汁/果肉）+ 顶部进料管与提手。 */
-export const buildJuicer: MdBuilder = (g) => `
+const buildJuicer: MdBuilder = (g) => `
   ${mdAura(60, 62, 34, 44)}
   ${mdShadow(60, 104, 30, 3.2)}
   ${mdRect(32, 76, 56, 28, 10, g.pearl)}
@@ -411,7 +411,7 @@ export const buildJuicer: MdBuilder = (g) => `
 `
 
 /** 破壁机：黑色触控底座 + 高杯体与涡流果昔 + 顶部投料盖。 */
-export const buildPowerBlender: MdBuilder = (g) => `
+const buildPowerBlender: MdBuilder = (g) => `
   ${mdAura(60, 62, 32, 44)}
   ${mdShadow(60, 104, 30, 3.2)}
   ${mdRect(30, 70, 60, 34, 11, g.dark)}
@@ -437,7 +437,7 @@ export const buildPowerBlender: MdBuilder = (g) => `
 `
 
 /** 面包机：横向圆润机身 + 顶部观察窗盖板 + 正面数显与按键。 */
-export const buildBreadMaker: MdBuilder = (g) => `
+const buildBreadMaker: MdBuilder = (g) => `
   ${mdAura(60, 64, 48, 34)}
   ${mdShadow(60, 102, 40, 3.2)}
   ${mdRect(16, 44, 88, 56, 15, g.pearl)}
@@ -461,7 +461,7 @@ export const buildBreadMaker: MdBuilder = (g) => `
 `
 
 /** 加湿器：圆润白色机身 + 半透明水仓气泡 + 顶部雾化口与上升水雾。 */
-export const buildHumidifier: MdBuilder = (g) => `
+const buildHumidifier: MdBuilder = (g) => `
   ${mdAura(60, 62, 36, 42)}
   ${mdShadow(60, 104, 30, 3.2)}
   ${mdRect(32, 40, 56, 63, 20, g.pearl)}
@@ -483,7 +483,7 @@ export const buildHumidifier: MdBuilder = (g) => `
 `
 
 /** 油烟机：T 型不锈钢机身 + 顶部烟管 + 倾斜黑玻面板 + 双油网 + 底部 LED 灯带与拢烟气流。 */
-export const buildRangeHood: MdBuilder = (g) => `
+const buildRangeHood: MdBuilder = (g) => `
   ${mdAura(60, 62, 50, 42)}
   ${mdShadow(60, 104, 40, 3)}
   ${mdRect(50, 4, 20, 44, 3, g.metal)}
@@ -514,7 +514,7 @@ export const buildRangeHood: MdBuilder = (g) => `
 `
 
 /** 除湿机：立式机身 + 顶部出风口/把手 + 正面数显 + 下部透明水箱。 */
-export const buildDehumidifier: MdBuilder = (g) => `
+const buildDehumidifier: MdBuilder = (g) => `
   ${mdAura(60, 64, 38, 42)}
   ${mdShadow(60, 106, 32, 3.2)}
   ${mdCircle(36, 102, 4.4, g.dark)}
@@ -537,7 +537,7 @@ export const buildDehumidifier: MdBuilder = (g) => `
 `
 
 /** 取暖器：立式塔炉 + 正面格栅内的暖色发热管 + 上升热浪。 */
-export const buildHeater: MdBuilder = (g) => `
+const buildHeater: MdBuilder = (g) => `
   ${mdAura(60, 64, 34, 42)}
   ${mdShadow(60, 106, 32, 3.2)}
   ${mdRect(28, 98, 64, 8, 4, g.metal)}
@@ -557,7 +557,7 @@ export const buildHeater: MdBuilder = (g) => `
 `
 
 /** 电动阀门：黄铜阀体 + 两端法兰 + 顶部执行器 + 正面阀位指示。 */
-export const buildElectricValve: MdBuilder = (g) => `
+const buildElectricValve: MdBuilder = (g) => `
   ${mdAura(60, 62, 50, 30)}
   ${mdShadow(60, 100, 42, 2.8)}
   ${mdRect(10, 56, 100, 10, 5, g.brass)}
@@ -586,7 +586,7 @@ export const buildElectricValve: MdBuilder = (g) => `
 `
 
 /** 香氛机：木纹/砂瓷圆润机身 + 顶部雾化口 + 细雾与环形氛围灯。 */
-export const buildAromaDiffuser: MdBuilder = (g) => `
+const buildAromaDiffuser: MdBuilder = (g) => `
   ${mdAura(60, 64, 34, 34)}
   ${mdShadow(60, 102, 28, 3.2)}
   ${mdRect(34, 52, 52, 50, 20, g.sand)}
@@ -603,7 +603,7 @@ export const buildAromaDiffuser: MdBuilder = (g) => `
 `
 
 /** 消毒柜：宽幅不锈钢箱体 + 双玻璃门透出碗架 + UV 蓝光循环。 */
-export const buildDisinfectionCabinet: MdBuilder = (g) => `
+const buildDisinfectionCabinet: MdBuilder = (g) => `
   ${mdAura(60, 62, 50, 40)}
   ${mdShadow(60, 104, 42, 3.2)}
   ${mdRect(12, 30, 96, 72, 8, g.metal)}
@@ -633,7 +633,7 @@ export const buildDisinfectionCabinet: MdBuilder = (g) => `
 `
 
 /** 智能马桶：水箱 + 掀起的盖板 + 座圈/内胆开口 + 底座与侧边控制灯。 */
-export const buildToilet: MdBuilder = (g) => `
+const buildToilet: MdBuilder = (g) => `
   ${mdAura(60, 66, 36, 40)}
   ${mdShadow(60, 104, 28, 3)}
   ${mdRect(36, 14, 48, 12, 6, g.pearl)}
@@ -659,7 +659,7 @@ export const buildToilet: MdBuilder = (g) => `
 `
 
 /** 洗地机：立式手持机身 + 顶部提手/屏幕 + 透明水箱 + 底部滚刷地头。 */
-export const buildFloorWasher: MdBuilder = (g) => `
+const buildFloorWasher: MdBuilder = (g) => `
   ${mdAura(60, 64, 34, 44)}
   ${mdShadow(60, 104, 36, 3)}
   ${mdRect(44, 10, 32, 10, 5, g.dark)}
@@ -685,7 +685,7 @@ export const buildFloorWasher: MdBuilder = (g) => `
 `
 
 /** 燃气灶：黑色晶面双眼灶 + 铸铁锅架 + 前置旋钮；运行态点燃蓝色环形火焰。 */
-export const buildGasStove: MdBuilder = (g) => {
+const buildGasStove: MdBuilder = (g) => {
   const flameDelays = Object.freeze([
       '',
       ' md-delay-02',

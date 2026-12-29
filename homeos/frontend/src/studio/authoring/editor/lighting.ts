@@ -241,7 +241,7 @@ function draftRevisionOf(appCtx: any): number {
 }
 
 /** 当前生效的柔光覆盖：共享 PATCH 回执不比草稿旧时以它为准，否则读草稿场景（对齐上游 `ux()`）。 */
-export function resolveAuthoringLightRanges(appCtx: any): Record<string, any> {
+function resolveAuthoringLightRanges(appCtx: any): Record<string, any> {
   const shared = sharedLightRangeState.current
   if (shared && shared.revision >= draftRevisionOf(appCtx)) return shared.overrides
   const fromDraft = appCtx?.loadedDraft?.scene?.lightRegionOverrides

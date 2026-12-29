@@ -100,13 +100,13 @@ export function setVoiceWakeWordPermission(grantId: string, allowed: boolean, co
 }
 
 /** 设置语音终端的房间位置与共享归属。 */
-export interface VoicePlacementInput {
+interface VoicePlacementInput {
   areaId?: string | null
   roomLabel?: string | null
   isSharedDevice?: boolean
 }
 
-export interface VoicePlacementResult {
+interface VoicePlacementResult {
   areaId: string | null
   roomLabel: string | null
   isSharedDevice: boolean
@@ -117,13 +117,13 @@ export function setVoicePlacement(grantId: string, payload: VoicePlacementInput,
 }
 
 /** 设置语音终端的跨房传话权限。 */
-export interface VoiceIntercomPermissionsInput {
+interface VoiceIntercomPermissionsInput {
   allowSpeakerIntercom?: boolean
   allowReceiveIntercom?: boolean
   quietHoursMuted?: boolean
 }
 
-export interface VoiceIntercomPermissionsResult {
+interface VoiceIntercomPermissionsResult {
   allowSpeakerIntercom: boolean
   allowReceiveIntercom: boolean
   quietHoursMuted: boolean

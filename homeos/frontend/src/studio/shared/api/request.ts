@@ -13,7 +13,7 @@ import { userMessage, validationErrorMessage } from '@/core/base/user-message'
  */
 
 /** studio 全部接口共用前缀。 */
-export const STUDIO_API_BASE = '/api/v1'
+const STUDIO_API_BASE = '/api/v1'
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
@@ -162,7 +162,7 @@ export async function requestStudioApi(path: string, options: StudioApiRequestOp
   }
 }
 
-export interface StudioApiErrorOptions {
+interface StudioApiErrorOptions {
   /** 401 的跳转目标（需要带上 `?next=` 的调用点可覆盖）。 */
   loginTarget?: string
   /** 401 的提示文案。 */

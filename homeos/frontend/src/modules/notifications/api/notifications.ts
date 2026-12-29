@@ -47,7 +47,7 @@ export function updateNotificationSettings(payload: Record<string, unknown>, con
 }
 
 /** 当前用户通知偏好（与后端 _TOGGLE_KEYS 对齐）。 */
-export interface NotificationPreferences {
+interface NotificationPreferences {
   globalNotifyEnabled?: boolean
   importantNotifyEnabled?: boolean
   offlineNotifyEnabled?: boolean

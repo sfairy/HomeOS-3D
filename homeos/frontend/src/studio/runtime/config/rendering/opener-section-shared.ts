@@ -18,13 +18,13 @@ export type OpenerSectionChrome = {
   renderPanel: () => unknown
 }
 
-export type OpenerModelRecord = {
+type OpenerModelRecord = {
   id?: string
   modelId?: string
   legacyModels?: ReadonlyArray<{ id?: string; modelId?: string }>
 }
 
-export type OpenerMotionFields = {
+type OpenerMotionFields = {
   id?: string
   modelId?: string
   motionSource?: string
@@ -95,11 +95,7 @@ export function appendMotionSourceSelect(
 }
 
 /** 全行程时间（只在有位置估算的绑定上显示）。 */
-export function appendTravelSecondsRow(
-  deps: OpenerSectionChrome,
-  settingsRow: HTMLElement,
-  item: OpenerMotionFields,
-): void {
+function appendTravelSecondsRow(deps: OpenerSectionChrome, settingsRow: HTMLElement, item: OpenerMotionFields): void {
   deps.createNumberRow(
     settingsRow,
     '全行程时间（秒）',

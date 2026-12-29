@@ -31,7 +31,7 @@ const MATERIAL_THEME_SLOT_IDS = Object.freeze([
 export type MaterialThemeSlotId = (typeof MATERIAL_THEME_SLOT_IDS)[number]
 
 /** 槽位允许的贴图尺寸档：地面类槽可用 1024 贴图，其余只允许 ≤512；`null` 表示不支持贴图。 */
-export type MaterialThemeSlotTarget = 'floor' | 'standard'
+type MaterialThemeSlotTarget = 'floor' | 'standard'
 
 export interface MaterialThemeSlot {
   id: MaterialThemeSlotId
@@ -368,7 +368,7 @@ const PICK_IGNORED_EXPORT_ROLES = new Set([
 ])
 
 /** 从场景树里挑出可用于点选定位的网格（对齐上游 `pickMaterialThemeSurface` 的收集阶段）。 */
-export function collectMaterialThemePickSurfaces(root: any): any[] {
+function collectMaterialThemePickSurfaces(root: any): any[] {
   const surfaces: any[] = []
   const visit = (object: any) => {
     if (!object || object.visible === false) return

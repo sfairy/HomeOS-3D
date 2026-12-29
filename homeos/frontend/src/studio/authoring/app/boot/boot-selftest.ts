@@ -3,7 +3,7 @@
 import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
 
 /** 自测需要的外部状态：应用上下文（渲染器三件套）+ 模型注册表与加载/挂载入口 + 合批/释放工具 + 类型目录与集合 + 主题视图设置。 */
-export interface BootSelfTestDeps {
+interface BootSelfTestDeps {
   appCtx: any
   ensureExternalModelLoaded: (modelType: string) => Promise<any>
   ensureRenderReady: () => Promise<any>

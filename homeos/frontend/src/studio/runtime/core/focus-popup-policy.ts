@@ -1,6 +1,6 @@
 /** 宿主持有聚焦弹窗（摄像头 / 扫地机）的纯判定：runtime 与契约检查共用。 */
 
-export type FocusDevicePopupKind = 'camera' | 'vacuum' | null
+type FocusDevicePopupKind = 'camera' | 'vacuum' | null
 
 /** 0.9.9：扫地机「仅聚焦」不弹宿主持有控制面板；只有显式强制预览时才允许打开。 */
 export function shouldSkipFocusDevicePopup(

@@ -6,7 +6,7 @@ import { entries, isCustomWindow, type WindowLeaf, type WindowRecord } from './l
 import { isArcWall, wallArcFrame, wallArcMetrics } from '@/studio/shared/scene/arc'
 import { paneBounds, panelSpan, trackLane } from './arc'
 
-export const windowFrameId = (windowId: unknown): string => 'window:' + encodeURIComponent(String(windowId)) + ':@frame'
+const windowFrameId = (windowId: unknown): string => 'window:' + encodeURIComponent(String(windowId)) + ':@frame'
 
 /** 窗扇的模型身份：两段都做 URL 转义，和后端 `window_model_id` 完全一致。 */
 export const windowModelId = (windowId: unknown, sashId: unknown): string =>

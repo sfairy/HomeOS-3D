@@ -11,14 +11,14 @@ import { normalizeMaterialThemeId } from '../materials/material-theme-source'
 /** 父窗口 → 子窗口：外观变更。 */
 export const AUTO_DIAGRAM_APPEARANCE_MESSAGE = 'homeos-floorplan-auto-diagram-appearance'
 
-export interface AutoDiagramAppearance {
+interface AutoDiagramAppearance {
   sceneStyle: SceneStyleId
   naturalPhase: NaturalPhaseId
   materialThemeId?: string
 }
 
 /** 任意来源（组件属性 / postMessage / 查询串）→ 规范外观；非法值回落默认，材质主题 id 非法时省略。 */
-export function normalizeAutoDiagramAppearance(input: any = {}): AutoDiagramAppearance {
+function normalizeAutoDiagramAppearance(input: any = {}): AutoDiagramAppearance {
   const materialThemeId = normalizeMaterialThemeId(input?.materialThemeId)
   return {
     sceneStyle: normalizeSceneStyle(input?.sceneStyle),

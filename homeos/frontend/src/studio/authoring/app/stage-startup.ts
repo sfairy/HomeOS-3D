@@ -203,7 +203,7 @@ function beginStageStartup({
   }
 }
 
-export type StageStartup = NonNullable<ReturnType<typeof beginStageStartup>>
+type StageStartup = NonNullable<ReturnType<typeof beginStageStartup>>
 
 /** 惰性缓存：模块求值期不再发起场景预读 / 舞台模块 import，进入舞台路由时再由 ensureStageStartup 触发。 */
 let stageStartupState: StageStartup | null | undefined

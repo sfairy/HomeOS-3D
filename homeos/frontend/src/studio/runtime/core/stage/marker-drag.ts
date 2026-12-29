@@ -3,7 +3,7 @@
 import { clampScreenPercent, isFixedPositionAlarm } from './preview-markers'
 
 /** 依赖袋（宿主 `mountStage` 作用域）：`element` / `three` / 拾取暂存对象都是挂载期不变量，直接持有引用。 */
-export interface StageMarkerDragDeps {
+interface StageMarkerDragDeps {
   mountOptions: any
   element: any
   three: any

@@ -57,7 +57,7 @@ export function setAutoDiagramPreviewProjectId(projectId: unknown) {
   autoDiagramPreviewProjectId = typeof projectId === 'string' ? projectId.trim() : ''
 }
 
-export function getAutoDiagramPreviewProjectId() {
+function getAutoDiagramPreviewProjectId() {
   return autoDiagramPreviewProjectId
 }
 

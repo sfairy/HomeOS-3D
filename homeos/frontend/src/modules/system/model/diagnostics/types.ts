@@ -4,7 +4,7 @@
 export const BACKEND_MEM_WARN_PCT = 80
 
 /** Home Assistant 连接信息 */
-export interface DiagnosticsHaInfo {
+interface DiagnosticsHaInfo {
   /** HA 版本号 */
   version?: string
   /** 是否已连接 */
@@ -19,7 +19,7 @@ export interface DiagnosticsHaInfo {
 }
 
 /** 编排器同步状态 */
-export interface DiagnosticsOrchestratorSync {
+interface DiagnosticsOrchestratorSync {
   /** 错误数量 */
   errorCount?: number
   /** 近期错误列表 */
@@ -27,7 +27,7 @@ export interface DiagnosticsOrchestratorSync {
 }
 
 /** 漂移定时修复上次运行摘要 */
-export interface DiagnosticsDriftRepairLastRun {
+interface DiagnosticsDriftRepairLastRun {
   startedAt?: string | null
   finishedAt?: string | null
   repaired?: number
@@ -36,7 +36,7 @@ export interface DiagnosticsDriftRepairLastRun {
 }
 
 /** 数据保留策略配置 */
-export interface DiagnosticsRetention {
+interface DiagnosticsRetention {
   /** 保留天数 */
   days?: number
   /** 是否跳过传感器时间线 */

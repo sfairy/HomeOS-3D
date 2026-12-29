@@ -356,19 +356,14 @@ export type FloorRenderRecord = {
  * （`studio-floor-finish.js` + `studio-floor-regions.js#floorFinishLayers`）。
  * ──────────────────────────────────────────────────────────────────────────── */
 
-export type FloorFinishLayer = {
+type FloorFinishLayer = {
   kind: FloorFinish
   regionId?: string
   loops: FloorPoint[][]
 }
 
-/** 该场景风格是否启用自定义铺面色档（与上游 `supportsFloorTone` 同名同义）。 */
-export function supportsFloorTone(sceneStyle: string): boolean {
-  return (FLOOR_TONE_STYLES as readonly string[]).includes(sceneStyle)
-}
-
 /** 铺面类型 → 色档材质类别（`theme` 也按木地板处理，与上游一致）。 */
-export function floorToneKind(finish: FloorFinish): FloorToneKind {
+function floorToneKind(finish: FloorFinish): FloorToneKind {
   return finish === 'tile' ? 'tile' : 'wood'
 }
 

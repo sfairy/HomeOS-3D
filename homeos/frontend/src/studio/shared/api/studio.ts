@@ -44,7 +44,7 @@ export type LightRangeArchiveEntry = {
 export type LightRangeArchiveStore = Record<string, LightRegionDescriptor | null>
 
 /** 柔光范围局部保存（PATCH）请求体。`sceneId` 缺省 / `studio-draft` 表示绘制页草稿。 */
-export type StudioLightRangesUpdatePayload = {
+type StudioLightRangesUpdatePayload = {
   sceneId?: string
   /** 打开编辑器时的基准快照；服务端据此做乐观冲突检测。 */
   base: Record<string, LightRegionDescriptor | null>
@@ -53,7 +53,7 @@ export type StudioLightRangesUpdatePayload = {
 }
 
 /** 柔光范围局部保存结果。 */
-export type StudioLightRangesUpdateResult = {
+type StudioLightRangesUpdateResult = {
   revision: number
   overrides: LightRegionOverrides
   archive: LightRangeArchiveStore

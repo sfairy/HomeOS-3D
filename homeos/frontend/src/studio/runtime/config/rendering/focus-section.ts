@@ -1,8 +1,8 @@
 /** 共享的「聚焦 / 跟随视角」配置区块：通用设备面板与取暖壁挂炉等独立面板复用同一套相机编辑交互。 */
 
-export type FocusCameraPropertyKey = 'focusCamera' | 'followCamera'
+type FocusCameraPropertyKey = 'focusCamera' | 'followCamera'
 
-export type FocusSectionOptions = {
+type FocusSectionOptions = {
   editorHost: any
   createConfigSection: (sectionTitle: any, sectionOptions?: { collapsible?: boolean }) => any
   createNumberRow: (...args: any[]) => any

@@ -15,7 +15,7 @@ export { registerShellChromeBridge, type ShellChromeBridge } from './platform/sh
 // 自定义元素 `hb-choice` 注册：改成路由按需加载，避免根入口静态拉入整套富下拉实现；
 // 根代码仍只通过 `@/studio` 引用，不产生深引。
 let choiceControlReady: Promise<void> | null = null
-export function ensureChoiceControlRegistered(): Promise<void> {
+function ensureChoiceControlRegistered(): Promise<void> {
   if (!choiceControlReady) {
     choiceControlReady = import('./shared/picker/choice-control').then(({ defineChoiceControl }) => {
       defineChoiceControl()

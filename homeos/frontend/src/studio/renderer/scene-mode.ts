@@ -68,7 +68,7 @@ export function resolveSceneControlMode(controlMode: any, entityId = '') {
       ? 'switch'
       : 'scene'
 }
-export function sceneModeState(stateEntityId: any, entityState: any, sceneControlMode: any) {
+function sceneModeState(stateEntityId: any, entityState: any, sceneControlMode: any) {
   const stateRecord = entityState?.newState ?? entityState,
     entityStateValue = stateRecord?.state,
     isMomentary = resolveSceneControlMode(sceneControlMode, stateEntityId) === 'scene'
@@ -83,7 +83,7 @@ export function sceneModeState(stateEntityId: any, entityState: any, sceneContro
       (isMomentary || entityStateValue !== 'unknown'),
   }
 }
-export function sceneModeCommand(
+function sceneModeCommand(
   targetEntityId: any,
   stateRecord: any,
   entityControlMode: any,

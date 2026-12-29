@@ -10,7 +10,7 @@
  */
 
 /** 行程方向。 */
-export type CoverTravelDirection = 'opening' | 'closing'
+type CoverTravelDirection = 'opening' | 'closing'
 
 /** 一次行程的**已知起点**（`known_start`）。 */
 export interface CoverMemoryTravel {
@@ -23,7 +23,7 @@ export interface CoverMemoryTravel {
 }
 
 /** 行程字段落在条目上的形状（本模块只关心这几个键）。 */
-export interface CoverTravelFields {
+interface CoverTravelFields {
   travel?: CoverMemoryTravel
   lastState?: string
 }

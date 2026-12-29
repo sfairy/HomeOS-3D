@@ -17,7 +17,7 @@ export interface PopupLayoutDragMetrics {
   clientScaleY: number
 }
 
-export interface PopupLayoutDragOptions {
+interface PopupLayoutDragOptions {
   surfaces: Array<HTMLElement | null | undefined>
   isEnabled: () => boolean
   getMetrics: () => PopupLayoutDragMetrics | null
@@ -37,11 +37,11 @@ import {
   popupPercentFromLayout,
 } from '@/studio/shared/popup-drag-core'
 
-export function popupPercentFromMetrics(metrics: PopupLayoutDragMetrics, left: number, top: number) {
+function popupPercentFromMetrics(metrics: PopupLayoutDragMetrics, left: number, top: number) {
   return popupPercentFromLayout(metrics, left, top)
 }
 
-export function targetAllowsPopupDrag(target: EventTarget | null): boolean {
+function targetAllowsPopupDrag(target: EventTarget | null): boolean {
   return popupDragTargetAllowed(target, POPUP_DRAG_BLOCKED_SELECTOR)
 }
 

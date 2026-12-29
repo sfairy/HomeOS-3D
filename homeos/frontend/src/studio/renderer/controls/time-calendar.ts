@@ -224,7 +224,7 @@ function deltaSeconds(year: number): number {
 }
 
 /** 某年 24 节气的日期（`'YYYY-MM-DD' → 节气名`）。超出 1900–2100 返回空表。 */
-export function calendarSolarTerms(year: number): Map<string, string> {
+function calendarSolarTerms(year: number): Map<string, string> {
   const terms = new Map<string, string>()
   if (!Number.isInteger(year) || year < 1900 || year > 2100) return terms
   const baseDays = (Date.UTC(year, 0, 5) - J2000) / DAY_MS
@@ -272,7 +272,7 @@ interface TimeCalendarOptions {
   timers?: { setInterval: typeof setInterval; clearInterval: typeof clearInterval; [key: string]: any }
 }
 
-export interface TimeCalendarHandle {
+interface TimeCalendarHandle {
   dialog: HTMLDialogElement
   card: HTMLDivElement
   setDismiss: (dismissHandler: ((activation?: 'keyboard' | 'pointer') => void) | null) => void

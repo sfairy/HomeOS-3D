@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { walkFiles } from '../../shared/fs.mjs'
 
-export interface UpdatePublicStaticManifestOptions {
+interface UpdatePublicStaticManifestOptions {
   /** 构建产物根（`dist/homeos/frontend.building.<pid>`）。 */
   outDir: string
   /** SPA 入口文件名（`index.html`）。 */

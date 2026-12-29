@@ -31,7 +31,7 @@ export function scheduleIdleTask(task: () => void, timeout: number): void {
 }
 
 /** 按网络/设备/生效性能档位决定空闲预取范围；墙屏（整屏展示）仍保留首点控制弹窗的预热收益。 */
-export function resolveIdlePrefetchBudget(): { controls: boolean; secondary: boolean } {
+function resolveIdlePrefetchBudget(): { controls: boolean; secondary: boolean } {
   if (typeof navigator === 'undefined') return { controls: false, secondary: false }
   const nav = navigator as Navigator & {
     connection?: NetworkInformationLike

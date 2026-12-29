@@ -3,7 +3,7 @@
 import { patchStudioFacadeState, registerStudioCommandHandler } from '@/studio/engine/facades'
 
 /** 命令处理需要的外部状态：选择/工具/工作流跳转的宿主方法。 */
-export interface BootCommandHandlerDeps {
+interface BootCommandHandlerDeps {
   undoStudioHistory: () => Promise<any> | void
   redoStudioHistory: () => Promise<any> | void
   clearSelection: () => void

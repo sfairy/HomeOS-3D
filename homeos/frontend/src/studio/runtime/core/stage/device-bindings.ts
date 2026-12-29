@@ -10,7 +10,7 @@ import { coverGeometryOverrides } from './stage-shared'
 import { genericDeviceProfile } from '../../devices/device/device'
 
 /** 依赖袋（宿主 `mountStage` 作用域）：`three` / `mountOptions` / `stageModelIndex` 是挂载期不变量，直接持有引用；`options` 每轮现取。 */
-export interface StageDeviceBindingsDeps {
+interface StageDeviceBindingsDeps {
   three: any
   mountOptions: any
   stageModelIndex: any

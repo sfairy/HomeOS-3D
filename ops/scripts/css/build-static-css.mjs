@@ -120,7 +120,7 @@ function unwrapOwnLayer(css, layer) {
 }
 
 /** @param {StaticCssTarget} entry */
-export function buildTarget(entry, standalone = new Set()) {
+function buildTarget(entry, standalone = new Set()) {
   const sourceDir = path.join(ROOT, entry.source)
   if (!existsSync(sourceDir)) throw new Error(`缺少源码目录：${entry.source}`)
   const actual = readdirSync(sourceDir)

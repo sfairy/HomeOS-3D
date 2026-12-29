@@ -14,21 +14,21 @@ const compilerSfc = require('@vue/compiler-sfc')
 export const ROOT = REPO_ROOT
 
 /** 两套前端 + 共享样式的扫描根（相对仓库根）。 */
-export const AUDIT_ROOTS = [
+const AUDIT_ROOTS = [
   { name: 'homeos', dir: 'homeos/frontend/src', exts: ['.css', '.vue', '.ts'] },
   { name: 'store', dir: 'homeos-store/frontend/src', exts: ['.css', '.vue', '.ts'] },
   { name: 'shared', dir: 'packages/shared/src', exts: ['.css', '.vue', '.ts'] },
 ]
 
 /** `public/static` 下的固定路径样式（不进打包器，最容易被门禁漏掉）。 */
-export const STATIC_ROOTS = ['homeos/frontend/public/static', 'homeos-store/frontend/public/static']
+const STATIC_ROOTS = ['homeos/frontend/public/static', 'homeos-store/frontend/public/static']
 
 /**
  * 会与固定路径产物重复的样式源码子目录：这些目录由 `build-static-css.mjs`
  * 拼接回 `public/static/**` 与 `src/studio/runtime/core/{runtime,stage}.css`，
  * 审计统一扫产物，避免把同一批规则在源码与产物之间重复计数。
  */
-export const STYLE_SOURCE_ROOTS = [
+const STYLE_SOURCE_ROOTS = [
   'homeos/frontend/src/studio/layout-editor/styles',
   'homeos/frontend/src/studio/renderer/styles',
   'homeos/frontend/src/studio/authoring/styles',
@@ -36,11 +36,9 @@ export const STYLE_SOURCE_ROOTS = [
 ]
 
 /** 由 `static-css.manifest.json` 的 `copies` 原样复制到 runtime 目录的源码：产物本身就是审计对象，跳过源码避免文件与副本重复计数。 */
-export const STYLE_COPY_SOURCE_FILES = new Set([
-  'homeos/frontend/src/studio/runtime/presence/styles/presence-editor.css',
-])
+const STYLE_COPY_SOURCE_FILES = new Set(['homeos/frontend/src/studio/runtime/presence/styles/presence-editor.css'])
 
-export function isStaticStyleSource(rel) {
+function isStaticStyleSource(rel) {
   return STYLE_COPY_SOURCE_FILES.has(rel) || STYLE_SOURCE_ROOTS.some((sourceRoot) => rel.startsWith(`${sourceRoot}/`))
 }
 
@@ -137,7 +135,7 @@ export function parseVueScript(file) {
 }
 
 /** 由 `scene` 同步生成的样式副本（`sync:scene` 的产物）。把它们算进「跨文件重复」只会得到 300+ 条永远不该修的条目，所以重复检测与令牌化建议都跳过这些路径。 */
-export const GENERATED_SCENE_PATTERN = /\/public\/static\/(?:auth\/)?scene\/|\/public\/static\/scene\//
+const GENERATED_SCENE_PATTERN = /\/public\/static\/(?:auth\/)?scene\/|\/public\/static\/scene\//
 
 export function isGeneratedSceneCopy(rel) {
   return GENERATED_SCENE_PATTERN.test(rel)
@@ -353,11 +351,11 @@ export function stripCssComments(css) {
   return css.replace(/\/\*[\s\S]*?\*\//g, ' ')
 }
 
-export const SEVERITY_ORDER = ['P0', 'P1', 'P2']
+const SEVERITY_ORDER = ['P0', 'P1', 'P2']
 
 /** @typedef {{ rule: string, severity: 'P0'|'P1'|'P2', file: string, line?: number, message: string }} Issue */
 
-export function summarize(issues) {
+function summarize(issues) {
   /** @type {Record<string, number>} */
   const bySeverity = { P0: 0, P1: 0, P2: 0 }
   /** @type {Record<string, number>} */
@@ -375,7 +373,7 @@ export function today() {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
 
-export function reportDir() {
+function reportDir() {
   return join(ROOT, 'docs/analysis', `frontend-audit-${today()}`)
 }
 
@@ -385,7 +383,7 @@ export function reportDir() {
  * @param {Issue[]} issues
  * @param {Record<string, unknown>} meta
  */
-export function writeReport(name, issues, meta = {}) {
+function writeReport(name, issues, meta = {}) {
   const dir = reportDir()
   mkdirSync(dir, { recursive: true })
   const summary = summarize(issues)

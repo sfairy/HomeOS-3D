@@ -334,7 +334,7 @@ function useRemainingDays(
  * @param name   属性名（与 HA 集成原始 payload key 一致，不做转换）
  * @returns 属性值；不存在时返回 undefined
  */
-export function readEntityPopupAttr(entity: HaEntityState | null | undefined, name: string) {
+function readEntityPopupAttr(entity: HaEntityState | null | undefined, name: string) {
   if (!entity?.attributes) return undefined
   if (entity.attributes[name] !== undefined) return entity.attributes[name]
   const data = entity.attributes.data

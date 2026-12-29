@@ -1,6 +1,6 @@
 /** 弧墙上的窗：沿弧位姿、窗扇切片与推拉轨校验。移植自 1.0.0 `studio-window-arc.js`。 */
 
-export function flattenWindowLayout(
+function flattenWindowLayout(
   node: any,
   width: number,
   height: number,
@@ -25,7 +25,7 @@ export function flattenWindowLayout(
   return out
 }
 
-export const windowLayoutEntries = (windowRecord: any) =>
+const windowLayoutEntries = (windowRecord: any) =>
   flattenWindowLayout(windowRecord.windowDesign.layout, windowRecord.width, windowRecord.height)
 
 /** `arcPose`：沿半径 `n`、弧长 `t` 取点；`c` 为径向偏移。 */
@@ -53,7 +53,7 @@ export function paneBounds(pane: any, windowWidth: number, windowHeight: number)
   }
 }
 
-export const trackPitch = 0.046
+const trackPitch = 0.046
 export const trackLane = (index: number, count: number) => (index - (count - 1) / 2) * trackPitch
 export const panelSpan = (width: number, count: number) => (width + 0.025 * (count - 1)) / count
 

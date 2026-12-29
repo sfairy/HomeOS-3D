@@ -20,7 +20,7 @@ export function paintCoverSlats(element: HTMLElement, positionPercent: number, e
   element.classList.toggle('is-tilt-center', Math.abs(angle - 90) <= 3.6)
 }
 
-export type CoverPositionRow = {
+type CoverPositionRow = {
   root: HTMLElement
   output: HTMLOutputElement
   slider: HTMLInputElement
@@ -56,7 +56,7 @@ export function createCoverPositionRow(labelText: string, legendItems: string[])
   return { root, output, slider, setLegend }
 }
 
-export type NativeCoverTiltControls = {
+type NativeCoverTiltControls = {
   root: HTMLElement
   sync: (reportedState: any, visible: boolean, available: boolean, interactive: boolean) => void
 }

@@ -36,7 +36,7 @@ interface CombinationRangeInfo {
   convert: (value: number, state: any) => number
 }
 
-export interface CombinationPanelOptions {
+interface CombinationPanelOptions {
   panel: HTMLElement
   element: (tag: string, className?: string, text?: string) => HTMLElement
   makeCard: (slotElement: HTMLElement, getItem: () => any, onControl: (service: string, value: unknown) => void) => any

@@ -1364,7 +1364,7 @@ function roborockVacuumAdapter(
         adapter: 'roborock',
       }
 }
-export function vacuumTelemetry(
+function vacuumTelemetry(
   binding: any,
   statesByEntityId: any,
   frame: any,

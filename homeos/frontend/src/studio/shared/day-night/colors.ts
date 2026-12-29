@@ -75,7 +75,7 @@ const ADAPTABLE: Record<string, Record<string, string>> = {
   'flow-line': { color: '#42d9ef', headColor: '#efffff', baseColor: '#42d9ef' },
 }
 
-export function adaptable(component: any) {
+function adaptable(component: any) {
   return Boolean(
     component &&
       Object.hasOwn(ADAPTABLE, component.type) &&
@@ -135,7 +135,7 @@ export const contrastRatio = (foreground: unknown, background: unknown) => {
   return contrastOf(relativeLuminance(fg), relativeLuminance(bg))
 }
 
-export function contrastColor(color: unknown, surface: unknown, target = 3, preferDark?: boolean) {
+function contrastColor(color: unknown, surface: unknown, target = 3, preferDark?: boolean) {
   if (!surface) return String(color || '')
   const rgb = parseColor(color)
   const surfaceRgb = parseColor(surface)
@@ -289,7 +289,7 @@ export function desktopBackgrounds(document: any, page: any, phase: string | nul
   return surfaces
 }
 
-export const desktopSurface = Symbol.for('homeos.desktop-surface')
+const desktopSurface = Symbol.for('homeos.desktop-surface')
 
 export function desktopColors(component: any, surface?: string | null) {
   if (!surface || !adaptable(component) || component.style?.dayNightLockOriginal === true) return component

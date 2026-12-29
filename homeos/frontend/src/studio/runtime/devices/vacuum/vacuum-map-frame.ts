@@ -7,12 +7,12 @@ const XLINK_NAMESPACE = 'http://www.w3.org/1999/xlink'
 const MAX_FRAME_DIMENSION = 1536
 const MAX_MAP_IMAGE_BYTES = 12 * 1024 * 1024
 
-export interface VacuumFrameDimensions {
+interface VacuumFrameDimensions {
   width: number
   height: number
 }
 
-export interface VacuumFrameSvgPoints {
+interface VacuumFrameSvgPoints {
   robot: { x: number; y: number } | null
   dock: { x: number; y: number } | null
 }
@@ -28,7 +28,7 @@ export interface VacuumFrame {
   svgInput?: string
 }
 
-export interface ParsedVacuumSvg {
+interface ParsedVacuumSvg {
   root: Element
   dimensions: VacuumFrameDimensions
   viewBox: number[]
@@ -53,7 +53,7 @@ function fitFrameDimensions(width: number, height: number, preserveAspect = fals
   }
 }
 
-export function releaseImageSource(image: any) {
+function releaseImageSource(image: any) {
   if (!image) return
   if (image.getContext) {
     image.width = 0

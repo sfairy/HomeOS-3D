@@ -61,7 +61,7 @@ function runtimeDialogFocusableElements(dialog: HTMLDialogElement): HTMLElement[
 }
 
 /** 当前栈顶弹窗；没有打开的运行中弹窗时返回 null。 */
-export function topRuntimeDialog(): HTMLDialogElement | null {
+function topRuntimeDialog(): HTMLDialogElement | null {
   return openRuntimeDialogRecords[openRuntimeDialogRecords.length - 1]?.dialog ?? null
 }
 

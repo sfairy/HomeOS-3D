@@ -12,7 +12,7 @@ import { isFiniteNumber } from '@/studio/shared/util/number'
 
 export type DevicePopupPreset = 'general' | 'camera'
 
-export interface DevicePopupLayoutSettings {
+interface DevicePopupLayoutSettings {
   general?: PopupPlacementSettings
   camera?: PopupPlacementSettings
   devices?: Record<string, PopupPlacementSettings>
@@ -43,7 +43,7 @@ export function devicePopupOverride(
 }
 
 /** 兼容单个 key、多个候选 key 的查找：返回第一个命中的覆盖。 */
-export function devicePopupOverrideFor(
+function devicePopupOverrideFor(
   layout: DevicePopupLayoutSettings | null | undefined,
   itemIds: string | null | undefined | ReadonlyArray<string | null | undefined>,
 ): PopupPlacementSettings | null {

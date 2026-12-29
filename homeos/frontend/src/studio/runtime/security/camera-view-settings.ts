@@ -1,9 +1,9 @@
 /** 摄像头动态视野字段（`camera-view-settings.js`）。 */
-export type CameraViewBooleanFieldKey = 'viewEnabled' | 'viewAnimated'
-export type CameraViewNumberFieldKey = 'viewAngle' | 'viewDistance' | 'viewTransparency'
-export type CameraViewFieldKey = CameraViewBooleanFieldKey | CameraViewNumberFieldKey
+type CameraViewBooleanFieldKey = 'viewEnabled' | 'viewAnimated'
+type CameraViewNumberFieldKey = 'viewAngle' | 'viewDistance' | 'viewTransparency'
+type CameraViewFieldKey = CameraViewBooleanFieldKey | CameraViewNumberFieldKey
 
-export type CameraViewFieldDefinition = Readonly<{
+type CameraViewFieldDefinition = Readonly<{
   key: CameraViewFieldKey
   label: string
   fallback: boolean | number

@@ -13,11 +13,11 @@ const DRAWING_MATERIAL_THEME_KEY = 'ha-bridge:studio:material-theme'
 /** 主题名称长度上限（与后端 / 工作台保存校验同口径）。 */
 export const MATERIAL_THEME_NAME_LIMIT = 40
 /** 单张上传图片上限。 */
-export const MATERIAL_UPLOAD_MAX_BYTES = 8 * 1024 * 1024
+const MATERIAL_UPLOAD_MAX_BYTES = 8 * 1024 * 1024
 /** 源图像素上限（解码前先看尺寸）。 */
-export const MATERIAL_UPLOAD_MAX_PIXELS = 16_000_000
+const MATERIAL_UPLOAD_MAX_PIXELS = 16_000_000
 /** 目标尺寸档：地面类槽用 1024，其余 512。 */
-export const MATERIAL_TARGET_SIZES = Object.freeze({ standard: 512, floor: 1024 } as const)
+const MATERIAL_TARGET_SIZES = Object.freeze({ standard: 512, floor: 1024 } as const)
 export type MaterialTarget = keyof typeof MATERIAL_TARGET_SIZES
 
 const MATERIAL_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
@@ -140,7 +140,7 @@ export function materialErrorMessage(error: unknown, fallback = '材质请求失
 }
 
 /** 材质库请求失败时拼出对用户可读的原因（冲突 / 被引用时带上名称列表）。 */
-export function materialLibraryFailureMessage(detail: unknown, fallback: string): string {
+function materialLibraryFailureMessage(detail: unknown, fallback: string): string {
   const payload = detail as {
     code?: string
     message?: string
@@ -180,7 +180,7 @@ interface MaterialLibraryRequestOptions {
 }
 
 /** 统一的 `/api/v1` JSON 请求：20 秒超时、HTTP 错误提取 detail 文案、204 返回 `null`。 */
-export async function requestMaterialLibrary<T = any>(
+async function requestMaterialLibrary<T = any>(
   path: string,
   {
     signal,

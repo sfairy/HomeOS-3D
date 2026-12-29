@@ -15,7 +15,7 @@ export const TOGGLE_ENTITY_DOMAINS = new Set([
   'switch',
   'water_heater',
 ])
-export function actionPopupSource(sourceAction: any) {
+function actionPopupSource(sourceAction: any) {
   const sourceName = String(sourceAction?.data?.popupSource || 'current')
   return POPUP_SOURCES.includes(sourceName) ? sourceName : 'current'
 }

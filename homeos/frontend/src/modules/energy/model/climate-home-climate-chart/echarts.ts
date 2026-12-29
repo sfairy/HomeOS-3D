@@ -42,7 +42,7 @@ function formatAxisTime(value: number) {
 }
 
 /** 生成图表系列名称（用于 ECharts legend 切换） */
-export function chartSeriesName(entityId: string, kind: string) {
+function chartSeriesName(entityId: string, kind: string) {
   return `${entityId}::${kind}`
 }
 
@@ -61,7 +61,7 @@ function escapeTooltipHtml(value: unknown) {
 }
 
 /** 格式化图例数值显示（温度/湿度） */
-export function formatLegendValue(value: number | null, kind: 'temp' | 'hum') {
+function formatLegendValue(value: number | null, kind: 'temp' | 'hum') {
   if (value == null || Number.isNaN(value)) return '—'
   return kind === 'hum' ? String(Math.round(value)) : Number(value).toFixed(1)
 }

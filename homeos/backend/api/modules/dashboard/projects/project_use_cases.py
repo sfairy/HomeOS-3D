@@ -172,11 +172,6 @@ def commit_project_name(database: Any) -> None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="仪表盘名称已存在。") from error
 
 
-def restricted_project_name(database: Any, project_id: str) -> str:
-    project = database.get(Project, project_id)
-    return project.name if project is not None else project_id
-
-
 def save_project_draft(
     request: Request,
     database: Any,

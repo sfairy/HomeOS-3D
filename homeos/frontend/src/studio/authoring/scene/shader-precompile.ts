@@ -69,9 +69,9 @@ type PrecompileOptions = {
   gateRender?: boolean
 }
 
-export type BatchedShaderCompileStep = 'compiled' | 'waiting' | 'completed' | 'aborted' | 'invalid'
+type BatchedShaderCompileStep = 'compiled' | 'waiting' | 'completed' | 'aborted' | 'invalid'
 
-export interface BatchedShaderCompiler {
+interface BatchedShaderCompiler {
   readonly totalBatches: number
   readonly completedBatches: number
   readonly hasTransmission: boolean

@@ -17,7 +17,7 @@ export * from './rules.ts'
  * 与 HTTP 框架无关的兜底请求最小形状。
  * 供 spa-fallback.middleware 与 Vite dev 插件共用，避免对框架 Request 类型的强耦合。
  */
-export type EmbedFallbackRequestLike = {
+type EmbedFallbackRequestLike = {
   /** HTTP 方法（大写；缺省按 GET 处理） */
   method?: string
   /** URL path（不含 query，如 /assets/logo.svg） */

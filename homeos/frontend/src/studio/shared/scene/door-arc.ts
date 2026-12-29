@@ -2,7 +2,7 @@
 
 import { arcPose } from './window/arc'
 
-export function doorPoint(origin: any, yaw: number, along: number, across: number) {
+function doorPoint(origin: any, yaw: number, along: number, across: number) {
   return {
     x: origin.x + along * Math.cos(yaw) + across * Math.sin(yaw),
     z: origin.z - along * Math.sin(yaw) + across * Math.cos(yaw),

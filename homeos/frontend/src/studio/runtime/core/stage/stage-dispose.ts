@@ -1,8 +1,8 @@
 /** 舞台 iframe 与宿主的显式 dispose 握手：主动回收 WebGL / 场景资源，避免仅移除节点导致上下文滞留。 */
 
-export const STAGE_MESSAGE_CHANNEL = 'hb-i3d-v1'
+const STAGE_MESSAGE_CHANNEL = 'hb-i3d-v1'
 
-export interface StageDisposeEnvironment {
+interface StageDisposeEnvironment {
   windowRef?: any
   locationRef?: { origin?: string }
   frameWindow?: any

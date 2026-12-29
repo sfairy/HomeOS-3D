@@ -14,9 +14,9 @@ import { batteryLevelTone, batteryToneToValueTone } from '@/studio/shared/util/b
 
 export type ValueTone = 'neutral' | 'active' | 'positive' | 'info' | 'warning' | 'danger' | 'muted'
 
-export type ValueKind = 'number' | 'state' | 'timestamp' | 'text'
+type ValueKind = 'number' | 'state' | 'timestamp' | 'text'
 
-export interface ValueSemantics {
+interface ValueSemantics {
   tone: ValueTone
   kind: ValueKind
   available: boolean
@@ -28,7 +28,7 @@ export interface ValueSemantics {
   state: string
 }
 
-export interface ValueSemanticsInput {
+interface ValueSemanticsInput {
   entityId?: string
   /** 兼容直接传 state 字符串或状态对象 */
   state?: unknown

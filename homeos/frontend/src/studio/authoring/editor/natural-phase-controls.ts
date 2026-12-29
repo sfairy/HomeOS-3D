@@ -1,7 +1,7 @@
 /** 自然木语光影相位控件同步（叶子模块：不依赖灯光/材质运行时，避免 lighting/preview-style-state 形成静态环）。 */
 import { normalizeNaturalPhase, normalizeSceneStyle } from '@/studio/shared/scene-styles'
 
-export type NaturalPhaseControlRuntime = Record<string, any> & {
+type NaturalPhaseControlRuntime = Record<string, any> & {
   appCtx?: {
     sceneStyle: string
     naturalPhase?: string

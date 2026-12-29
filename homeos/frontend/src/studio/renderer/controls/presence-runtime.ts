@@ -36,7 +36,7 @@ interface PresencePresentationOptions {
   noMotionStateTimestamp?: number | null
 }
 
-export type PresenceSemanticTone = 'positive' | 'info' | 'warning' | 'danger' | 'muted' | 'neutral'
+type PresenceSemanticTone = 'positive' | 'info' | 'warning' | 'danger' | 'muted' | 'neutral'
 
 /** 人形动画各段时长（秒）。 */
 interface PresenceAnimationDurations {
@@ -55,7 +55,7 @@ interface PresenceBasePresentation {
 }
 
 /** 传感器完整展示结果：含语义 tone 与告警/运行/故障标记，供 2D 卡片与详情弹窗着色和 ARIA 共用。 */
-export interface PresencePresentationResult extends PresenceBasePresentation {
+interface PresencePresentationResult extends PresenceBasePresentation {
   tone: PresenceSemanticTone
   alert: boolean
   warning: boolean

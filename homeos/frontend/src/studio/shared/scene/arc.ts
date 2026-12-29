@@ -10,7 +10,7 @@ export const ARC_STRAIGHTEN_THRESHOLD = 0.02
 
 export type PlanPoint = { x: number; y: number }
 
-export function normalizeArcBulge(raw: unknown = 0) {
+function normalizeArcBulge(raw: unknown = 0) {
   const bulge = Number(raw) || 0
   if (!Number.isFinite(bulge) || Math.abs(bulge) > 0.95) throw new RangeError('弧墙曲率无效')
   return Math.abs(bulge) < 1e-6 ? 0 : bulge
@@ -81,7 +81,7 @@ export function wallArcMetrics({ start, end, arcBulge }: { start: PlanPoint; end
   }
 }
 
-export function validateWallArc(wall: any, pixelsPerMeter = 100, clearance = 0.001) {
+function validateWallArc(wall: any, pixelsPerMeter = 100, clearance = 0.001) {
   const bulge = normalizeArcBulge(wall.arcBulge)
   if (!bulge) return 0
   const { radius, chord } = wallArcMetrics(wall),

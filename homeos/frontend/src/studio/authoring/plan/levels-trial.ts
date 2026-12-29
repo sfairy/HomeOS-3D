@@ -52,7 +52,7 @@ const FLOOR_STANDING_TYPES = new Set(
 /** 圆形占地类型（按归一化圆面积计算）。 */
 const ROUND_TYPES = new Set(['round-rug', 'rounddiningtable', 'rounddiningtableturntable'])
 
-export type LevelCap = {
+type LevelCap = {
   regionId?: string
   loops: FloorPoint[][]
   offset: number
@@ -60,14 +60,14 @@ export type LevelCap = {
   kind?: string
 }
 
-export type LevelSide = {
+type LevelSide = {
   u: FloorPoint
   v: FloorPoint
   offset: number
   bottom: number
 }
 
-export type TrialSupportPlacement = {
+type TrialSupportPlacement = {
   offset: number
   cross: boolean
   missing: boolean
@@ -88,9 +88,9 @@ export type TrialLayout = {
   at: (x: number, y: number, fallback?: number | null) => number | null
 }
 
-export type TrialLayoutSource = Pick<FloorRegion, 'id' | 'outline' | 'holes'> & { levelCm?: number }
+type TrialLayoutSource = Pick<FloorRegion, 'id' | 'outline' | 'holes'> & { levelCm?: number }
 
-export type LevelItem = {
+type LevelItem = {
   id?: string
   x?: number
   y?: number
@@ -163,7 +163,7 @@ function itemCenterMeters(item: LevelItem, pixelsPerMeter = 100) {
   return { x: (Number(item.x) || 0) / scale, z: (Number(item.y) || 0) / scale }
 }
 
-export function fitsOnSupport(
+function fitsOnSupport(
   support: LevelItem,
   item: LevelItem,
   centerOf: ItemCenterOf = (entry) => itemCenterMeters(entry),
@@ -210,7 +210,7 @@ export function unlinkSurface(item: LevelItem) {
   delete item.surfaceRatio
 }
 
-export function legacySurface(
+function legacySurface(
   item: LevelItem,
   items: ReadonlyArray<LevelItem>,
   centerOf: ItemCenterOf = (entry) => itemCenterMeters(entry),
@@ -312,7 +312,7 @@ export function syncSurfaceHeights(
 }
 
 /** 分区高差（米）。非整数/越界按 0 处理，避免坏草稿把几何抬到天上。 */
-export function regionLevel(region: Pick<FloorRegion, 'levelCm'> | null | undefined): number {
+function regionLevel(region: Pick<FloorRegion, 'levelCm'> | null | undefined): number {
   const cm = region?.levelCm
   if (typeof cm !== 'number' || !Number.isFinite(cm) || Math.abs(cm) > FLOOR_LEVEL_LIMIT_CM) return 0
   return cm / 100
@@ -322,7 +322,7 @@ export function validFloorLevelCm(value: unknown): boolean {
   return typeof value === 'number' && Number.isInteger(value) && Math.abs(value) <= FLOOR_LEVEL_LIMIT_CM
 }
 
-export type WallContactLayer = Map<number, FloorPoint[][]>
+type WallContactLayer = Map<number, FloorPoint[][]>
 
 /** 支撑物关系重映射（上游 `remapSupports`）：旧数组 → 新数组逐项对齐 id。 */
 export function remapSupports(sourceItems: readonly LevelItem[], targetItems: LevelItem[]): void {
@@ -578,13 +578,13 @@ export function trialLayout(
   )
 }
 
-export type SceneFloorFinishLayer = {
+type SceneFloorFinishLayer = {
   kind: string
   regionId?: string
   loops: FloorPoint[][]
 }
 
-export type SceneFloorFinishLayersResult = {
+type SceneFloorFinishLayersResult = {
   caps: SceneFloorFinishLayer[]
   rooms: FloorPoint[][]
   openings: FloorPoint[][]
@@ -644,7 +644,7 @@ function itemDescriptor(item: LevelItem) {
   }
 }
 
-export type ItemCenterOf = (item: LevelItem) => { x: number; z: number }
+type ItemCenterOf = (item: LevelItem) => { x: number; z: number }
 
 export function stepPlacement(
   layout: TrialLayout,
@@ -914,7 +914,7 @@ function segmentHitsRotatedDoorBox(
 }
 
 /** 门扇扫掠碰撞（上游 `doorSweepConflict`）：平开/双开/入户/玻璃门在打开到默认开度时，门扇矩形是否切进任一高于当前门槛 1.1cm 的地面分区。 */
-export function doorSweepConflict(
+function doorSweepConflict(
   layout: TrialLayout | null | undefined,
   wall: any,
   door: any,
@@ -961,74 +961,6 @@ export function doorSweepConflict(
     }
   }
   return false
-}
-
-type Point4 = [FloorPoint, FloorPoint, FloorPoint, FloorPoint]
-
-/** 地面板按各高差 cap 生成 UV 范围（上游 `mapOnLevels`）：把每个 cap 的 3D 平面轮廓投到 4 个平面控制点构成的矩形上，输出 `{uv,index,offsets}`。 */
-export function mapOnLevels(
-  THREE: any,
-  layout: TrialLayout,
-  toWorld: (point: FloorPoint) => { x: number; z: number },
-  planePoints: Point4,
-  shapesOfLoops: (loops: FloorPoint[][]) => any[],
-): { uv: number[]; index: number[]; offsets: number[] } | null {
-  const [firstPoint, secondPoint, , fourthPoint] = planePoints.map(toWorld),
-    dx = secondPoint.x - firstPoint.x,
-    dz = secondPoint.z - firstPoint.z,
-    vx = fourthPoint.x - firstPoint.x,
-    vz = fourthPoint.z - firstPoint.z,
-    determinant = dx * vz - dz * vx
-  if (!Number.isFinite(determinant) || Math.abs(determinant) < 1e-10) return null
-  const uv: number[] = [],
-    index: number[] = [],
-    offsets: number[] = []
-  for (const cap of layout.caps)
-    for (const shape of shapesOfLoops(cap.loops)) {
-      const { shape: contour, holes } = shape.extractPoints(1),
-        triangles = THREE.ShapeUtils.triangulateShape(contour, holes),
-        flattened = contour.concat(...holes).map((point: any) => ({
-          x: ((point.x - firstPoint.x) * vz - (point.y - firstPoint.z) * vx) / determinant - 0.5,
-          y: ((point.y - firstPoint.z) * dx - (point.x - firstPoint.x) * dz) / determinant - 0.5,
-        }))
-      for (const triangle of triangles) {
-        let clipped = triangle.map((vertexIndex: number) => flattened[vertexIndex])
-        for (const sign of [-1, 1]) {
-          clipped = clipPolygonHalfPlane(clipped, 'x', sign, 0.5)
-          clipped = clipPolygonHalfPlane(clipped, 'y', sign, 0.5)
-        }
-        if (clipped.length < 3 || Math.abs(polygonArea(clipped)) < 1e-12) continue
-        const baseIndex = offsets.length
-        for (const point of clipped) {
-          uv.push(point.x + 0.5, 0.5 - point.y)
-          offsets.push(cap.offset)
-        }
-        for (let vertexIndex = 1; vertexIndex < clipped.length - 1; vertexIndex += 1)
-          index.push(baseIndex, baseIndex + vertexIndex + 1, baseIndex + vertexIndex)
-      }
-    }
-  return { uv, index, offsets }
-}
-
-/** 边界轮廓跨高差路线（上游 `routeOnLevels`）：返回逐段采样点 + 高差抬升 2.5cm。 */
-export function routeOnLevels<T>(
-  layout: TrialLayout,
-  toWorld: (point: FloorPoint) => { x: number; z: number },
-  outline: FloorPoint[],
-  scale: number,
-  mapPoint: (x: number, z: number, elevation: number) => T,
-): T[] {
-  const origin = toWorld({ x: 0, y: 0 }),
-    closedPlan: FloorPoint[] = [...outline, outline[0]!].map((point) => {
-      const world = toWorld(point)
-      return { x: world.x, y: world.z }
-    }),
-    route: T[] = []
-  for (const run of levelPipes([closedPlan], layout, 0))
-    for (let pointIndex = 1; pointIndex < run.length; pointIndex += 1)
-      for (const point of [run[pointIndex - 1]!, run[pointIndex]!])
-        route.push(mapPoint((point.x - origin.x) * scale, (point.y - origin.z) * scale, point.offset + 0.025))
-  return route
 }
 
 /** 场景高差冲突校验（对齐上游 `zf`）：以「候选分区 / 基线分区」的冲突键集合做差，只拦截本次编辑新引入的门洞净高、门扇扫掠、物件跨越高差与边界裁切错误。单参数 `validateLevelsScene(scene)`：按全量候选错误返回第一条（兼容旧调用）。 */

@@ -9,7 +9,7 @@ import type { AgentProactiveConfig, ChannelConfig } from '@/modules/layout/layou
 /** 统计卡片色调（与 FlowStat.vue 的 FlowStatTone 保持对齐） */
 export type FlowStatTone = 'accent' | 'secondary' | 'emerald' | 'amber' | 'sky' | 'rose' | 'violet'
 
-export function mapFlowStatTone(cls: string): FlowStatTone {
+function mapFlowStatTone(cls: string): FlowStatTone {
   if (cls.includes('emerald') || cls.includes('green')) return 'emerald'
   if (cls.includes('amber') || cls.includes('yellow') || cls.includes('warn')) return 'amber'
   if (cls.includes('rose') || cls.includes('red') || cls.includes('danger')) return 'rose'
@@ -104,7 +104,7 @@ export function toneFromAgentClass(cls: string): FlowStatTone {
 
 /** 智能管家设置：模型就绪统计派生 */
 
-export type AgentUsageToday = NonNullable<AgentPingResult['usageToday']>
+type AgentUsageToday = NonNullable<AgentPingResult['usageToday']>
 
 /** 今日 token 预算使用率（0-100）；未配置预算时返回 null，侧栏进度条据此隐藏 */
 function usagePercentOf(usage: AgentUsageToday | null | undefined): number | null {

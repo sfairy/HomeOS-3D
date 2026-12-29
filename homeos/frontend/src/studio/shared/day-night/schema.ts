@@ -1,10 +1,10 @@
 /** 仪表盘日夜文档：默认值、校验与规范化。移植自 1.0.0 `day-night.js`。 */
 
 export const DEFAULT_TIMES = { dayStart: '07:00', nightStart: '19:00' } as const
-export const DAY_NIGHT_TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/
+const DAY_NIGHT_TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/
 
 export type DayNightPhase = 'day' | 'night'
-export type DayNightMode = 'sun' | 'schedule'
+type DayNightMode = 'sun' | 'schedule'
 
 export type DayNightConfig = {
   schemaVersion: 1

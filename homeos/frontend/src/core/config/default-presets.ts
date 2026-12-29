@@ -1,7 +1,7 @@
 /** 前端公开配置的代码兜底默认预设（纯常量，无运行期依赖）。 */
 
 /** 智能管家快捷指令：短标签 + 完整指令 + 读屏说明 */
-export interface AgentQuickPromptPreset {
+interface AgentQuickPromptPreset {
   label: string
   prompt: string
   hint: string

@@ -34,7 +34,7 @@ const TABLET_MIN_WIDTH = 768
  * CSS 侧的对应关系见 `scene/static/scene.css` 与 `panel.css` 的「动效档位」段：
  * `ambient` 的做法是**先全冻、再逐条解冻白名单**，这样以后新增的动画默认不会跑在平板上。
  */
-export type MotionTier = 'frozen' | 'ambient' | 'full'
+type MotionTier = 'frozen' | 'ambient' | 'full'
 
 /** 档位高低。会话内**只降不升**，比较用。 */
 const TIER_RANK: Record<MotionTier, number> = { frozen: 0, ambient: 1, full: 2 }

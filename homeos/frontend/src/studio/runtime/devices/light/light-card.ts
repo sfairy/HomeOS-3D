@@ -5,7 +5,7 @@ import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
 import { lightPresetEntries } from '../../core/stage/stage-shared'
 import { buildLampDrawing } from '../../core/stage-device-visual'
 
-export interface StageLightCardOptions {
+interface StageLightCardOptions {
   /** 卡片所在容器：主面板是 `lightPanelSection`，组合面板是 `.i3d-combination-card`。 */
   panel: HTMLElement
   element: (tagName: string, className?: string, text?: string) => HTMLElement

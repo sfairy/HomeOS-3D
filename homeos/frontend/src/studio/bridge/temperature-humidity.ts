@@ -290,7 +290,7 @@ export function temperatureHumidityFloorCenter(floor: any) {
     y: resolveAxisCenter('y'),
   }
 }
-export type EnvironmentMetricTone = 'good' | 'warn' | 'bad' | 'cold' | 'unknown'
+type EnvironmentMetricTone = 'good' | 'warn' | 'bad' | 'cold' | 'unknown'
 
 /**
  * 环境卡片阈值单一来源：按实际居住/气象场景与国标取值，避免线性拍脑袋。
