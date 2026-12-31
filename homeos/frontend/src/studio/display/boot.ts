@@ -110,6 +110,7 @@ export function bootDisplayBoot(): void {
     leaveTimer = setTimeout(
       () => {
         displaySplashLookup()?.classList.add('is-leaving'),
+          (prefersReducedMotion() || isWarmBoot) && displaySplashLookup()?.classList.add('is-interactive'),
           logBootPhase('reveal-start'),
           window.dispatchEvent?.(new Event('hb-display-reveal')),
           (leaveTimer = setTimeout(
@@ -271,6 +272,7 @@ export function bootDisplayBoot(): void {
   const handleFocusIn = (focusEvent: Event) => {
     const focusTarget = focusEvent.target as Node | null
     splashPhase !== 'done' &&
+      !displaySplashLookup()?.classList.contains('is-interactive') &&
       focusTarget &&
       document.getElementById('display-shell')?.contains(focusTarget) &&
       displaySplashLookup()?.focus({

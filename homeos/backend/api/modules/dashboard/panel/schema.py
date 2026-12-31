@@ -411,6 +411,20 @@ class DayNight(ExtensibleModel):
         return self
 
 
+class Screensaver(BaseModel):
+    """仪表盘闲置屏保配置（上游 1.0.2）。字段名 snake_case，传输一律 camelCase。"""
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True, strict=True)
+
+    schema_version: Literal[1] = Field(default=1, alias="schemaVersion")
+    enabled: bool = False
+    idle_minutes: Literal[1, 3, 5, 10, 15, 30] = Field(default=5, alias="idleMinutes")
+    style: Literal["simple", "silk", "flip", "arrival"] = "simple"
+    palette: Literal["dusk", "aurora", "dawn", "moon"] = "dusk"
+    motion: bool = True
+    scene: Literal["city", "cabin"] = "city"
+
+
 class PanelDocument(ExtensibleModel):
     schema_version: Literal[1] = Field(default=1, alias="schemaVersion")
     project_id: str = Field(alias="projectId", min_length=1, max_length=128)
@@ -423,6 +437,7 @@ class PanelDocument(ExtensibleModel):
     custom_popups: list[CustomPopup] = Field(default_factory=list, alias="customPopups")
     pages: list[PanelPage] = Field(default_factory=list)
     day_night: DayNight | None = Field(default=None, alias="dayNight")
+    screensaver: Screensaver | None = Field(default=None, alias="screensaver")
     popup_theme: Literal["auto", "default", "warm-wood", "natural-wood"] | None = Field(
         default=None, alias="popupTheme"
     )

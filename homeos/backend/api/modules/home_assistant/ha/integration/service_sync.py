@@ -7,6 +7,7 @@ import json
 import time
 import traceback
 from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
 from typing import Any
 
 from sqlalchemy import (
@@ -73,6 +74,15 @@ def _bump_sync_state_catalog(
     if added_count > 0:
         state.entity_count = (state.entity_count or 0) + added_count
 
+
+
+@dataclass
+class StateReadOutcome:
+    """一次状态补取的最终结果：写入集合、明确不存在（404）与读取失败。"""
+
+    changed: set[str] = field(default_factory=set)
+    missing: set[str] = field(default_factory=set)
+    failed: set[str] = field(default_factory=set)
 
 class HASyncMixin(HAConnectorHost):
     """关注实体集合维护、全量同步与快照/增量落库、目录计数。"""
@@ -210,13 +220,14 @@ class HASyncMixin(HAConnectorHost):
         await self.state_hub.retain(retained)
 
     async def ensure_entity_states(self, entity_ids: set[str]) -> set[str]:
-        """补齐缺失/残缺实体状态，返回本次实际写入 StateHub 的实体集合。
+        """补齐缺失/残缺实体状态，返回本次实际写入 StateHub 的实体集合。"""
+        outcome = await self.ensure_entity_states_outcome(entity_ids)
+        return outcome.changed
 
-        返回值用于实时连接增量补推：只针对这些实体取快照、组帧，调用方不再需要
-        对全部订阅实体做第二次 snapshot + diff + 序列化。
-        """
+    async def ensure_entity_states_outcome(self, entity_ids: set[str]) -> StateReadOutcome:
+        """补齐状态并返回区分 404 与传输失败的读取结果（实时状态补取契约）。"""
         normalized = {str(entity_id) for entity_id in entity_ids if str(entity_id)}
-        changed: set[str] = set()
+        outcome = StateReadOutcome()
         existing = {
             str(state.get("entityId") or ""): state
             for state in await self.state_hub.snapshot(normalized)
@@ -226,11 +237,14 @@ class HASyncMixin(HAConnectorHost):
             entity_id for entity_id in normalized if state_requires_fetch_retry(entity_id, existing.get(entity_id))
         }
         if not pending:
-            return changed
+            return outcome
         connection = await self._run_database(self.active_connection)
         if connection is None:
-            return changed
+            outcome.failed.update(pending)
+            return outcome
         client = await self.client_for(connection)
+        last_missing: set[str] = set()
+        last_failed: set[str] = set()
         for index, delay in enumerate((0, *STATE_FETCH_RETRY_DELAYS)):
             if delay:
                 await asyncio.sleep(delay)
@@ -238,9 +252,12 @@ class HASyncMixin(HAConnectorHost):
             # track_fetch_changes 记录本轮请求期间 StateHub 自己发生的变更（事件推送等），交给 merge 判断「HA 返回的旧快照」能不能覆盖内存里更新的值。
             async with self.state_hub.track_fetch_changes(requested) as invalidated:
                 try:
-                    states = await client.fetch_states(requested)
+                    batch = await client.fetch_state_batch(requested)
+                    states = batch.states
+                    last_missing = set(batch.missing)
+                    last_failed = set(batch.failed)
                 except HAClientError as error:
-                    # 兜底：fetch_states 内部已逐实体容错，这里防的是连接级失败（如 Client 建连即失败）。不能把异常抛到实时推送链路上（会拆掉整条 runtime WebSocket）；按「本轮无数据」处理，下面的 returned 为空集，所有实体留在 pending 里退避重试。
+                    # 兜底：fetch_state_batch 内部已逐实体容错，这里防的是连接级失败（如 Client 建连即失败）。不能把异常抛到实时推送链路上（会拆掉整条 runtime WebSocket）；按「本轮无数据」处理，下面的 returned 为空集，所有实体留在 pending 里退避重试。
                     if index == len(STATE_FETCH_RETRY_DELAYS):
                         LOGGER.warning(
                             "批量拉取实体状态失败，本轮已跳过（重试 %d 次后仍失败）：%s",
@@ -250,11 +267,15 @@ class HASyncMixin(HAConnectorHost):
                     else:
                         LOGGER.debug("批量拉取实体状态失败，稍后重试：%s", error)
                     states = []
+                    last_missing = set()
+                    last_failed = set(requested)
                 merged = await self.state_hub.merge(states, invalidated=invalidated)
-                changed.update(merged & normalized)
+                outcome.changed.update(merged & normalized)
             # 本轮「请求了但没返回」的实体 = 网络失败，或 HA 侧暂时还没有这个实体（404）。必须保留在 pending 里，否则 pending 被清空后立刻 break，退避重试（共 3 轮）一次都跑不到——正是「HA 刚启动 / 集成未就绪」最需要重试的时刻。
             returned = {str(state.get("entity_id") or "") for state in states}
             pending = {entity_id for entity_id in requested if entity_id not in returned}
+            last_missing &= pending
+            last_failed &= pending
             if states:
                 # 重试判据必须基于「合并后」的状态：HA 刚返回的那份可能仍残缺。
                 current = await self.state_hub.snapshot({str(state.get("entity_id") or "") for state in states})
@@ -269,7 +290,10 @@ class HASyncMixin(HAConnectorHost):
                 )
             if not pending:
                 break
-        return changed
+        # 仍缺失的实体：明确 404 的归 missing，其余（网络失败/连接级失败/持续残缺）归 failed。
+        outcome.missing.update(last_missing & pending)
+        outcome.failed.update(pending - last_missing)
+        return outcome
 
     # 连接生命周期外发：homeos 侧（app.py）依赖它维护 ``app.state.ha_connected``与 ``ha.connected`` / ``ha.disconnected`` / ``ha.reconnecting`` 事件。融合后本连接器是唯一 HA 连接，所以它必须是「HA 是否在线」的唯一事实源。
 

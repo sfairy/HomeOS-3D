@@ -1,3 +1,4 @@
+import { saverActive } from '../display-visibility'
 export function formatLocalTime(config: any, date = new Date()) {
   const shouldShowSeconds = config.showSeconds === true,
     shouldUse12Hour = config.hour12 === true
@@ -100,7 +101,7 @@ export function mountVisibleClock(
   function refresh() {
     timerId !== undefined && timersWindow.clearInterval(timerId)
     timerId = undefined
-    !(visibilityDocument.hidden || visibilityDocument.visibilityState === 'hidden') &&
+    !(visibilityDocument.hidden || visibilityDocument.visibilityState === 'hidden' || saverActive()) &&
       (onTick(), (timerId = timersWindow.setInterval(onTick, intervalMs)))
   }
   refresh()
@@ -131,7 +132,7 @@ function sharedClockDocument(): any {
 
 function isSharedClockVisible(): boolean {
   const visibilityDocument = sharedClockDocument()
-  return !(visibilityDocument?.hidden || visibilityDocument?.visibilityState === 'hidden')
+  return !(visibilityDocument?.hidden || visibilityDocument?.visibilityState === 'hidden' || saverActive())
 }
 
 function hasSharedClockSubscriber(includeSeconds: boolean): boolean {
@@ -197,6 +198,10 @@ export function subscribeSharedClock(onTick: () => void, includeSeconds = false)
   if (!sharedClockVisibilityBound) {
     sharedClockVisibilityBound = true
     sharedClockDocument()?.addEventListener?.('visibilitychange', handleSharedClockVisibilityChange)
+    sharedClockDocument()?.documentElement?.addEventListener?.(
+      'hb-screensaver-change',
+      handleSharedClockVisibilityChange,
+    )
   }
   startSharedClockTimers()
   return () => {

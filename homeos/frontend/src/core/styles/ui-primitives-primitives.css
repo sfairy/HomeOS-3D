@@ -500,6 +500,23 @@
       background-color 0.2s;
   }
 
+  .notification-item__retry {
+    flex-shrink: 0;
+    padding: 2px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    color: inherit;
+    font-size: var(--premium-fs-caption, 12px);
+    line-height: 1.5;
+    cursor: pointer;
+  }
+
+  .notification-item__retry:hover,
+  .notification-item__retry:focus-visible {
+    background: rgba(255, 255, 255, 0.22);
+  }
+
   .notification-item:hover .notification-item__close,
   .notification-item__close:focus-visible {
     opacity: 0.85;

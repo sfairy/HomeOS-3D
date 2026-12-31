@@ -184,14 +184,26 @@ async def _runtime_authorize(websocket: WebSocket, context: dict) -> ViewerPrinc
         return None
     return viewer
 
-def _runtime_snapshot_frame(hub: Any, states: list[dict]) -> dict:
-    """0.9.6 快照帧：携带来源身份与连接态，前端据此判定实时状态能否采信。"""
+def _runtime_snapshot_frame(
+    hub: Any, states: list[dict], *, entity_ids: set[str] | None = None, hydration: bool = False
+) -> dict:
+    """0.9.6 快照帧：携带来源身份与连接态，前端据此判定实时状态能否采信。
+
+    1.0.2：协商了 ``stateHydration`` 且 HA 在线时附带 `pendingEntityIds`，
+    前端先为这些实体建立 pending 占位，等 `state_hydration` 补取结果帧落定。
+    """
     frame: dict = {"type": "snapshot", "states": states}
     source = getattr(hub, "runtime_source_identity", "")
     if source:
         frame["haSource"] = source
-    if not getattr(hub, "runtime_online", False):
+    online = bool(getattr(hub, "runtime_online", False))
+    if not online:
         frame["haConnected"] = False
+    if hydration and entity_ids is not None:
+        pending_fn = getattr(hub, "pending_ids", None)
+        pending = pending_fn(states, entity_ids) if callable(pending_fn) else []
+        if pending:
+            frame["pendingEntityIds"] = pending
     return frame
 
 async def _send_runtime_state_frames(
@@ -230,6 +242,7 @@ async def _runtime_subscribe_and_stream(
     entity_ids = {str(value) for value in subscribe["entityIds"] if isinstance(value, str)}
     subscription.entity_ids = entity_ids
     subscription.supports_state_batch = subscribe.get("supportsStateBatch") is True
+    subscription.state_hydration = subscribe.get("stateHydration") is True
     raw_chart_hint = subscribe.get("chartEntityIds")
     if isinstance(raw_chart_hint, list) and len(raw_chart_hint) <= MAX_RUNTIME_ENTITIES:
         subscription.chart_ids = {
@@ -240,7 +253,10 @@ async def _runtime_subscribe_and_stream(
     if len(entity_ids) > MAX_RUNTIME_ENTITIES:
         await close_with_log(4400, "too many entities")
         return
-    websocket.app.state.studio_ha.state_hub.set_subscription_entities(subscription.queue, entity_ids)
+    hub = websocket.app.state.studio_ha.state_hub
+    hub.set_subscription_entities(subscription.queue, entity_ids)
+    if hasattr(hub, "set_subscription_hydration"):
+        hub.set_subscription_hydration(subscription.queue, subscription.state_hydration)
     await websocket.app.state.studio_ha.add_runtime_entity_watch(entity_ids, ensure_states=False)
     subscription.watching = True
 
@@ -290,7 +306,9 @@ async def _runtime_subscribe_and_stream(
                     if hydrated:
                         runtime_queue_put(
                             subscription.queue,
-                            _runtime_snapshot_frame(hub, hydrated),
+                            _runtime_snapshot_frame(
+                                hub, hydrated, entity_ids=subscription.entity_ids, hydration=subscription.state_hydration
+                            ),
                         )
             except asyncio.CancelledError:
                 raise
@@ -338,11 +356,15 @@ async def _runtime_subscribe_and_stream(
             return
         if payload.get("supportsStateBatch") is not None:
             subscription.supports_state_batch = payload.get("supportsStateBatch") is True
+        if payload.get("stateHydration") is not None:
+            subscription.state_hydration = payload.get("stateHydration") is True
         studio_ha = websocket.app.state.studio_ha
         subscription.entity_ids = next_ids
         subscription.chart_ids &= next_ids
         # set_subscription_entities 会顺带清空握手期残留帧：随后的快照才是权威数据。
         studio_ha.state_hub.set_subscription_entities(subscription.queue, next_ids)
+        if hasattr(studio_ha.state_hub, "set_subscription_hydration"):
+            studio_ha.state_hub.set_subscription_hydration(subscription.queue, subscription.state_hydration)
         # 先登记新增、再移除旧项：remove_runtime_entity_watch 会触发 state_hub.retain，
         # 顺序反了会把同批新增实体在 hub 里已有的缓存状态一起清掉。
         if added:
@@ -351,7 +373,12 @@ async def _runtime_subscribe_and_stream(
             await studio_ha.remove_runtime_entity_watch(removed)
         runtime_queue_put(
             subscription.queue,
-            _runtime_snapshot_frame(studio_ha.state_hub, await studio_ha.state_hub.snapshot(next_ids)),
+            _runtime_snapshot_frame(
+                studio_ha.state_hub,
+                await studio_ha.state_hub.snapshot(next_ids),
+                entity_ids=next_ids,
+                hydration=subscription.state_hydration,
+            ),
         )
         # 增量订阅的新增实体往往不在 state_hub 缓存里（编辑器刚勾选的附加功能实体等）：
         # 上游 0.9.8 换订阅会新建连接并在握手后 `ensure_entity_states` 补全；
@@ -361,15 +388,21 @@ async def _runtime_subscribe_and_stream(
 
             async def hydrate_added(connector: Any, added_ids: set[str]) -> None:
                 try:
-                    hydrated_ids = await connector.ensure_entity_states(added_ids)
-                    if not hydrated_ids:
-                        return
-                    hydrated = await connector.state_hub.snapshot(hydrated_ids)
-                    if hydrated:
-                        runtime_queue_put(
-                            subscription.queue,
-                            _runtime_snapshot_frame(connector.state_hub, hydrated),
-                        )
+                    outcome = await connector.ensure_entity_states_outcome(added_ids)
+                    if outcome.changed:
+                        hydrated = await connector.state_hub.snapshot(outcome.changed)
+                        if hydrated:
+                            runtime_queue_put(
+                                subscription.queue,
+                                _runtime_snapshot_frame(
+                                    connector.state_hub,
+                                    hydrated,
+                                    entity_ids=subscription.entity_ids,
+                                    hydration=subscription.state_hydration,
+                                ),
+                            )
+                    if subscription.state_hydration and hasattr(connector.state_hub, "finish_hydration"):
+                        connector.state_hub.finish_hydration(subscription.queue, added_ids, outcome.missing, outcome.failed)
                 except asyncio.CancelledError:
                     raise
                 except Exception:
@@ -397,7 +430,12 @@ async def _runtime_subscribe_and_stream(
         drain_runtime_queue_now(subscription.queue)
         initial_snapshot = await websocket.app.state.studio_ha.state_hub.snapshot(entity_ids)
         if not await send_licensed(
-            _runtime_snapshot_frame(websocket.app.state.studio_ha.state_hub, initial_snapshot)
+            _runtime_snapshot_frame(
+                websocket.app.state.studio_ha.state_hub,
+                initial_snapshot,
+                entity_ids=entity_ids,
+                hydration=subscription.state_hydration,
+            )
         ):
             return
         # 首个状态帧必须无条件下发（不依赖订阅队列里是否残留过事件）：墙屏需要立刻知道中枢此刻是否在线，否则「HA 掉线」与「设备关着」在界面上完全一样。
@@ -410,8 +448,10 @@ async def _runtime_subscribe_and_stream(
         ):
             return
         # 状态补全是「尽力而为」：初始快照已经发出，补全失败不该拆掉整条实时推送。ensure_entity_states 内部已逐实体容错并带退避重试，这里再兜一层，防的是未预期的异常（如取连接 / 合并阶段出错）把 send_updates 整体带崩。
+        hydration_outcome = None
         try:
-            hydrated_ids = await websocket.app.state.studio_ha.ensure_entity_states(entity_ids)
+            hydration_outcome = await websocket.app.state.studio_ha.ensure_entity_states_outcome(entity_ids)
+            hydrated_ids = hydration_outcome.changed
         except Exception:
             await _runtime_log(
                 websocket,
@@ -421,6 +461,10 @@ async def _runtime_subscribe_and_stream(
                 details=traceback.format_exc(),
             )
             hydrated_ids = set()
+            if subscription.state_hydration:
+                from ..ha.integration.service_sync import StateReadOutcome
+
+                hydration_outcome = StateReadOutcome(failed=set(entity_ids))
         # 补全只会「新增 / 更新」少量实体：只对实际写入的实体取快照并推差异帧，不再整包重发一份快照，也避免第二次全量 snapshot + diff + 序列化。
         if hydrated_ids:
             hydrated_snapshot = await websocket.app.state.studio_ha.state_hub.snapshot(hydrated_ids)
@@ -428,6 +472,15 @@ async def _runtime_subscribe_and_stream(
                 hydrated_snapshot, subscription, send_licensed
             ):
                 return
+        if subscription.state_hydration and hydration_outcome is not None:
+            hub = websocket.app.state.studio_ha.state_hub
+            if hasattr(hub, "finish_hydration"):
+                hub.finish_hydration(
+                    subscription.queue,
+                    entity_ids,
+                    hydration_outcome.missing,
+                    hydration_outcome.failed,
+                )
         if subscription.chart_ids:
             # 初始补全后仍缺失/不可用的图表实体交给后台退避循环，避免长期占住主推送流。
             hub = websocket.app.state.studio_ha.state_hub
@@ -651,5 +704,7 @@ class _RuntimeSubscriptionState:
         self.watching = False
         #: 客户端是否声明能处理 ``state_changed_batch``（新前端在 subscribe 帧里带上）。旧的 SPA 缓存不认识批量帧，所以批量下发必须显式协商，否则会静默不更新。
         self.supports_state_batch = False
+        #: 客户端是否协商 `stateHydration: true`（1.0.2 补取契约：快照 pending + 补取结果帧）。
+        self.state_hydration = False
         #: 客户端声明的折线图实体；对其中缺失/不可用的状态走 CHART_RETRY_DELAYS 后台补取。
         self.chart_ids: set[str] = set()

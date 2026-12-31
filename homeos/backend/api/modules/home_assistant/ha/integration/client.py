@@ -10,7 +10,7 @@ import ssl
 import time
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import quote
 
@@ -59,6 +59,15 @@ def _websockets():
 
 #: 必须挂在 ``homeos`` 树下：主应用控制台 handler 只装在 ``homeos.*``，用 ``__name__`` 得到 ``api.*`` 会冒到无 handler 的 root 走 ``logging.lastResort``。
 LOGGER = logging.getLogger("homeos.ha_rest")
+
+
+@dataclass(slots=True)
+class StateBatch:
+    """批量状态读取结果：区分成功、明确不存在（404）与传输失败。"""
+
+    states: list[dict[str, Any]] = field(default_factory=list)
+    missing: set[str] = field(default_factory=set)
+    failed: set[str] = field(default_factory=set)
 
 
 @dataclass(slots=True)
@@ -262,7 +271,15 @@ class HAClient:
         self,
         entity_ids: set[str] | list[str] | tuple[str, ...],
     ) -> list[dict[str, Any]]:
-        """批量拉取实体状态（逐实体容错）。
+        """兼容入口：返回成功读取的状态列表（细节见 :meth:`fetch_state_batch`）。"""
+        batch = await self.fetch_state_batch(entity_ids)
+        return batch.states
+
+    async def fetch_state_batch(
+        self,
+        entity_ids: set[str] | list[str] | tuple[str, ...],
+    ) -> StateBatch:
+        """批量拉取实体状态（逐实体容错），并区分 404 与传输失败。
 
         单个实体拉取失败（读超时 / 5xx / 瞬时网络错误）只记日志并跳过该实体，**不再让异常冒泡**。
 
@@ -277,7 +294,7 @@ class HAClient:
         """
         requested = sorted({str(value) for value in entity_ids if str(value)})
         if not requested:
-            return []
+            return StateBatch()
         wanted = set(requested)
         # 批量路径：一次 GET /api/states，再本地过滤。实体较多时显著减少 HA 往返。
         if len(requested) >= 4:
@@ -288,11 +305,13 @@ class HAClient:
                     registry=self._states_snapshot_registry,
                 )
                 if isinstance(payload, list):
-                    return [
+                    states = [
                         item
                         for item in payload
                         if isinstance(item, dict) and str(item.get("entity_id") or "") in wanted
                     ]
+                    found = {str(item.get("entity_id") or "") for item in states}
+                    return StateBatch(states=states, missing=wanted - found)
             except HAClientError:
                 raise
             except (httpx.HTTPError, ValueError) as error:
@@ -329,12 +348,15 @@ class HAClient:
             )
 
         states: list[dict[str, Any]] = []
+        missing: set[str] = set()
         failed: list[tuple[str, BaseException]] = []
         for entity_id, result in zip(requested, results, strict=True):
             if isinstance(result, BaseException):
                 failed.append((entity_id, result))
                 continue
-            if result is not None:
+            if result is None:
+                missing.add(entity_id)
+            else:
                 states.append(result)
         if failed:
             # 逐实体刷 WARNING 会在大批量实体时刷满控制台（一次 400 条），这里压成一行：列前三个实体 + 总数 + 一句原因，逐实体明细留在 DEBUG。
@@ -345,7 +367,7 @@ class HAClient:
             LOGGER.warning("拉取 Home Assistant 实体状态失败，已跳过%s%s（%s）", sample, count, detail)
             for entity_id, reason in failed:
                 LOGGER.debug("实体状态拉取失败：%s（%s）", entity_id, reason)
-        return states
+        return StateBatch(states=states, missing=missing, failed={entity_id for entity_id, _ in failed})
 
     def _ssl_context(self):
         if not websocket_url(self.base_url).startswith("wss://"):

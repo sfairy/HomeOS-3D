@@ -257,7 +257,10 @@ watch(
             </div>
             <div id="navigator-content">
                 <div class="dashboard-control">
-                    <button type="button" id="day-night-open" hidden>日夜自动切换</button>
+                    <div class="dashboard-behavior">
+                        <button type="button" id="day-night-open" hidden>日夜自动切换</button>
+                        <button type="button" id="screensaver-open" hidden>屏保设置</button>
+                    </div>
                     <section id="dashboard-font-settings" class="dashboard-font-settings"
                         aria-labelledby="dashboard-font-settings-title" hidden>
                         <div class="dashboard-font-settings-heading"><strong

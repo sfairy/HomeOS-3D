@@ -166,6 +166,9 @@
   #display-splash.is-leaving {
     opacity: 0;
   }
+  #display-splash.is-leaving.is-interactive {
+    pointer-events: none;
+  }
   #display-splash.is-leaving .display-splash-identity {
     opacity: 0;
     transform: scale(1.09);

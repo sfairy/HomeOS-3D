@@ -77,6 +77,50 @@ def ha_connection_facts(request: Request) -> dict:
     }
 
 
+
+def opening_page_has_interaction3d(document) -> bool:
+    """开场页（默认页/首页）或其引用的共享组件中是否存在可见的 3D 交互控件。
+
+    与前端 `openingPageHasInteraction3d` 同一口径：递归检查 `children`，
+    `style.visible === false` 的控件及其子树视为不可见。
+    """
+    if not isinstance(document, dict):
+        return False
+    pages = document.get("pages") or []
+    if not isinstance(pages, list) or not pages:
+        return False
+    default_path = document.get("defaultPagePath")
+    page = next(
+        (item for item in pages if isinstance(item, dict) and item.get("path") == default_path),
+        None,
+    ) or (pages[0] if isinstance(pages[0], dict) else None)
+    if not isinstance(page, dict):
+        return False
+
+    def visible(component) -> bool:
+        if not isinstance(component, dict):
+            return False
+        style = component.get("style")
+        if isinstance(style, dict) and style.get("visible") is False:
+            return False
+        if component.get("type") == "interaction3d":
+            return True
+        children = component.get("children")
+        return isinstance(children, list) and any(visible(child) for child in children)
+
+    if any(visible(item) for item in (page.get("components") or [])):
+        return True
+    shared_ids = page.get("sharedComponentIds") or []
+    if not isinstance(shared_ids, list) or not shared_ids:
+        return False
+    wanted = {str(value) for value in shared_ids if isinstance(value, (str, int))}
+    shared = document.get("sharedComponents") or []
+    return any(
+        isinstance(item, dict) and str(item.get("id")) in wanted and visible(item)
+        for item in shared
+    )
+
+
 def _object_field(component: dict, key: str) -> dict:
     value = component.get(key, {})
     if not isinstance(value, dict):

@@ -42,6 +42,14 @@
             ×{{ notif.count }}
           </span>
           <button
+            v-if="notif.retry"
+            type="button"
+            class="notification-item__retry"
+            @click.stop="runNotificationRetry(notif)"
+          >
+            重试
+          </button>
+          <button
             type="button"
             class="notification-item__close"
             :aria-label="`关闭通知：${notif.message}`"
@@ -71,6 +79,17 @@ defineProps({
 })
 
 const chrome = useChromeStore()
+
+/** 点击 toast 内的「重试」：先清理通知与定时器，再执行回调。 */
+function runNotificationRetry(notif: { id: string; retry?: () => void | Promise<void> }) {
+  const retry = notif.retry
+  chrome.removeNotification(notif.id)
+  try {
+    void retry?.()
+  } catch {
+    // 重试动作失败由回调自身提示，这里只负责触发。
+  }
+}
 
 /** 需要「立刻打断」的提示类型：错误与警告走 assertive 区域。 */
 const ASSERTIVE_TYPES = new Set(['error', 'warning'])

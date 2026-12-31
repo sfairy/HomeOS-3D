@@ -15,6 +15,8 @@ interface UiNotification {
   duration: number
   /** 同一提示被合并的次数（1 表示只推了一次）；渲染为 ×N 徽标 */
   count?: number
+  /** 「重试」回调：存在时 toast 内渲染重试按钮 */
+  retry?: () => void | Promise<void>
 }
 
 /**
@@ -228,7 +230,12 @@ function createUIChromeState() {
    * @param type 通知类型，默认 'info'
    * @param duration 自动关闭时长（毫秒），默认 3000；<=0 则常驻直至手动移除
    */
-  function notify(message: string, type: NotifyType = 'info', duration = 3000): void {
+  function notify(
+    message: string,
+    type: NotifyType = 'info',
+    duration = 3000,
+    retry?: () => void | Promise<void>,
+  ): void {
     const merged = notifyCoalescer.hit(type, message)
     if (merged) {
       const target = notifications.value.find((item) => item.id === merged.id)
@@ -243,7 +250,7 @@ function createUIChromeState() {
       notifyCoalescer.forget(merged.id)
     }
     const id = Math.random().toString(36).substring(2, 11)
-    notifications.value.push({ id, message, type, duration })
+    notifications.value.push({ id, message, type, duration, retry })
     notifyCoalescer.remember(type, message, id)
     if (duration > 0) startNotificationTimer(id, duration)
     trimNotifications()

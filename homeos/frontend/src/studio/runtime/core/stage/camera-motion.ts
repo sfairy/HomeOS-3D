@@ -73,6 +73,7 @@ interface StageCameraMotionDeps {
   text: any
   syncMarkers: any
   vacuumOverlayByKey: any
+  getVacuumFocusController?: () => any
   map: any
   isControlBusy: any
   deviceStates: any
@@ -215,6 +216,7 @@ export function exitFocusModeCore(
     !deps.focusedItemId && !deps.panelDisplayMode && (!deps.idleReturnCamera || exitOptions.immediate !== true))
   )
     return
+  deps.getVacuumFocusController?.()?.clear()
   const hasLightEffectPreview = !!deps.lightEditPreview
   deps.lightEditPreview = null
   const hasEditFocus = !!(deps.panelDisplayMode && deps.isEditing)
@@ -277,12 +279,14 @@ export function focusMarkerByIdCore(
   targetMarkerId: any,
   focusMode = 'runtime',
   isImmediate = false,
+  vacuumFocusAnchorPoint: any = null,
 ) {
   const targetMarkerItem = deps.findBindingById(targetMarkerId)
   // 门锁与其它 panel 设备一致：直播允许 focus / panel（lock-panel 负责控制）
   if (!targetMarkerItem) return
   const isCameraEditMode = focusMode === 'edit'
   const applyFocusChrome = () => {
+    deps.getVacuumFocusController?.()?.clear()
     deps.focusedItemId = targetMarkerId
     deps.panelDisplayMode = focusMode
     deps.controlErrorElement.textContent = ''
@@ -374,7 +378,13 @@ export function focusMarkerByIdCore(
   }
   applyFocusChrome()
   const camera = deps.options.camera || deps.activeCameraPose || deps.idleReturnCamera,
+    vacuumFocusController = deps.getVacuumFocusController?.(),
+    fittedVacuumFocusView = vacuumFocusAnchorPoint
+      ? vacuumFocusController?.enter(targetMarkerItem, targetMarkerItem.focusCamera || camera, vacuumFocusAnchorPoint)
+          ?.view || null
+      : null,
     focusCamera =
+      fittedVacuumFocusView ||
       targetMarkerItem.focusCamera ||
       (targetMarkerItem.modelId
         ? (targetMarkerItem.deviceKind === 'smallcar' ? automaticVehicleCamera : automaticAirConditionerCamera)(
@@ -421,6 +431,7 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
   )
     return
   const markerClickAction = activatedMarkerItem.clickAction || 'focus'
+  activatedMarkerItem.securityAlarm && deps.getVacuumFocusController?.()?.clear()
   if (deps.isEditing) {
     deps.text = activatedMarkerId
     postHostMessage({
@@ -496,14 +507,20 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
     return
   }
   if (deps.isPanelDeviceKind(activatedMarkerItem)) {
-    const vacuumIsActive =
-      isShortcut &&
-      activatedMarkerItem.deviceKind === 'vacuum' &&
-      vacuumStatusPresentation(activatedMarkerItem, deps.deviceStates).active
+    const vacuumIsMoving =
+        isShortcut &&
+        activatedMarkerItem.deviceKind === 'vacuum' &&
+        vacuumStatusPresentation(activatedMarkerItem, deps.deviceStates).moving,
+      vacuumFocusAnchorPoint =
+        vacuumIsMoving && markerClickAction !== 'panel'
+          ? deps.getVacuumFocusController?.()?.anchorFor(activatedMarkerId) || null
+          : null
     focusMarkerByIdCore(
       deps,
       activatedMarkerId,
-      vacuumIsActive || activatedMarkerItem.clickAction === 'panel' ? 'panel' : 'runtime',
+      markerClickAction === 'panel' || (vacuumIsMoving && !vacuumFocusAnchorPoint) ? 'panel' : 'runtime',
+      false,
+      vacuumFocusAnchorPoint,
     )
     return
   }

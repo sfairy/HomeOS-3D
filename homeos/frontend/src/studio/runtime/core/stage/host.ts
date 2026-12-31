@@ -241,6 +241,9 @@ export interface StageHandlersHost {
   windowOpenerPreviews?: any
   windowOpeners?: any
   handleHostMessage?: any
+  updateVacuumFocusCamera?: any
+  clearVacuumFocus?: any
+  vacuumFocusController?: any
   runFrame?: any
   disposeStageResources?: any
 }

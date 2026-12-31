@@ -12,6 +12,7 @@ import {
   publishSharedSidebarBackground,
 } from '../../modules/dashboard/model/sidebar-background'
 import { createDisplayRecovery } from './recovery'
+import { mountScreensaver, type ScreensaverHandle } from '../renderer/screensaver/engine'
 
 /** iPhone 主屏 PWA 的画布高度校正。仅在 iPhone standalone、visualViewport 无偏移、横竖屏与 screen 一致、焦点非输入框、screen.height - 视口高度 === 底部安全区 或 clientHeight === screen.height 时生效。 */
 function iphoneStandaloneDisplayHeight(
@@ -115,6 +116,16 @@ async function resolveAssetsVersionOutcome(
   return versionResponse ? { kind: 'key', key: joinAssetsVersion(versionResponse) } : { kind: 'failed' }
 }
 
+/** 展示页 Toast：带第 4 参 retry 时渲染「重试」按钮，并延长停留时间让用户来得及点击。 */
+function showToast(
+  message: string,
+  kind: 'info' | 'success' | 'warning' | 'error' = 'info',
+  _popupTheme?: string,
+  retry?: () => void | Promise<void>,
+): void {
+  appNotify(message, kind, retry ? 8000 : undefined, retry)
+}
+
 /** 引导展示页（重复调用会先回收上一次）。 */
 export function bootDisplay(): void {
   teardownDisplay()
@@ -154,6 +165,27 @@ export function bootDisplay(): void {
     lastRevision: any = null,
     lastGlobalPopupRevision: any = null,
     panelRenderer: any = null
+  let displayScreensaver: ScreensaverHandle | null = null
+  const syncDisplayScreensaver = () => {
+    displayScreensaver?.destroy()
+    displayScreensaver = null
+    const config = panelRenderer?.document?.screensaver
+    if (!panelRenderer || !displayShellElement || !config?.enabled) return
+    displayScreensaver = mountScreensaver(
+      displayShellElement,
+      {
+        container: displayShellElement,
+        mount: displayShellElement,
+        states: panelRenderer.states,
+        dayNight: {
+          desired: () => panelRenderer?.dayNightRuntime?.desired?.() ?? null,
+          config: () => panelRenderer?.dayNightRuntime?.config,
+          sun: () => panelRenderer?.dayNightRuntime?.sun ?? null,
+        },
+      },
+      config,
+    )
+  }
   let embeddedResizeObserver: ResizeObserver | null = null,
     refreshPromise: any = null,
     loadedAssetsVersion: any = null,
@@ -257,7 +289,7 @@ export function bootDisplay(): void {
   /** 可安全交给浏览器缓存/ETag 重校验的展示页数据（其余请求仍绕缓存取实时状态）。 */
   function isConditionalDisplayEndpoint(path: string) {
     return (
-      /^\/projects\/[^/?#]+\/draft$/.test(path) ||
+      /^\/projects\/[^/?#]+\/draft(?:\?|$)/.test(path) ||
       path === '/assets/version' ||
       path === '/assets/builtin' ||
       path === '/assets/user'
@@ -449,15 +481,9 @@ export function bootDisplay(): void {
           if (!panelRenderer) refreshCatalog().catch(() => null)
           const assetsPromise = panelRenderer
             ? null
-            : Promise.all([apiRequest('/assets/version'), apiRequest('/assets/builtin'), apiRequest('/assets/user')])
-                .then(([versionResponse, builtinResponse, userResponse]) => ({
-                  versions: versionResponse,
-                  builtin: builtinResponse,
-                  user: userResponse,
-                }))
-                .catch((assetsError) => ({
-                  error: assetsError,
-                }))
+            : apiRequest('/assets/builtin')
+                .then((builtinResponse) => ({ builtin: builtinResponse }))
+                .catch((assetsError) => ({ error: assetsError }))
           let revisionResponse: any = null,
             hasAssetsChange = loadedAssetsVersion !== assetsVersion
           if (panelRenderer) {
@@ -487,7 +513,9 @@ export function bootDisplay(): void {
             )
               return
           }
-          const draftResponse = await apiRequest('/projects/' + encodeURIComponent(project.id) + '/draft')
+          const draftResponse = await apiRequest(
+            '/projects/' + encodeURIComponent(project.id) + '/draft' + (panelRenderer ? '' : '?display_assets=1'),
+          )
           if (!draftResponse) return
           const displayDocument = normalizeDisplayDocument(draftResponse.document)
           if (draftResponse.dayNightHint) displayDocument.dayNightHint = draftResponse.dayNightHint
@@ -501,12 +529,12 @@ export function bootDisplay(): void {
           if (!panelRenderer && assetsPromise) {
             const assetsBundle: any = await assetsPromise
             if (assetsBundle.error) throw assetsBundle.error
-            const versionsPayload = assetsBundle.versions
-            targetAssetsVersion = (versionsPayload?.builtin || '') + ':' + (versionsPayload?.user || '')
+            targetAssetsVersion =
+              String(draftResponse.materialThemeRevision || '') || 'draft:' + String(draftResponse.revision || '')
             assetsVersion = targetAssetsVersion
             lastAssetsCheckAt = Date.now()
             builtinAssets = assetsBundle.builtin
-            userAssets = assetsBundle.user
+            userAssets = draftResponse.userAssets || { items: [] }
           } else {
             if (hasAssetsChange || loadedAssetsVersion !== targetAssetsVersion) {
               const fetchedAssetsVersion = assetsVersion ? null : await apiRequest('/assets/version')
@@ -531,7 +559,14 @@ export function bootDisplay(): void {
             panelRenderer ||
               ((panelRenderer = new PanelRenderer(displayRootElement!, {
                 displayConnection,
-                onError: (rendererError: unknown) => appNotify(userMessage(rendererError), 'error'),
+                onError: (rendererError: unknown) => showToast(userMessage(rendererError), 'error'),
+                onInfo: (message: string, kind: 'info' | 'success' | 'warning' | 'error' = 'info') =>
+                  showToast(message, kind),
+                onHydrationFailure: (_entityIds: string[], reconnect?: () => void) =>
+                  showToast('部分设备状态读取失败。', 'warning', undefined, () => {
+                    reconnect?.()
+                    window.dispatchEvent(new CustomEvent('hb-state-retry'))
+                  }),
                 scaleMode: 'contain',
               })),
               pushCatalogToRenderer()),
@@ -546,6 +581,7 @@ export function bootDisplay(): void {
           // 只下载这份草稿真正用到的组件族：全量的 8 个族里有 7 个在多数项目上都是白下载。
           await ensureRegistryComponents(componentFamiliesForDocument(displayDocument))
           panelRenderer.setDocument(displayDocument, currentPagePath, { dayNightHint: displayDocument.dayNightHint })
+          syncDisplayScreensaver()
           displayDocument.dayNightHint?.sunState &&
             panelRenderer.dayNightRuntime?.updateSun?.({ state: displayDocument.dayNightHint.sunState })
           window.HomeOSDisplayBoot?.ready!(displayRootElement!)!
@@ -569,7 +605,16 @@ export function bootDisplay(): void {
   function refreshIfVisible() {
     document.visibilityState === 'visible' && (window.HomeOSDisplayBoot?.failed || safeRefresher.refreshNow())
   }
-  function handleLifecycleResume() {
+  let persistedRevalidateTimer: any = null
+  function handleLifecycleResume(resumeEvent?: any) {
+    if (resumeEvent?.type === 'pageshow' && resumeEvent.persisted) {
+      window.clearTimeout(persistedRevalidateTimer)
+      persistedRevalidateTimer = window.setTimeout(() => {
+        persistedRevalidateTimer = null
+        if (document.visibilityState !== 'hidden') recovery.revalidate()
+      }, 5000)
+      return
+    }
     if (document.visibilityState === 'hidden') {
       panelRenderer?.suspendCameraMedia?.()
       // 页面隐藏时暂停恢复重试定时器：墙屏切后台不再每 2-6s 空发一次请求。
@@ -596,6 +641,8 @@ export function bootDisplay(): void {
       return
     }
     if ((window.HomeOSDisplayBoot?.fail!(displayError), displayError?.code !== 'UI_PACK_RESTRICTED')) return
+    displayScreensaver?.destroy()
+    displayScreensaver = null
     panelRenderer?.destroy()
     panelRenderer = null
     lastRevision = null
@@ -707,10 +754,19 @@ export function bootDisplay(): void {
     refreshDisplay().catch(() => null)
   }
 
+  /** 3D 实时流补取失败：与 2D 面板走同一套 Toast + 重试。 */
+  const handleStateHydrationFailed = () => {
+    showToast('部分设备状态读取失败。', 'warning', undefined, () => {
+      panelRenderer?.connectRuntime({ force: true })
+      window.dispatchEvent(new CustomEvent('hb-state-retry'))
+    })
+  }
+
   let refreshIntervalId: any = null
   if (hasDisplayDomContract) {
     window.addEventListener('hb-entity-catalog-changed', handleEntityCatalogChanged)
     window.addEventListener('hb-project-revision-changed', handleProjectRevisionChanged)
+    window.addEventListener('hb-state-hydration-failed', handleStateHydrationFailed)
     // 轮询降级为兜底：正常路径由 WS 事件驱动。60 秒只用于事件丢失/连接刚恢复等边缘情况，避免 24h 墙板每 10 秒白跑两次 HTTP。
     refreshIntervalId = window.setInterval(refreshIfVisible, 60000)
     bootstrap().catch((bootstrapError) => {
@@ -727,6 +783,8 @@ export function bootDisplay(): void {
   disposeActiveDisplay = () => {
     // 定时器与观察者
     window.clearInterval(refreshIntervalId)
+    window.clearTimeout(persistedRevalidateTimer)
+    persistedRevalidateTimer = null
     recovery.pause()
     embeddedResizeObserver?.disconnect()
     embeddedResizeObserver = null
@@ -735,6 +793,7 @@ export function bootDisplay(): void {
     // 全局监听（必须与注册时同一函数引用才能命中）
     window.removeEventListener('hb-entity-catalog-changed', handleEntityCatalogChanged)
     window.removeEventListener('hb-project-revision-changed', handleProjectRevisionChanged)
+    window.removeEventListener('hb-state-hydration-failed', handleStateHydrationFailed)
     window.removeEventListener('pageshow', handleLifecycleResume)
     document.removeEventListener('visibilitychange', handleLifecycleResume)
     window.removeEventListener('online', handleLifecycleResume)
@@ -744,6 +803,8 @@ export function bootDisplay(): void {
     window.removeEventListener('pagehide', handleViewportPageHide)
     window.removeEventListener('pageshow', handleViewportPageShow)
     // 渲染器：释放 3D 运行时、WebSocket 与画布
+    displayScreensaver?.destroy()
+    displayScreensaver = null
     panelRenderer?.destroy()
     panelRenderer = null
     restoreIpadPwaDisplay?.()

@@ -99,16 +99,26 @@ type Interaction3dRenderOptions = {
 export async function requestInteraction3dAccess(lifecycle?: AbortSignal) {
   const abortController = new AbortController(),
     accessTimeoutId = setTimeout(() => abortController.abort(), 12000),
-    forwardAbort = () => abortController.abort(lifecycle?.reason || 'lifecycle'),
+    forwardAbort = () => {
+      abortController.abort(lifecycle?.reason || 'lifecycle')
+      prefetched?.controller?.abort(lifecycle?.reason || 'lifecycle')
+    },
     accessSignal = abortController.signal
+  const prefetched = window.HomeOSDisplayStartup?.take?.('/modules/interaction3d/access')
+  const authStartedAt = Number(prefetched?.started || 0)
   lifecycle?.addEventListener('abort', forwardAbort, { once: true })
+  prefetched?.controller?.signal.addEventListener('abort', () => abortController.abort('prefetch-aborted'), {
+    once: true,
+  })
   try {
     if (lifecycle?.aborted) throw new Error('3D access request cancelled')
-    const accessResponse = await fetch('/api/v1/modules/interaction3d/access', {
-      cache: 'no-store',
-      credentials: 'same-origin',
-      signal: accessSignal,
-    })
+    const accessResponse = prefetched
+      ? await prefetched.result.then((entry: any) => entry.response)
+      : await fetch('/api/v1/modules/interaction3d/access', {
+          cache: 'no-store',
+          credentials: 'same-origin',
+          signal: accessSignal,
+        })
     if (!accessResponse.ok) {
       const accessStatus = accessResponse.status,
         accessBody =
@@ -124,7 +134,13 @@ export async function requestInteraction3dAccess(lifecycle?: AbortSignal) {
       accessError.code = apiResponseErrorCode(accessResponse, accessBody)
       throw accessError
     }
-    const responseBody = await accessResponse.json()
+    const responseBody = prefetched
+      ? await prefetched.result.then((entry: any) => entry.payload)
+      : await accessResponse.json()
+    if (responseBody && authStartedAt > 0) {
+      const consumedSeconds = Math.max(0, Date.now() - authStartedAt) / 1000
+      responseBody.validForSeconds = Number(responseBody.validForSeconds) - consumedSeconds
+    }
     if (
       responseBody?.allowed !== true ||
       !Number.isFinite(Number(responseBody.validForSeconds)) ||

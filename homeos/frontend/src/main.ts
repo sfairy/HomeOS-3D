@@ -153,7 +153,7 @@ registerAuthChangeHandler(() => {
   // 授权可用性快照同样按会话失效：它是路由守卫写进模块级单例的，激活页在 setup 顶层同步读它来画首帧。不清的话，下一个登录者（或本机换了授权）首帧会画出**上一个会话** 的授权状态 —— 已激活/未激活、到期时间都可能是别人的。
   forgetLicenseAvailability()
 })
-registerUiNotifyHandler((message, type, duration) => useChromeStore().notify(message, type, duration))
+registerUiNotifyHandler((message, type, duration, retry) => useChromeStore().notify(message, type, duration, retry))
 // 3D 运行时是独立构建（自带一份未安装的 Pinia），toast / 确认框 / 媒体弹窗必须回调主应用的真实 chrome store。
 registerShellChromeBridge({
   notify: (message, type, duration) => useChromeStore().notify(message, type, duration),

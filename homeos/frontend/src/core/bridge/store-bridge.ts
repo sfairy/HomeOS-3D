@@ -4,7 +4,7 @@ import type { NotifyType } from '@/core/ui/notify-types'
 import { logger } from '@/core/base/logger'
 
 type VoidHandler = () => void
-type NotifyHandler = (message: string, type?: NotifyType, duration?: number) => void
+type NotifyHandler = (message: string, type?: NotifyType, duration?: number, retry?: () => void | Promise<void>) => void
 /** 安防面板 Socket 推送的负载形状（模式 + 区域列表） */
 export type SecurityModeSocketPayload = { mode?: string; zones?: string[] }
 /** 安防进入延时 payload（`security_entry_pending` / `security_entry_resolved` 共用）。 */
@@ -153,9 +153,14 @@ export function registerUiNotifyHandler(handler: NotifyHandler): void {
  * @param type 通知类型（默认 'error'）
  * @param duration 展示时长（ms）
  */
-export function appNotify(message: string, type: NotifyType = 'error', duration?: number): void {
+export function appNotify(
+  message: string,
+  type: NotifyType = 'error',
+  duration?: number,
+  retry?: () => void | Promise<void>,
+): void {
   try {
-    uiNotifyHandler?.(message, type, duration)
+    uiNotifyHandler?.(message, type, duration, retry)
   } catch (err) {
     logger.warn('[Store 桥接] UI 通知失败(store 未就绪?)', err)
   }

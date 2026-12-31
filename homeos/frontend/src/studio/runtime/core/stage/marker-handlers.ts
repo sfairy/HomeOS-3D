@@ -987,6 +987,11 @@ export function createSyncMarkers(host: StageHandlersHost) {
         setMarkerAttr(syncMarkerElement, 'tabindex', isCarInteractive ? '0' : null)
       }
       if (isVacuumDevice) {
+        const isVacuumInteractive = host.isEditing || (host.isControlReady && syncMarkerItem.clickAction !== 'none')
+        setMarkerStyle(syncMarkerElement, 'pointerEvents', isVacuumInteractive ? '' : 'none')
+        setMarkerStyle(syncMarkerElement, 'cursor', isVacuumInteractive ? (host.isEditing ? 'move' : 'pointer') : '')
+        setMarkerAttr(syncMarkerElement, 'role', isVacuumInteractive ? 'button' : 'group')
+        setMarkerAttr(syncMarkerElement, 'tabindex', isVacuumInteractive ? '0' : null)
         setMarkerStyle(
           syncMarkerElement,
           '--label-background-opacity',

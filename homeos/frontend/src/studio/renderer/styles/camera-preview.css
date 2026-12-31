@@ -588,3 +588,120 @@
     display: none;
   }
 }
+
+/* 摄像头全屏观看 */
+.hb-camera-fullscreen-toggle {
+  --hit: clamp(24px, calc(42px / var(--hb-camera-control-scale, var(--hb-runtime-dialog-scale, 1))), 90px);
+  position: absolute;
+  z-index: 10;
+  top: 3%;
+  right: 2%;
+  width: var(--hit);
+  height: var(--hit);
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: 32%;
+  background: #0f151ca8;
+  color: #fff;
+  box-shadow: 0 2px 10px #00000040;
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.hb-camera-fullscreen-toggle svg {
+  width: 56%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.hb-camera-fullscreen-toggle:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .hb-camera-fullscreen-toggle:hover {
+    background: #0f151ce6;
+  }
+}
+.hb-camera-fullscreen-toggle:active {
+  background: #314456;
+}
+.has-camera-pages > .hb-camera-fullscreen-toggle {
+  right: auto;
+  left: 2%;
+}
+.hb-renderer-runtime-dialog-layer.is-camera-fullscreen {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  animation: none;
+  color: inherit;
+  background: #000;
+  pointer-events: auto;
+}
+.is-camera-fullscreen > dialog.hb-camera-preview-dialog,
+.is-camera-fullscreen .hb-camera-preview-card,
+.is-camera-fullscreen .hb-camera-preview-stage,
+.hb-camera-preview-stage:fullscreen {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  aspect-ratio: auto !important;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  transform: none !important;
+  animation: none;
+  overflow: hidden;
+}
+.is-camera-fullscreen .hb-camera-preview-card {
+  display: block;
+}
+.is-camera-fullscreen .hb-camera-preview-card > :not(.hb-camera-preview-stage),
+.is-camera-fullscreen .hb-camera-preview-stage:before {
+  display: none;
+}
+.is-camera-fullscreen .hb-camera-preview-stage {
+  --hb-camera-control-scale: 1;
+  background: #000;
+}
+.is-camera-fullscreen .hb-camera-preview-stage :is(img, video) {
+  object-fit: contain !important;
+  border-radius: 0;
+}
+.is-camera-fullscreen .hb-camera-fullscreen-toggle {
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  width: auto;
+  padding: 0 15px 0 12px;
+  grid-auto-flow: column;
+  gap: 7px;
+  border-radius: 22px;
+  background: #191f27d9;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1;
+  white-space: nowrap;
+}
+.is-camera-fullscreen .hb-camera-fullscreen-toggle svg {
+  width: 21px;
+}
+.is-camera-fullscreen .hb-camera-fullscreen-toggle:after {
+  content: attr(title);
+}
+.is-camera-fullscreen .has-camera-pages > .hb-camera-fullscreen-toggle {
+  right: auto;
+  left: max(16px, env(safe-area-inset-left));
+}

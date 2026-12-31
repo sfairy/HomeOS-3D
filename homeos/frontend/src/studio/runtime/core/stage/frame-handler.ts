@@ -147,6 +147,7 @@ export function createRunFrame(host: StageHandlersHost) {
       floor = Math.floor(frameTimestamp / 7000)
     anyVacuumActive && floor !== host.lastIdleFloorId && ((host.lastIdleFloorId = floor), host.syncMarkers())
     host.revealFollowCamera()
+    host.updateVacuumFocusCamera?.(vacuumAnimating)
     const cameraQuaternion = host.mountOptions.camera.quaternion
     if (cameraQuaternion && (!host.cameraQuaternionKey || !host.scratchQuaternion.equals(cameraQuaternion))) {
       const frameDeltaSeconds =

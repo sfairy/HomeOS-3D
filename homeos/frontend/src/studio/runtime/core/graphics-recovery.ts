@@ -97,6 +97,9 @@ function createRecoveryOverlay(
 
   return {
     setPhase,
+    get phase() {
+      return phase
+    },
     /** 回收覆盖层（dispose 时调用）。 */
     destroy() {
       clearReloadTimer()
@@ -148,6 +151,9 @@ export function createGraphicsRecovery({
   return {
     show,
     hide,
+    get phase() {
+      return overlay.phase
+    },
     dispose() {
       disposed = true
       hide()

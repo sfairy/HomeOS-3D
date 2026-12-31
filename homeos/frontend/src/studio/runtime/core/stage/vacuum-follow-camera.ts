@@ -77,18 +77,212 @@ interface VacuumFamilyDeps {
   getStageHandlersHost: () => any
 }
 
+export const VACUUM_FOCUS_LIFT = 0.06
+
+/** 把相机机位重新对准目标点（保持相对偏移，不改朝向/距离）。对应上游 `Us`。 */
+export function offsetVacuumFocusCamera(cameraPose: any, targetPoint: number[]) {
+  return {
+    ...cameraPose,
+    target: [...targetPoint],
+    position: (cameraPose.position || [0, 1, 0]).map(
+      (componentValue: number, axisIndex: number) =>
+        targetPoint[axisIndex] + componentValue - (cameraPose.target?.[axisIndex] ?? 0),
+    ),
+  }
+}
+
+/** 以目标点为中心的俯视跟随基准机位（对应上游 `sc`，扫地机近距跟随取 0.28 缩放）。 */
+export function vacuumFocusBaseCamera(cameraPose: any, targetPoint: number[], scale = 0.28) {
+  const offsetX = (cameraPose?.position?.[0] || 0) - (cameraPose?.target?.[0] || 0),
+    offsetZ = (cameraPose?.position?.[2] || 1) - (cameraPose?.target?.[2] || 0),
+    horizontalScale = (2.5 * scale) / (Math.hypot(offsetX, offsetZ) || 1)
+  return {
+    ...cameraPose,
+    mode: 'perspective',
+    position: [
+      targetPoint[0] + offsetX * horizontalScale,
+      targetPoint[1] + 6 * scale,
+      targetPoint[2] + offsetZ * horizontalScale,
+    ],
+    target: [...targetPoint],
+    up: [0, 1, 0],
+    zoom: 1,
+    focalLength: 40,
+    frameSize: 5,
+  }
+}
+
+/** 解算扫地机当前世界锚点（对应上游 `Yr`）：实际世界坐标抬高 `VACUUM_FOCUS_LIFT`。 */
+export function vacuumFocusAnchor(vacuumMotion: any, vacuumMarkerId: any, focusLift = VACUUM_FOCUS_LIFT) {
+  const anchorPoint = vacuumMotion?.worldPosition?.(vacuumMarkerId)
+  if (!anchorPoint) return null
+  anchorPoint.y += focusLift
+  return anchorPoint
+}
+
+/** 按目标包围球半径与弹窗占位把相机推近到可清晰看到扫地机（对应上游 `Cm`）。 */
+export function fitVacuumFocus(
+  three: any,
+  cameraPose: any,
+  focusRadiusValue: number,
+  width: number,
+  height: number,
+  popupBounds?: { left: number; top: number; right: number; bottom: number } | null,
+) {
+  const fullRect = { x: 0, y: 0, w: width, h: height },
+    candidateRects = popupBounds
+      ? [
+          { ...fullRect, w: width * popupBounds.left },
+          { ...fullRect, x: width * popupBounds.right, w: width * (1 - popupBounds.right) },
+          { ...fullRect, h: height * popupBounds.top },
+          { ...fullRect, y: height * popupBounds.bottom, h: height * (1 - popupBounds.bottom) },
+        ]
+      : [fullRect],
+    focalPixels = (Math.max(width, height) * (Number(cameraPose?.focalLength) || 40)) / 35
+  let bestFit: { distance: number; dx: number; dy: number } | null = null
+  for (const rect of candidateRects) {
+    if (rect.w <= 0 || rect.h <= 0) continue
+    const dx = rect.x + rect.w / 2 - width / 2,
+      dy = rect.y + rect.h / 2 - height / 2,
+      distance =
+        focusRadiusValue *
+        Math.max(
+          Math.hypot(focalPixels, Math.abs(dx) + 0.4 * rect.w) / (0.4 * rect.w),
+          Math.hypot(focalPixels, Math.abs(dy) + 0.4 * rect.h) / (0.4 * rect.h),
+        )
+    if (!bestFit || distance < bestFit.distance) bestFit = { distance, dx, dy }
+  }
+  if (!bestFit) return null
+  const viewDirection = new three.Vector3(...(cameraPose.position || [0, 1, 0])).sub(
+      new three.Vector3(...(cameraPose.target || [0, 0, 0])),
+    ),
+    distance = Math.max(bestFit.distance, popupBounds ? 1.45 : viewDirection.length())
+  viewDirection.normalize()
+  const rightAxis = new three.Vector3().crossVectors(new three.Vector3(0, 1, 0), viewDirection).normalize(),
+    upAxis = new three.Vector3().crossVectors(viewDirection, rightAxis),
+    shift = rightAxis
+      .multiplyScalar((-bestFit.dx * distance) / focalPixels)
+      .addScaledVector(upAxis, (bestFit.dy * distance) / focalPixels),
+    fittedTarget = new three.Vector3(...(cameraPose.target || [0, 0, 0])).add(shift)
+  return {
+    ...cameraPose,
+    target: fittedTarget.toArray(),
+    position: fittedTarget.addScaledVector(viewDirection, distance).toArray(),
+  }
+}
+
+/** 扫地机标签点击后的近距跟随取景状态：`{item, base, view, anchor, fitId, bounds}`，随标签移动每帧跟随。 */
+export function createVacuumFocusController(deps: VacuumFamilyDeps) {
+  let focusState: any = null,
+    fitCounter = 0
+  const canvasSize = () => {
+    const canvasElement = deps.mountOptions.canvas || deps.mountOptions.container
+    return {
+      width: canvasElement?.clientWidth || 0,
+      height: canvasElement?.clientHeight || 0,
+    }
+  }
+  const applyFittedView = (view: any) => {
+    const motionSnapshot = deps.getCameraMotionSnapshot()
+    if (motionSnapshot?.owner === 'focus' && motionSnapshot.focused)
+      deps.startCameraMotion(view, true, false, () => {}, 'focus')
+    else if (!motionSnapshot) deps.mountOptions.applyCameraPose(view)
+  }
+  const refit = (anchorPoint: any, applyCamera = true) => {
+    if (!focusState || !anchorPoint) return
+    const { width, height } = canvasSize(),
+      radius = deps.getVacuumMotion()?.focusRadius?.(focusState.item.id, VACUUM_FOCUS_LIFT)
+    if (!(width > 0 && height > 0 && radius > 0 && Number.isFinite(radius))) return
+    const fittedView = fitVacuumFocus(
+      deps.three,
+      offsetVacuumFocusCamera(focusState.base, anchorPoint.toArray()),
+      radius,
+      width,
+      height,
+      focusState.bounds,
+    )
+    if (!fittedView) return
+    focusState.anchor = anchorPoint.toArray()
+    focusState.view = fittedView
+    applyCamera && applyFittedView(fittedView)
+  }
+  return {
+    get fitId() {
+      return focusState?.fitId || 0
+    },
+    get active() {
+      return !!focusState
+    },
+    anchorFor(vacuumMarkerId: any) {
+      return vacuumFocusAnchor(deps.getVacuumMotion(), vacuumMarkerId)
+    },
+    enter(item: any, cameraPose: any, anchorPoint: any) {
+      if (!anchorPoint) {
+        focusState = null
+        return null
+      }
+      const targetArray = anchorPoint.toArray(),
+        baseCamera = vacuumFocusBaseCamera(cameraPose, targetArray)
+      focusState = {
+        item,
+        base: baseCamera,
+        view: baseCamera,
+        anchor: [...targetArray],
+        bounds: null,
+        fitId: ++fitCounter,
+      }
+      refit(anchorPoint, false)
+      return { view: focusState.view, fitId: focusState.fitId }
+    },
+    clear() {
+      focusState = null
+    },
+    handlePopupLayout(message: any, focusedId: any) {
+      if (!focusState || !message?.fitId || message.fitId !== focusState.fitId || message.id !== focusedId) return
+      const { left, top, right, bottom } = message.bounds || {}
+      if (
+        ![left, top, right, bottom].every(
+          (boundValue: any) => Number.isFinite(boundValue) && boundValue >= 0 && boundValue <= 1,
+        ) ||
+        left >= right ||
+        top >= bottom
+      )
+        return
+      focusState.bounds = { left, top, right, bottom }
+      refit(vacuumFocusAnchor(deps.getVacuumMotion(), focusedId))
+    },
+    tick(moved: boolean) {
+      if (!focusState || deps.getCameraMotionSnapshot()) return
+      const liveAnchor = vacuumFocusAnchor(deps.getVacuumMotion(), focusState.item.id)
+      if (!liveAnchor) {
+        focusState = null
+        return
+      }
+      const delta = liveAnchor.toArray().map((component: number, axis: number) => component - focusState.anchor[axis])
+      if (!delta.some((component: number) => Math.abs(component) > 1e-6)) return
+      const nextViewTarget = focusState.view.target.map((component: number, axis: number) => component + delta[axis]),
+        nextView = offsetVacuumFocusCamera(focusState.view, nextViewTarget)
+      focusState.view = nextView
+      focusState.anchor = liveAnchor.toArray()
+      moved && deps.mountOptions.applyCameraPose(nextView)
+    },
+  }
+}
+
 /** 「跟随漫游」按钮点击回调：未跟随时选目标进入，已跟随时退出。 */
-function toggleVacuumFollow(deps: VacuumFamilyDeps, followToggleButton: any) {
+function toggleVacuumFollow(deps: VacuumFamilyDeps, followToggleButton: any, requestedVacuumId = '') {
   if (deps.getFollowVacuumId()) {
     stopVacuumFollow(deps, followToggleButton)
     return
   }
   if (deps.mountOptions.floorTransitionActive || deps.getCameraMotionSnapshot()?.owner === 'floor') return
+  if (deps.getIsEditing() || !deps.getIsControlReady()) return
   const followableVacuums = (deps.getOptions().devices?.vacuums || []).filter(
       (followableVacuum: any) =>
         deps.matchesSelectedFloor(followableVacuum) && deps.getVacuumMotion()?.hasTracking(followableVacuum.id),
     ),
     followVacuum =
+      (requestedVacuumId ? followableVacuums.find((candidate: any) => candidate.id === requestedVacuumId) : null) ||
       followableVacuums.find(
         (followCandidateVacuum: any) => 'vacuum:' + followCandidateVacuum.id === deps.getFocusedItemId(),
       ) ||
@@ -101,9 +295,15 @@ function toggleVacuumFollow(deps: VacuumFamilyDeps, followToggleButton: any) {
   deps.postHostMessage({
     type: 'vacuum-follow-state',
     active: true,
+    fitId: 'vacuum:' + followVacuum.id,
   })
   deps.postHostMessage({
     type: 'vacuum-popup-close',
+  })
+  deps.postHostMessage({
+    type: 'vacuum-popup-layout',
+    fitId: 'vacuum:' + followVacuum.id,
+    follow: true,
   })
   deps.exitFocusMode({
     immediate: true,

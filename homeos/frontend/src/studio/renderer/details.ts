@@ -3107,6 +3107,15 @@ export function showVacuumDetails(
         clientScaleX: scaleX * runtimeScaleRatio,
         clientScaleY: scaleY * runtimeScaleRatio,
       }
+      if (interaction3dInstance.onLayout && clientWidth && clientHeight && vacuumDialog.offsetHeight) {
+        const rightNormalized = 1 - popupPlacement.right / logicalWidth
+        interaction3dInstance.onLayout({
+          left: Math.max(0, rightNormalized - (vacuumDialog.offsetWidth * renderedScaleX) / clientWidth),
+          right: rightNormalized,
+          top: renderedTop / clientHeight,
+          bottom: Math.min(1, (renderedTop + Math.ceil(vacuumDialog.offsetHeight + 1) * renderedScaleY) / clientHeight),
+        })
+      }
     }
     vacuumDialog.resizeInteraction3d = resizeVacuumDialog
     vacuumResizeObserver = new ResizeObserver(resizeVacuumDialog)

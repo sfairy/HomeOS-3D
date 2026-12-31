@@ -74,6 +74,7 @@ function sceneModeState(stateEntityId: any, entityState: any, sceneControlMode: 
     isMomentary = resolveSceneControlMode(sceneControlMode, stateEntityId) === 'scene'
   return {
     momentary: isMomentary,
+    hydration: typeof stateRecord?.hydration === 'string' ? stateRecord.hydration : '',
     active: !isMomentary && entityPowerIsOn(stateEntityId, entityState),
     available:
       !!stateEntityId &&
@@ -193,8 +194,17 @@ export function bindSceneMode(hostElement: any, navigationElement: any, componen
       'is-unavailable',
       !sceneRuntime.editable && !sceneRuntime.bindSceneGestures && !currentSceneState.available,
     )
+    const hydrationTitle =
+      currentSceneState.hydration === 'pending'
+        ? '状态加载中，请稍后再试。'
+        : currentSceneState.hydration === 'failed'
+          ? '状态读取失败，请重试。'
+          : currentSceneState.hydration === 'missing'
+            ? '实体不存在或已移除。'
+            : ''
     hostElement.title =
-      errorText || (boundEntityId ? (currentSceneState.available ? '' : '关联实体不可用') : '请在编辑器中绑定实体')
+      errorText ||
+      (boundEntityId ? (currentSceneState.available ? '' : hydrationTitle || '关联实体不可用') : '请在编辑器中绑定实体')
     sceneRuntime.onSceneStateChange?.({
       state: currentSceneState,
       active: isActive,

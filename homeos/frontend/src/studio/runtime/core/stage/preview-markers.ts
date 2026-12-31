@@ -69,7 +69,7 @@ export function modelBindingPosition(
  * @param ctx 舞台上下文（只读该函数用到的几个字段）
  * @param markerEntry 被点击的标记条目
  */
-export function handleMarkerActivate(markerEntry: any, ctx: any) {
+export function handleMarkerActivate(markerEntry: any, ctx: any, vacuumFocusFitId = 0) {
   if (
     !ctx.isEditing &&
     ctx.isControlReady &&
@@ -94,6 +94,7 @@ export function handleMarkerActivate(markerEntry: any, ctx: any) {
     postHostMessage({
       type: 'vacuum-popup',
       id: markerEntry.id,
+      ...(vacuumFocusFitId ? { fitId: vacuumFocusFitId } : {}),
     })
 }
 

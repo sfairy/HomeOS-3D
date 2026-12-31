@@ -1169,7 +1169,12 @@ export function createLightStream({
       try {
         // 增量订阅也要重申批量能力：服务端按连接记录该标志，漏传会退回逐条推送。
         chunk.socket.send(
-          JSON.stringify({ type: 'update_subscription', entityIds: chunk.ids, supportsStateBatch: true }),
+          JSON.stringify({
+            type: 'update_subscription',
+            entityIds: chunk.ids,
+            supportsStateBatch: true,
+            stateHydration: true,
+          }),
         )
       } catch {
         // 连接已经不可写：按整槽失败处理（会失效并重连），绝不退回「再建一条连接」。
@@ -1300,7 +1305,14 @@ export function createLightStream({
           try {
             // 声明支持批量帧：服务端会把「一次场景切换产生的几十条状态」合成一帧发过来。
             // 不声明时只能逐条收 —— 全屋开灯/关灯这类操作会被放大成同倍数的解析与重绘。
-            chunkSocket.send(JSON.stringify({ type: 'subscribe', entityIds: chunk.ids, supportsStateBatch: true }))
+            chunkSocket.send(
+              JSON.stringify({
+                type: 'subscribe',
+                entityIds: chunk.ids,
+                supportsStateBatch: true,
+                stateHydration: true,
+              }),
+            )
           } catch {
             slotFailed()
           }
@@ -1323,6 +1335,21 @@ export function createLightStream({
           }
           if (messagePayload.type === 'snapshot' && Array.isArray(messagePayload.states)) {
             applySnapshotStates(slot, chunk.ids, messagePayload.states)
+            // 服务端承诺补取的缺失实体：先写 pending 占位，避免 runtime 把它们当作已就绪的旧状态。
+            if (Array.isArray(messagePayload.pendingEntityIds))
+              for (const pendingEntityId of messagePayload.pendingEntityIds)
+                if (
+                  typeof pendingEntityId == 'string' &&
+                  chunk.ids.includes(pendingEntityId) &&
+                  !slot.stateById.has(pendingEntityId)
+                )
+                  slot.stateById.set(pendingEntityId, {
+                    entityId: pendingEntityId,
+                    state: 'unavailable',
+                    available: false,
+                    attributes: {},
+                    hydration: 'pending',
+                  })
             // 0.9.6 快照帧带 haSource / haConnected；实体条目带 haSource / haEpoch。
             if (typeof messagePayload.haSource == 'string') slot.haSource = messagePayload.haSource
             else {
@@ -1349,6 +1376,37 @@ export function createLightStream({
             return
           }
           if (!slot.ready) return
+          if (messagePayload.type === 'state_hydration') {
+            const missingEntityIds = Array.isArray(messagePayload.missingEntityIds)
+                ? messagePayload.missingEntityIds.filter((entityId: any) => typeof entityId == 'string')
+                : [],
+              failedEntityIds = Array.isArray(messagePayload.failedEntityIds)
+                ? messagePayload.failedEntityIds.filter((entityId: any) => typeof entityId == 'string')
+                : [],
+              hydrationChangedIds: string[] = []
+            for (const entityId of [...missingEntityIds, ...failedEntityIds]) {
+              if (!slot.ids.includes(entityId)) continue
+              const existingState = slot.stateById.get(entityId)
+              if (existingState && existingState.hydration !== 'pending') continue
+              slot.stateById.set(entityId, {
+                entityId,
+                state: 'unavailable',
+                available: false,
+                attributes: {},
+                hydration: failedEntityIds.includes(entityId) ? 'failed' : 'missing',
+              })
+              hydrationChangedIds.push(entityId)
+            }
+            if (hydrationChangedIds.length) {
+              scheduleHeartbeatTimeout(HEARTBEAT_TIMEOUT_MS)
+              emitPatchOf(hydrationChangedIds)
+            }
+            const failedIds = failedEntityIds.filter((entityId: string) => slot.ids.includes(entityId))
+            failedIds.length &&
+              typeof window !== 'undefined' &&
+              window.dispatchEvent(new CustomEvent('hb-state-hydration-failed', { detail: { entityIds: failedIds } }))
+            return
+          }
           if (messagePayload.type === 'cover_memory_changed') {
             // 记忆是低频增量：只通知调用方重取，不影响状态表。
             onCoverMemory(typeof messagePayload.entityId == 'string' ? messagePayload.entityId : undefined)
@@ -1448,6 +1506,14 @@ export function createLightStream({
         ((isStreamActive = isActiveNext === true),
         (reconnectAttempt = 0),
         isStreamActive ? openPendingSlot() : (disposeAllSlots(), emitStates()))
+    },
+    /** 补取失败后的重试：丢弃当前槽并按订阅列表重建，重新走 snapshot / state_hydration 流程。 */
+    retryFailed(_entityId?: string) {
+      if (isDisposed) return
+      cancelReconnect()
+      reconnectAttempt = 0
+      disposeAllSlots()
+      isStreamActive && openPendingSlot()
     },
     /** 进入 bfcache 前主动断开（保留订阅列表与已收到的状态，回来时先按旧值渲染再被新快照覆盖） */
     suspend() {

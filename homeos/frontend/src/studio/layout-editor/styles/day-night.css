@@ -15,7 +15,8 @@
 }
 
 #day-night-lock,
-#day-night-enabled {
+#day-night-enabled,
+#screensaver-enabled {
   display: flex;
   width: 100%;
   align-items: center;
@@ -89,7 +90,7 @@
   line-height: 1.55;
 }
 
-:is(#day-night-dialog, #component-template-dialog) .day-night-segments button {
+:is(#day-night-dialog, #component-template-dialog, #screensaver-dialog) .day-night-segments button {
   flex: 1 0 auto;
   min-height: 0;
   border: 0;
@@ -101,11 +102,13 @@
   transition: none;
 }
 
-:is(#day-night-dialog, #component-template-dialog) .day-night-segments button:hover {
+:is(#day-night-dialog, #component-template-dialog, #screensaver-dialog) .day-night-segments button:hover {
   background: var(--wk-surface-2, #20272e);
 }
 
-:is(#day-night-dialog, #component-template-dialog) .day-night-segments button[aria-pressed="true"] {
+:is(#day-night-dialog, #component-template-dialog, #screensaver-dialog)
+  .day-night-segments
+  button[aria-pressed="true"] {
   color: var(--wk-on-accent, #1a1206);
   background: var(--wk-accent, #ff9d2e);
   font-weight: 600;
@@ -130,12 +133,22 @@
   outline-offset: 1px;
 }
 
-#day-night-open {
-  width: 100%;
+.dashboard-behavior {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.dashboard-behavior > button {
+  min-width: 0;
   margin-bottom: 10px;
+  padding-inline: 2px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 #day-night-open[hidden],
+#screensaver-open[hidden],
 #day-night-preview[hidden],
 #day-night-summary[hidden],
 #day-night-lock-row[hidden],
@@ -187,10 +200,6 @@
 #day-night-summary button {
   flex: none;
   font-size: 12px;
-}
-
-#day-night-dialog {
-  width: min(680px, calc(var(--hos-screen-w, 100vw) - 40px));
 }
 
 #day-night-form {
@@ -403,4 +412,116 @@
   .workspace-toolbar:has(#day-night-preview:not([hidden])) {
     flex-basis: 100%;
   }
+}
+
+#screensaver-dialog [hidden] {
+  display: none !important;
+}
+#screensaver-dialog .dialog-heading {
+  padding: 18px 20px;
+}
+#screensaver-dialog .dialog-heading h2 {
+  margin: 5px 0 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+#screensaver-dialog .dialog-heading [data-cancel],
+#day-night-dialog .dialog-heading [data-dismiss] {
+  display: grid;
+  width: 32px;
+  min-height: 32px;
+  height: 32px;
+  padding: 0;
+  place-items: center;
+  border-radius: 5px;
+  font-size: 18px;
+  line-height: 1;
+}
+#screensaver-dialog .dialog-actions,
+#day-night-form .dialog-actions {
+  gap: 8px;
+}
+#screensaver-dialog .dialog-actions button,
+#day-night-dialog .dialog-actions button {
+  min-width: 0;
+  border-radius: 5px;
+}
+#screensaver-form {
+  display: flex;
+  flex-direction: column;
+  max-height: 85vh;
+}
+.screensaver-body {
+  overflow: auto;
+  padding: 14px 20px 18px;
+}
+.screensaver-body p {
+  margin: 6px 0 0;
+  color: var(--wk-muted, #8794a1);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.screensaver-body h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+.screensaver-body section {
+  margin-top: 16px;
+}
+.screensaver-body .day-night-setting + .day-night-setting {
+  margin-top: 10px;
+}
+#screensaver-error {
+  color: var(--wk-danger-text, #ff9aa0);
+}
+#screensaver-styles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+#screensaver-styles button {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  padding: 5px 5px 7px;
+  gap: 6px;
+  font-size: 13px;
+  border-radius: 12px;
+  color: var(--wk-ink, #dce1e5);
+  background: var(--wk-surface, #1a2026);
+  border: 1px solid var(--wk-line, #39424a);
+}
+#screensaver-styles button:hover {
+  border-color: var(--wk-line-strong, #515d67);
+}
+#screensaver-styles button[aria-pressed="true"] {
+  border-color: var(--wk-accent, #ff9d2e);
+  box-shadow: inset 0 0 0 1px var(--wk-accent, #ff9d2e);
+  background: var(--wk-accent-soft, rgba(255, 157, 46, 0.16));
+  color: var(--wk-accent-text, #ffc071);
+}
+#screensaver-styles .saver-swatch {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  aspect-ratio: 2.35;
+  width: 100%;
+}
+#screensaver-styles .wave {
+  animation: none;
+}
+#screensaver-dialog .day-night-segments button {
+  padding-inline: 6px;
+}
+#screensaver-dialog .day-night-segments {
+  flex: 1;
+}
+#screensaver-dialog [data-choices="palette"] {
+  grid-template-columns: repeat(4, 1fr);
+}
+#screensaver-dialog .dialog-actions {
+  margin: 0;
+  padding: 12px 20px;
+  border-top: 1px solid var(--wk-line, rgba(255, 255, 255, 0.09));
 }

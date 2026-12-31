@@ -37,7 +37,9 @@ from ...settings.ui_config.global_popups import (
     strip_document_popups,
 )
 from ...studio.interaction3d.access import (
+    access_grant,
     document_scene_ids,
+    opening_page_has_interaction3d,
     validate_module_component,
 )
 from ...studio.interaction3d.access import (
@@ -75,6 +77,7 @@ from ....dependencies import (
     LicensedViewer,
     require_license_feature,
     require_viewer_project,
+    viewer_user_asset_ids,
 )
 from ....platform.contracts.api_payloads import (
     DraftPreviewLease,
@@ -295,7 +298,12 @@ def delete_project(
 
 @router.get("/{project_id}/draft", response_model=None)
 async def get_project_draft(
-    project_id: str, request: Request, response: Response, viewer: LicensedViewer
+    project_id: str,
+    request: Request,
+    response: Response,
+    viewer: LicensedViewer,
+    database: DatabaseSession,
+    display_assets: bool = False,
 ) -> dict | Response:
     await request.app.state.license_service.confirm_binding()
     require_viewer_project(viewer, project_id)
@@ -332,7 +340,7 @@ async def get_project_draft(
     if payload["document"] is None:
         return not_modified(draft_etag)
     set_private_revalidate(response, draft_etag)
-    return {
+    body: dict[str, Any] = {
         "projectId": project_id,
         "schemaVersion": payload["schemaVersion"],
         "revision": payload["revision"],
@@ -340,6 +348,31 @@ async def get_project_draft(
         "document": payload["document"],
         "updatedAt": payload["updatedAt"],
         "dayNightHint": await _day_night_hint(request, payload["document"]),
+    }
+    add_material_theme_revision(request, json.dumps(payload["document"], ensure_ascii=False), body)
+    if display_assets:
+        body["userAssets"] = _draft_user_assets(request, database, viewer)
+        if opening_page_has_interaction3d(payload["document"]):
+            try:
+                body["initialInteraction3dAccess"] = access_grant(request)
+            except HTTPException as error:
+                if error.status_code != status.HTTP_403_FORBIDDEN:
+                    raise
+    return body
+
+
+def _draft_user_assets(request: Request, database: Any, viewer: Any) -> dict[str, Any]:
+    """草稿 `display_assets=1` 内联的用户素材清单（与 `/assets/user` 同形，省一次首屏请求）。"""
+    catalog = request.app.state.asset_catalog
+    versions = catalog.versions()
+    items = catalog.user_items()
+    allowed = viewer_user_asset_ids(database, viewer)
+    if allowed is not None:
+        items = [item for item in items if str(item.get("assetId") or "").removeprefix("user:") in allowed]
+    return {
+        "items": items,
+        "total": len(items),
+        "catalogVersion": versions["user"],
     }
 
 

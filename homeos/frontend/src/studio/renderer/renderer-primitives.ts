@@ -31,6 +31,17 @@ export function isPrimaryModifierPressed(keyboardEvent: any) {
 export function componentSupportsAction(actionComponentRecord: any, actionSpec: any) {
   return componentActionIsSupported(actionComponentRecord, actionSpec)
 }
+/** 实时状态补取文案（与上游 1.0.2 `gt()` 同口径）。 */
+export function entityHydrationMessage(entityState: any): string {
+  const stateRecord = entityState?.newState || entityState
+  return stateRecord?.hydration === 'pending'
+    ? '状态加载中，请稍后再试。'
+    : stateRecord?.hydration === 'failed'
+      ? '状态读取失败，请重试。'
+      : stateRecord?.hydration === 'missing'
+        ? '实体不存在或已移除。'
+        : ''
+}
 export function componentDialogTitle(titleComponentRecord: any, fallbackTitleText: any) {
   const options = titleComponentRecord?.properties || {}
   return String(options.label || '').trim() || fallbackTitleText

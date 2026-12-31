@@ -243,6 +243,7 @@ export function createWeatherEffects(host: any, postStageMessage?: (message: Wea
       particles,
       rainColor: palette.rain,
       snowColor: palette.snow,
+      lightTheme: sceneStyle === 'natural-wood',
     }
     // 闪电强度要先算：湿地反光要用它把地面提亮，不能等画到闪电层才知道。
     frame.flash = thunder.advance(frame, preset.thunder === true)

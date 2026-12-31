@@ -1376,6 +1376,8 @@ export function createSecurityAlarmOverlay(hostElement: HTMLElement, { onDismiss
   }
   let shared = overlayRegistry.get(hostElement)
   if (!shared) {
+    const surface = domElement(documentNode, 'div', 'i3d-alarm-surface')
+    surface.setAttribute('aria-label', '安防报警')
     const root = domElement(documentNode, 'div', 'i3d-alarm-overlay')
     root.hidden = true
     root.dataset.scope = hostElement === documentNode.body ? 'screen' : 'preview'
@@ -1384,6 +1386,8 @@ export function createSecurityAlarmOverlay(hostElement: HTMLElement, { onDismiss
     const list = domElement(documentNode, 'div', 'i3d-alarm-messages')
     list.setAttribute('role', 'alert')
     list.setAttribute('aria-atomic', 'true')
+    const count = domElement(documentNode, 'span', 'i3d-alarm-count')
+    count.hidden = true
     const dismiss = documentNode.createElement('button')
     dismiss.type = 'button'
     dismiss.className = 'i3d-alarm-dismiss'
@@ -1392,18 +1396,87 @@ export function createSecurityAlarmOverlay(hostElement: HTMLElement, { onDismiss
       const visible = new Set(shared.visibleKeys)
       for (const key of visible) shared.acknowledged.add(key)
       refresh()
-      for (const [owner, readings] of shared.owners) {
-        if (readings.some((reading: any) => visible.has(reading.incidentKey || reading.entityId || reading.id))) {
+      for (const [owner, ownerState] of shared.owners) {
+        if (
+          ownerState.active &&
+          ownerState.entries.some((reading: any) => visible.has(reading.incidentKey || reading.entityId || reading.id))
+        ) {
           shared.dismissHandlers.get(owner)?.()
         }
       }
     })
-    root.append(glow, list)
-    hostElement.append(root)
+    surface.append(root)
+    hostElement.append(surface)
+    const layerOriginalParent = surface.parentNode
+    const layerOriginalNext = surface.nextSibling
+    let elevated = false
+    let popoverShown = false
+    const hasBlockingLayer = () => {
+      if (documentNode.fullscreenElement) return true
+      const dialogs = documentNode.querySelectorAll('dialog[open]')
+      for (const dialog of dialogs) {
+        if (dialog.id === 'hb-screensaver') continue
+        try {
+          if (dialog.matches(':modal')) return true
+        } catch {
+          return true
+        }
+      }
+      return false
+    }
+    const syncLayer = () => {
+      const shouldElevate = hasBlockingLayer() && !surface.hidden
+      if (shouldElevate === elevated) {
+        if (elevated && shared?.root.hidden === false && !popoverShown) {
+          try {
+            surface.setAttribute('popover', 'manual')
+            surface.showPopover()
+            popoverShown = true
+          } catch {}
+        }
+        return
+      }
+      elevated = shouldElevate
+      if (elevated) {
+        documentNode.body.append(surface)
+        surface.setAttribute('popover', 'manual')
+        try {
+          surface.showPopover()
+          popoverShown = true
+        } catch {
+          popoverShown = false
+        }
+      } else {
+        if (popoverShown) {
+          try {
+            surface.hidePopover()
+          } catch {}
+          popoverShown = false
+        }
+        surface.removeAttribute('popover')
+        if (layerOriginalParent?.isConnected) layerOriginalParent.insertBefore(surface, layerOriginalNext)
+        else hostElement.append(surface)
+      }
+    }
+    const layerEvents = new AbortController()
+    documentNode.addEventListener('toggle', syncLayer, { capture: true, signal: layerEvents.signal })
+    documentNode.addEventListener('fullscreenchange', syncLayer, { signal: layerEvents.signal })
+    const dialogObserver = new MutationObserver(syncLayer)
+    dialogObserver.observe(documentNode.body, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['open', 'class'],
+      childList: true,
+    })
     shared = {
+      surface,
       root,
       list,
+      count,
       dismiss,
+      syncLayer,
+      layerEvents,
+      dialogObserver,
       owners: new Map(),
       eventSources: new Map(),
       events: new Map(),
@@ -1416,10 +1489,11 @@ export function createSecurityAlarmOverlay(hostElement: HTMLElement, { onDismiss
     }
     overlayRegistry.set(hostElement, shared)
   }
-  if (shared.root.parentNode !== hostElement) hostElement.append(shared.root)
+  if (shared.surface.parentNode !== hostElement && !shared.surface.hasAttribute('popover'))
+    hostElement.append(shared.surface)
   const ownerKey = Symbol('alarm-owner')
   let disposed = false
-  shared.owners.set(ownerKey, [])
+  shared.owners.set(ownerKey, { entries: [], active: false, deferred: new Map() })
   if (onDismiss) shared.dismissHandlers.set(ownerKey, onDismiss)
 
   // incidentKey 优先；烟雾 event 按「新事件」才弹，确认后同一次不重弹
@@ -1432,11 +1506,13 @@ export function createSecurityAlarmOverlay(hostElement: HTMLElement, { onDismiss
   function refresh() {
     // 追踪各 event 实体最新时间戳。
     const latestByEntity = new Map<string, any>()
-    for (const reading of [...shared.owners.values()].flat()) {
-      if (!reading?.eventSource || !['event', 'event-idle'].includes(reading.status) || !reading.entityId) continue
-      const previous = latestByEntity.get(reading.entityId)
-      if (!previous || (reading.eventTimeKey || '') > (previous.eventTimeKey || '')) {
-        latestByEntity.set(reading.entityId, reading)
+    for (const ownerState of shared.owners.values()) {
+      for (const reading of ownerState.entries) {
+        if (!reading?.eventSource || !['event', 'event-idle'].includes(reading.status) || !reading.entityId) continue
+        const previous = latestByEntity.get(reading.entityId)
+        if (!previous || (reading.eventTimeKey || '') > (previous.eventTimeKey || '')) {
+          latestByEntity.set(reading.entityId, reading)
+        }
       }
     }
     const liveEntityIds = new Set([...shared.eventSources.values()].flatMap((ids: Set<string>) => [...ids]))
@@ -1467,17 +1543,24 @@ export function createSecurityAlarmOverlay(hostElement: HTMLElement, { onDismiss
       }
     }
 
-    const allReadings = [...shared.owners].flatMap(([, readings]) =>
-      readings.map((reading: any) =>
-        reading?.eventSource
-          ? {
-              ...reading,
-              on: !!reading.incidentKey && shared.events.get(reading.entityId)?.incidentKey === reading.incidentKey,
-              detail: reading.alarmDetail || reading.detail,
-            }
-          : reading,
-      ),
-    )
+    const allReadings: any[] = [],
+      activeOwnerReadings = new Map<any, any[]>()
+    for (const [owner, ownerState] of shared.owners) {
+      const mappedReadings = ownerState.entries.map((reading: any) => {
+        if (!reading?.eventSource) return reading
+        const incidentKey = shared.events.get(reading.entityId)?.incidentKey,
+          isActiveIncident = !!reading.incidentKey && incidentKey === reading.incidentKey
+        // 离屏/不可见期间保持活动 incident 在 deferred 中等待回到视口继续提示（不消费、不确认）。
+        if (isActiveIncident && !ownerState.active) ownerState.deferred.set(reading.entityId, reading)
+        return {
+          ...reading,
+          on: isActiveIncident,
+          detail: reading.alarmDetail || reading.detail,
+        }
+      })
+      allReadings.push(...mappedReadings)
+      if (ownerState.active) activeOwnerReadings.set(owner, mappedReadings)
+    }
     for (const reading of allReadings) {
       if (
         reading.status === 'normal' &&
@@ -1488,70 +1571,103 @@ export function createSecurityAlarmOverlay(hostElement: HTMLElement, { onDismiss
     }
     const active = [
       ...new Map(
-        allReadings
+        [...activeOwnerReadings.values()]
+          .flat()
           .filter((reading) => isAlerting(reading) && !shared.acknowledged.has(readingKey(reading)))
           .map((reading) => [readingKey(reading), reading]),
       ).values(),
     ]
     shared.visibleKeys = active.map(readingKey)
     const styleOwner =
-      active.length > 0 ? [...shared.owners].find(([, readings]) => readings.includes(active[0]))?.[0] : null
+      active.length > 0
+        ? [...activeOwnerReadings].find(([, readings]) =>
+            readings.some((reading: any) => readingKey(reading) === readingKey(active[0])),
+          )?.[0]
+        : null
     shared.root.dataset.sceneStyle = shared.sceneStyles.get(styleOwner) || 'default'
     const signature = JSON.stringify(
-      active.map((reading) => [reading.entityId, reading.label, reading.detail, reading.icon]),
+      active.map((reading) => [readingKey(reading), reading.label, reading.detail, reading.icon]),
     )
     if (signature === shared.signature) return
     shared.signature = signature
     if (active.length) {
       clearTimeout(shared.timer)
       shared.timer = null
-      shared.list.replaceChildren(
-        ...active.map((reading) => {
-          const message = domElement(documentNode, 'div', 'i3d-alarm-message')
-          const icon = domElement(documentNode, 'i', 'i3d-alarm-icon')
-          icon.setAttribute('aria-hidden', 'true')
-          const maskUrl = "url('" + MDI_SVG + reading.icon + ".svg')"
-          icon.style.maskImage = maskUrl
-          icon.style.webkitMaskImage = maskUrl
-          const text = documentNode.createElement('span')
-          const title = documentNode.createElement('strong')
-          const detail = documentNode.createElement('span')
-          title.textContent = reading.label
-          detail.textContent = reading.detail
-          text.append(title, detail)
-          message.append(icon, text)
-          return message
-        }),
-        shared.dismiss,
-      )
+      const messageElements = active.map((reading) => {
+        const message = domElement(documentNode, 'div', 'i3d-alarm-message')
+        const icon = domElement(documentNode, 'i', 'i3d-alarm-icon')
+        icon.setAttribute('aria-hidden', 'true')
+        const maskUrl = "url('" + MDI_SVG + reading.icon + ".svg')"
+        icon.style.maskImage = maskUrl
+        icon.style.webkitMaskImage = maskUrl
+        const text = documentNode.createElement('span')
+        const title = documentNode.createElement('strong'),
+          detail = documentNode.createElement('span')
+        title.textContent = reading.label
+        detail.textContent = reading.detail
+        text.append(title, detail)
+        message.append(icon, text)
+        return message
+      })
+      if (active.length > 1) {
+        shared.count.hidden = false
+        shared.count.textContent = '待处理报警 ' + active.length + ' 条'
+        shared.list.replaceChildren(shared.count, ...messageElements, shared.dismiss)
+      } else {
+        shared.count.hidden = true
+        shared.list.replaceChildren(messageElements[0], shared.dismiss)
+      }
       shared.root.hidden = false
       shared.root.classList.add('is-alarming')
+      shared.syncLayer()
     } else {
+      shared.syncLayer()
       shared.root.classList.remove('is-alarming')
       shared.list.replaceChildren()
+      shared.count.hidden = true
       clearTimeout(shared.timer)
       shared.timer = setTimeout(() => {
         shared.root.hidden = true
+        shared.syncLayer()
         shared.timer = null
       }, 300)
     }
   }
 
   return {
-    update(readings: any[] = [], enabled = true, sceneStyle = 'default') {
+    update(readings: any[] = [], visible = true, sceneStyle = 'default', active = visible) {
       if (disposed) return
-      if (shared.root.parentNode !== hostElement) hostElement.append(shared.root)
+      const ownerState = shared.owners.get(ownerKey)
+      if (!ownerState) return
+      if (!active) {
+        ownerState.entries = []
+        ownerState.deferred.clear()
+        refresh()
+        return
+      }
+      if (shared.surface.parentNode !== hostElement && !shared.surface.hasAttribute('popover'))
+        hostElement.append(shared.surface)
+      ownerState.active = visible && active
       shared.sceneStyles.set(ownerKey, normalizeSceneStyle(sceneStyle))
-      shared.eventSources.set(
-        ownerKey,
-        new Set(
-          readings
-            .filter((reading: any) => reading?.eventSource)
-            .map((reading: any) => reading.entityId)
-            .filter(Boolean),
-        ),
-      )
-      shared.owners.set(ownerKey, enabled ? readings : [])
+      const eventSourceIds = new Set<string>()
+      const mappedReadings = readings.map((reading: any) => {
+        if (!reading?.eventSource) return reading
+        const trackerKey = reading.entityId
+        if (trackerKey) eventSourceIds.add(trackerKey)
+        const deferred = trackerKey ? ownerState.deferred.get(trackerKey) : null
+        if (!reading.eventTimeKey && deferred && shared.events.get(trackerKey)?.incidentKey === deferred.incidentKey)
+          return deferred
+        return { ...reading, eventTrackerKey: trackerKey }
+      })
+      shared.eventSources.set(ownerKey, eventSourceIds)
+      if (ownerState.active) ownerState.deferred.clear()
+      else {
+        for (const deferredKey of [...ownerState.deferred.keys()]) {
+          if (!mappedReadings.some((entry: any) => entry?.eventTrackerKey === deferredKey))
+            ownerState.deferred.delete(deferredKey)
+        }
+      }
+      ownerState.entries = mappedReadings
       refresh()
     },
     dispose() {
@@ -1564,7 +1680,14 @@ export function createSecurityAlarmOverlay(hostElement: HTMLElement, { onDismiss
       if (shared.owners.size) refresh()
       else {
         clearTimeout(shared.timer)
-        shared.root.remove()
+        shared.dialogObserver.disconnect()
+        shared.layerEvents.abort()
+        if (shared.surface.hasAttribute('popover')) {
+          try {
+            shared.surface.hidePopover()
+          } catch {}
+        }
+        shared.surface.remove()
         overlayRegistry.delete(hostElement)
       }
     },

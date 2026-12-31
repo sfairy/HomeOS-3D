@@ -1,73 +1,120 @@
 import { WEATHER_FLASH_SECONDS, weatherFlashEnvelope, weatherFlashVisible } from '@/studio/platform/weather-flash'
 
-import { WEATHER_COLOR } from './colors'
 import type { WeatherFrame } from './frame'
 
-/** 首次放电前等一会儿，避免刚切到雷雨就立刻闪。 */
 const FIRST_DELAY_MIN = 1.2
 const FIRST_DELAY_MAX = 2.4
-/** 雷暴簇内部的连续放电间隔：真实的雷雨是「一阵一阵」地闪，不是匀速节拍器。 */
 const BURST_GAP_MIN = 0.16
 const BURST_GAP_MAX = 0.46
-/** 一阵放电结束后的安静期（秒）。 */
 const QUIET_GAP_MIN = 3.6
 const QUIET_GAP_MAX = 8.4
-/** 每阵包含的放电次数。 */
 const BURST_STRIKES_MIN = 2
 const BURST_STRIKES_MAX = 4
-/** 单次放电的强度范围：同一阵里也要有强有弱（下限抬高，避免暗弱的闪电像掉帧）。 */
 const STRIKE_GAIN_MIN = 0.72
 const STRIKE_GAIN_MAX = 1
-
-/** 地面落点辉光半径（占画面短边比例）。 */
 const GROUND_GLOW_RADIUS = 0.055
+const MAX_CHANNELS = 32
+const MAX_POINTS = 1600
+const MAX_LEVEL = 3
 
 const RANDOM = (from: number, to: number) => from + Math.random() * (to - from)
 const RANDOM_INT = (from: number, to: number) => Math.floor(RANDOM(from, to + 1))
 
-/** 中点位移法：反复在两端点之间插一个偏移中点，得到自然的锯齿。 */
-function subdivide(from: number[], to: number[], spread: number, depth: number): number[][] {
-  if (!depth) return [from, to]
+type Bolt = {
+  points: number[][]
+  level: number
+  strength: number
+}
+
+type BoltSet = {
+  bolts: Bolt[]
+  terminus: readonly [number, number]
+  origin: readonly [number, number]
+}
+
+function subdivide(
+  from: number[],
+  to: number[],
+  spread: number,
+  depth: number,
+  budget: { points: number },
+): number[][] {
+  if (!depth || budget.points <= 2) return [from, to]
   const mid = [
     (from[0] + to[0]) / 2 + RANDOM(-spread, spread),
     (from[1] + to[1]) / 2 + RANDOM(-spread * 0.2, spread * 0.2),
   ]
-  return [
-    ...subdivide(from, mid, spread * 0.48, depth - 1).slice(0, -1),
-    ...subdivide(mid, to, spread * 0.48, depth - 1),
-  ]
+  budget.points -= 1
+  const left = subdivide(from, mid, spread * 0.48, depth - 1, budget)
+  const right = subdivide(mid, to, spread * 0.48, depth - 1, budget)
+  return [...left.slice(0, -1), ...right]
 }
 
-type BoltSet = {
-  /** 主干 + 支叉；第一项是主干。 */
-  bolts: number[][][]
-  /** 主干落点（归一化屏幕坐标），地面辉光画在这里。 */
-  terminus: readonly [number, number]
-  /** 云底起点（闪电从这一带钻进云里，云底辉光画在这里）。 */
-  origin: readonly [number, number]
-}
-
-/** 一条主干 + 从主干五个点分出的支叉。 */
 function buildBolts(): BoltSet {
   const originX = RANDOM(0.16, 0.74)
   const originY = -0.04
-  // 落点与起点横向错开：全竖直的闪电看起来像一根电线。
   const endX = Math.min(0.94, Math.max(0.06, originX + RANDOM(-0.16, 0.18)))
   const endY = RANDOM(0.44, 0.6)
-  const trunk = subdivide([originX, originY], [endX, endY], 0.05, 5)
-  const trunkLength = trunk.length
-  const forkIndexes = [7, 14, 21, 28, 34].filter((index) => index < trunkLength - 2)
-  const branches = forkIndexes.map((index) => {
-    const fork = trunk[index]
-    // 支叉向下、向外分叉；越靠下的支叉越长。
-    const branchLength = RANDOM(0.05, 0.13) * (0.7 + index / Math.max(1, trunkLength))
-    return subdivide(fork, [fork[0] + RANDOM(-0.1, 0.1), fork[1] + branchLength], 0.016, 3)
-  })
+  const budget = { points: MAX_POINTS }
+  const trunk = subdivide([originX, originY], [endX, endY], 0.05, 5, budget)
+  const bolts: Bolt[] = [{ points: trunk, level: 0, strength: 1 }]
+  const queue: Array<{ bolt: Bolt; depth: number }> = [{ bolt: bolts[0], depth: 0 }]
+  while (queue.length && bolts.length < MAX_CHANNELS && budget.points > 8) {
+    const { bolt, depth } = queue.shift()!
+    if (depth >= MAX_LEVEL || bolt.strength < 0.16) continue
+    const forkCount = RANDOM_INT(1, 3)
+    for (let index = 0; index < forkCount && bolts.length < MAX_CHANNELS; index++) {
+      const pointIndex = RANDOM_INT(
+        Math.max(1, Math.floor(bolt.points.length * 0.18)),
+        Math.max(2, Math.floor(bolt.points.length * 0.86)),
+      )
+      const fork = bolt.points[Math.min(pointIndex, bolt.points.length - 2)]
+      if (!fork) continue
+      const direction = Math.random() < 0.5 ? -1 : 1
+      const length = RANDOM(0.055, 0.15) * (1 - depth * 0.18)
+      const branchEnd = [
+        Math.max(0.02, Math.min(0.98, fork[0] + direction * RANDOM(0.03, 0.12) * length * 9)),
+        fork[1] + length,
+      ]
+      const branchPoints = subdivide(fork, branchEnd, 0.025 * (1 - depth * 0.15), 3 + (MAX_LEVEL - depth), budget)
+      if (branchPoints.length < 2) continue
+      const child: Bolt = { points: branchPoints, level: depth + 1, strength: bolt.strength * RANDOM(0.45, 0.72) }
+      bolts.push(child)
+      queue.push({ bolt: child, depth: depth + 1 })
+    }
+  }
   return {
-    bolts: [trunk, ...branches],
+    bolts,
     terminus: [endX, endY],
     origin: [originX, originY],
   }
+}
+
+type BoltPalette = {
+  main: string
+  mixed: string
+  dark: string
+  glow: string
+  glowAlpha: [number, number, number]
+  widthScale: [number, number, number]
+}
+
+const DARK_BOLT_PALETTE: BoltPalette = {
+  main: '#fff6dd',
+  mixed: '#e8ecff',
+  dark: '#bfc8e8',
+  glow: '255,246,221',
+  glowAlpha: [0.032, 0.018, 0.01],
+  widthScale: [1.5, 1, 1],
+}
+
+const LIGHT_BOLT_PALETTE: BoltPalette = {
+  main: '#5775a4',
+  mixed: '#7f91d4',
+  dark: '#cbdcf0',
+  glow: '87,117,164',
+  glowAlpha: [0.05, 0.025, 0.012],
+  widthScale: [1.9, 1.25, 1],
 }
 
 function strokeBolt(frame: WeatherFrame, bolt: number[][], lineWidth: number, alpha: number) {
@@ -82,28 +129,40 @@ function strokeBolt(frame: WeatherFrame, bolt: number[][], lineWidth: number, al
   frame.ctx.stroke()
 }
 
-function drawBolts(frame: WeatherFrame, bolts: number[][][], intensity: number) {
-  // 外晕 → 中层 → 内芯；主干比支叉粗一档。
+function drawBolts(frame: WeatherFrame, bolts: Bolt[], intensity: number, palette: BoltPalette) {
   const coreAlpha = Math.min(1, intensity * 1.9)
-  const passes = [
-    { widthScale: 6.5, alpha: 0.14 * intensity },
-    { widthScale: 3, alpha: 0.42 * intensity },
-    { widthScale: 1.5, alpha: coreAlpha },
-  ] as const
-  for (const pass of passes)
-    bolts.forEach((bolt, boltIndex) =>
-      strokeBolt(
-        frame,
-        bolt,
-        (boltIndex === 0 ? 1.5 : 0.62) * pass.widthScale,
-        Math.min(1, pass.alpha * (boltIndex === 0 ? 1 : 0.75)),
-      ),
-    )
+  // 按层级分别叠加外晕/中层/内芯：主干最亮，支叉逐级衰减。
+  for (const bolt of bolts) {
+    const level = Math.min(MAX_LEVEL, bolt.level)
+    const levelAlpha = Math.pow(bolt.strength, 0.8)
+    const widthBase = 1.5 - level * 0.26
+    const passes = [
+      {
+        color: palette.dark,
+        width: widthBase * 6.5 * palette.widthScale[0],
+        alpha: palette.glowAlpha[0] * 4 * intensity,
+      },
+      {
+        color: palette.mixed,
+        width: widthBase * 3 * palette.widthScale[1],
+        alpha: palette.glowAlpha[1] * 12 * intensity,
+      },
+      { color: palette.main, width: widthBase * 1.4 * palette.widthScale[2], alpha: coreAlpha * 0.32 },
+    ]
+    frame.ctx.strokeStyle = palette.main
+    for (const pass of passes) {
+      frame.ctx.strokeStyle = pass.color
+      strokeBolt(frame, bolt.points, pass.width, Math.min(1, pass.alpha * levelAlpha))
+    }
+    if (level === 0) {
+      frame.ctx.strokeStyle = '#ffffff'
+      strokeBolt(frame, bolt.points, 1.05, Math.min(0.9, intensity * 0.55))
+    }
+  }
 }
 
-/** 落点辉光：一道闪电「打到地上」，地面必须亮一下，否则闪电像悬在半空。 */
-function drawGroundGlow(frame: WeatherFrame, set: BoltSet, intensity: number) {
-  const sprite = frame.sprites.glowSprite(WEATHER_RGB_GLOW)
+function drawGroundGlow(frame: WeatherFrame, set: BoltSet, intensity: number, palette: BoltPalette) {
+  const sprite = frame.sprites.glowSprite(palette.glow)
   if (!sprite) return
   const { ctx, width, height } = frame
   const radius = Math.min(width, height) * GROUND_GLOW_RADIUS * (0.8 + intensity * 0.5)
@@ -111,14 +170,12 @@ function drawGroundGlow(frame: WeatherFrame, set: BoltSet, intensity: number) {
   const y = set.terminus[1] * height
   ctx.save()
   ctx.globalAlpha = Math.min(1, intensity * 0.72)
-  // 竖向压扁：这是地面上的反光，不是空中的光球。
   ctx.drawImage(sprite, x - radius, y - radius * 0.42, radius * 2, radius * 0.84)
   ctx.restore()
 }
 
-/** 云底辉光：闪电的源头在云里，云底要有被照亮的一块。只画一小片局部渐变，不是整屏提亮 —— 天气层不允许整屏上色。 */
-function drawCloudGlow(frame: WeatherFrame, set: BoltSet, intensity: number) {
-  const sprite = frame.sprites.glowSprite(WEATHER_RGB_GLOW)
+function drawCloudGlow(frame: WeatherFrame, set: BoltSet, intensity: number, palette: BoltPalette) {
+  const sprite = frame.sprites.glowSprite(palette.glow)
   if (!sprite) return
   const { ctx, width, height } = frame
   const radius = width * 0.16 * (0.7 + intensity * 0.6)
@@ -130,10 +187,24 @@ function drawCloudGlow(frame: WeatherFrame, set: BoltSet, intensity: number) {
   ctx.restore()
 }
 
-const WEATHER_RGB_GLOW = '255,246,221'
+function drawRadialFlash(frame: WeatherFrame, set: BoltSet, intensity: number, palette: BoltPalette) {
+  const { ctx, width, height } = frame
+  const x = set.origin[0] * width
+  const y = Math.max(0, set.origin[1] * height) + height * 0.12
+  const radius = Math.max(width, height) * (0.34 + intensity * 0.22)
+  const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius)
+  const [r, g, b] = palette.glow.split(',').map((part) => part.trim())
+  const strong = palette === LIGHT_BOLT_PALETTE ? 0.1 : 0.08
+  gradient.addColorStop(0, `rgba(${r},${g},${b},${strong * intensity})`)
+  gradient.addColorStop(0.45, `rgba(${r},${g},${b},${strong * 0.35 * intensity})`)
+  gradient.addColorStop(1, `rgba(${r},${g},${b},0)`)
+  ctx.save()
+  ctx.fillStyle = gradient
+  ctx.fillRect(0, 0, width, height)
+  ctx.restore()
+}
 
 type ThunderRendererOptions = {
-  /** 每次放电开始时回调（0~1 强度）。宿主据此让 3D 舞台同步闪一次。 */
   onStrike?: (intensity: number) => void
 }
 
@@ -141,9 +212,7 @@ export function createThunderRenderer(options: ThunderRendererOptions = {}) {
   let gapSeconds = RANDOM(FIRST_DELAY_MIN, FIRST_DELAY_MAX)
   let remainingSeconds = 0
   let intensity = 0
-  /** 本次放电的强度系数，与包络相乘。 */
   let strikeGain = 1
-  /** 当前这阵雷暴还剩几次放电。 */
   let strikesLeft = 0
   let boltSet: BoltSet | null = null
 
@@ -156,7 +225,6 @@ export function createThunderRenderer(options: ThunderRendererOptions = {}) {
     boltSet = null
   }
 
-  /** 开始一次新的放电，并决定下一次间隔属于「阵内」还是「安静期」。 */
   function strike() {
     boltSet = buildBolts()
     remainingSeconds = WEATHER_FLASH_SECONDS
@@ -168,9 +236,8 @@ export function createThunderRenderer(options: ThunderRendererOptions = {}) {
   }
 
   return {
-    /** 每帧**绘制前**调用，返回当前闪光强度（0~1）。强度要供湿地反光与全屏调色共用，所以不能等画的时候才算。 */
     advance(frame: WeatherFrame, enabled: boolean) {
-      if (!enabled) {
+      if (!enabled || frame.reducedMotion) {
         remainingSeconds = 0
         intensity = 0
         return 0
@@ -183,13 +250,14 @@ export function createThunderRenderer(options: ThunderRendererOptions = {}) {
     },
     draw(frame: WeatherFrame) {
       if (!weatherFlashVisible(intensity) || !boltSet) return
+      const palette = frame.lightTheme ? LIGHT_BOLT_PALETTE : DARK_BOLT_PALETTE
       frame.ctx.save()
-      frame.ctx.strokeStyle = WEATHER_COLOR
       frame.ctx.lineJoin = 'round'
       frame.ctx.lineCap = 'round'
-      drawCloudGlow(frame, boltSet, intensity)
-      drawBolts(frame, boltSet.bolts, intensity)
-      drawGroundGlow(frame, boltSet, intensity)
+      drawRadialFlash(frame, boltSet, intensity, palette)
+      drawCloudGlow(frame, boltSet, intensity, palette)
+      drawBolts(frame, boltSet.bolts, intensity, palette)
+      drawGroundGlow(frame, boltSet, intensity, palette)
       frame.ctx.restore()
       frame.ctx.globalAlpha = 1
     },

@@ -36,6 +36,7 @@ import { extraSourceDevices } from '@/studio/shared/extra-sources'
 import { hasControlBinding } from './control-bindings'
 import { isHostPopupPreviewCommand, shouldSkipFocusDevicePopup } from './focus-popup-policy'
 import { devicePopupSettings } from '@/studio/shared/popup-placement'
+import { saverActive } from '@/studio/renderer/display-visibility'
 
 type RuntimeContextBag = {
   editable?: boolean
@@ -645,6 +646,8 @@ export function mountInteraction3d(
     isReloadPending = false,
     wasStageActive: any,
     wasStageVisible: any,
+    lastPresentedVisible = false,
+    pendingScreensaverReveal = false,
     isPageFrozen = false,
     lastActivityAtMs = -Infinity,
     /** 上一次页面离开前台的时刻；用于判断回前台时要不要重发场景载荷（WebGL 上下文可能被回收） */
@@ -726,6 +729,7 @@ export function mountInteraction3d(
     syncLightStreamActive()
     const isStageOnScreen =
         isAuthorized &&
+        !saverActive() &&
         !isPreviewSuspended &&
         !isPageFrozen &&
         !isPageHidden &&
@@ -757,6 +761,7 @@ export function mountInteraction3d(
     ;(forceRefresh || isStageActive !== wasStageActive || (isStageOnScreen || isPrewarmAllowed) !== wasStageVisible) &&
       ((wasStageActive = isStageActive),
       (wasStageVisible = isStageOnScreen || isPrewarmAllowed),
+      syncSecurityAlarmOverlay(),
       syncWeatherEffects(),
       (lastActivityAtMs = -Infinity),
       postToStageFrame({
@@ -764,9 +769,36 @@ export function mountInteraction3d(
         visible: isStageActive,
         presentedVisible: isStageOnScreen || isPrewarmAllowed,
       }))
+    lastPresentedVisible = isStageOnScreen
+    if (isStageOnScreen && isStageActive && pendingScreensaverReveal) handleScreensaverReveal()
+    else if (!isStageOnScreen) pendingScreensaverReveal = false
+  }
+  function handleScreensaverReveal() {
+    if (
+      isDisposed ||
+      !isScenePresented ||
+      !isAuthorized ||
+      isEditing ||
+      runtimeContext.editable ||
+      isPreviewSuspended ||
+      !lastPresentedVisible ||
+      saverActive() ||
+      graphicsRecovery.phase !== null
+    )
+      return
+    pendingScreensaverReveal = !wasStageActive
+    if (!pendingScreensaverReveal) postToStageFrame({ type: 'screensaver-reveal', configId: configIdCounter })
+  }
+  function handleScreensaverChange() {
+    refreshActivityState()
+    if (!saverActive() && !isDisposed && isStageReady) {
+      stateRevision.invalidate()
+      publishStates()
+    }
   }
   function handleActivityInput(inputEvent: any) {
     if (isDisposed || inputEvent.isTrusted === false) return
+    if (['pointerdown', 'keydown', 'wheel'].includes(inputEvent.type)) pendingScreensaverReveal = false
     const hasHeldInputAtEntry = hasHeldInput()
     inputEvent.type === 'pointerdown' && heldPointerIdsSet.add(inputEvent.pointerId)
     ;(inputEvent.type === 'pointerup' || inputEvent.type === 'pointercancel') &&
@@ -852,6 +884,8 @@ export function mountInteraction3d(
   let currentHaSource = '',
     currentHaEpoch: number | undefined
   const activeRequestsSet = new Set<AbortController>()
+  const handleStateRetry = () => lightStream?.retryFailed()
+  window.addEventListener('hb-state-retry', handleStateRetry)
   const lightStream =
     typeof window.WebSocket == 'function'
       ? createLightStream({
@@ -1492,6 +1526,59 @@ export function mountInteraction3d(
           ]),
         )
   let securityAlarmOverlay: any = null
+  /** 宿主是否在渲染树中（祖先 hidden/inert/aria-hidden/display:none/visibility），对应上游 `Pi`；不含视口相交判断。 */
+  const isHostRenderedInTree = () => {
+    if (hostElement.isConnected === false) return false
+    for (let probe: any = hostElement; probe; probe = probe.parentElement) {
+      if (probe.hidden || probe.inert || probe.getAttribute?.('aria-hidden') === 'true') return false
+      const probeStyle = window.getComputedStyle?.(probe)
+      if (
+        probeStyle &&
+        (probeStyle.display === 'none' || probeStyle.visibility === 'hidden' || probeStyle.visibility === 'collapse')
+      )
+        return false
+    }
+    return true
+  }
+  /** 宿主是否与 visualViewport 及各层 overflow 裁剪区域相交，对应上游 `Mi`。 */
+  const isHostUnclippedInVisualViewport = () => {
+    const viewport = window.visualViewport,
+      viewportLeft = viewport?.offsetLeft ?? 0,
+      viewportTop = viewport?.offsetTop ?? 0,
+      viewportWidth = viewport?.width ?? (document.documentElement?.clientWidth || window.innerWidth || Infinity),
+      viewportHeight = viewport?.height ?? (document.documentElement?.clientHeight || window.innerHeight || Infinity)
+    let clipLeft = viewportLeft,
+      clipTop = viewportTop,
+      clipRight = viewportLeft + viewportWidth,
+      clipBottom = viewportTop + viewportHeight
+    const intersectRect = (rect: any, clipX = true, clipY = true) => {
+      const rectLeft = rect.left ?? 0,
+        rectTop = rect.top ?? 0
+      if (clipX) {
+        clipLeft = Math.max(clipLeft, rectLeft)
+        clipRight = Math.min(clipRight, rect.right ?? rectLeft + rect.width)
+      }
+      if (clipY) {
+        clipTop = Math.max(clipTop, rectTop)
+        clipBottom = Math.min(clipBottom, rect.bottom ?? rectTop + rect.height)
+      }
+    }
+    const clipsAxis = (overflowValue: any) => !!overflowValue && overflowValue !== 'visible'
+    intersectRect(hostElement.getBoundingClientRect())
+    let overflowProbe: any = hostElement
+    for (
+      ;
+      overflowProbe.parentElement && !overflowProbe.matches?.(':modal');
+      overflowProbe = overflowProbe.parentElement
+    ) {
+      const parentElement = overflowProbe.parentElement,
+        parentStyle = window.getComputedStyle?.(parentElement),
+        clipsX = clipsAxis(parentStyle?.overflowX ?? parentStyle?.overflow),
+        clipsY = clipsAxis(parentStyle?.overflowY ?? parentStyle?.overflow)
+      if (clipsX || clipsY) intersectRect(parentElement.getBoundingClientRect(), clipsX, clipsY)
+    }
+    return clipRight > clipLeft && clipBottom > clipTop
+  }
   const syncSecurityAlarmOverlay = (states: any = null) => {
     if (isDisposed) return
     // 仪表盘挂 document.body；编辑画布挂宿主。编辑模块内由 security-editor 自管预览。
@@ -1504,13 +1591,23 @@ export function mountInteraction3d(
     if (!securityAlarmOverlay) {
       securityAlarmOverlay = createSecurityAlarmOverlay(overlayHost)
     }
+    const alarmOwnerActive =
+      !isPreviewSuspended &&
+      !isPageHidden &&
+      !isPageFrozen &&
+      stageFrameElement?.hidden !== true &&
+      document.hidden !== true &&
+      document.visibilityState !== 'hidden' &&
+      isHostRenderedInTree()
+    const alarmOverlayVisible = alarmOwnerActive && isHostActuallyVisible() && isHostUnclippedInVisualViewport()
     securityAlarmOverlay.update(
       securityAlarmReadings(
         overlayEligibleAlarms(componentProperties.security?.alarms || []),
         states ?? getCurrentStates(),
       ),
-      true,
+      alarmOverlayVisible,
       normalizeSceneStyle(componentProperties.sceneStyle),
+      alarmOwnerActive,
     )
   }
   // 天气特效层：只在「绑定了天气实体」或「编辑器正在预览某个天气态」时创建 canvas，其余情况整层不存在、不出帧（按需帧循环见 `weather-effects`）。
@@ -1980,12 +2077,14 @@ export function mountInteraction3d(
   }
   let vacuumPopup: any = null,
     openVacuumPopupId = '',
+    vacuumPopupFitState: { fitId?: number; signature?: string } | null = null,
     activeVacuumSelectionId = '',
     isVacuumPopupOpen = false
   const closeVacuumPopup = () => {
     const previousVacuumPopup = vacuumPopup
     vacuumPopup = null
     openVacuumPopupId = ''
+    vacuumPopupFitState = null
     previousVacuumPopup?.extras?.dispose?.()
     previousVacuumPopup?.close?.()
   }
@@ -2329,12 +2428,34 @@ export function mountInteraction3d(
       if (vacuumPopupConfig && runtimeContext.openVacuumDetails && openVacuumPopupId !== stageMessage.id) {
         closeVacuumPopup()
         openVacuumPopupId = stageMessage.id
+        const activeFitState: { fitId?: number; signature?: string } = (vacuumPopupFitState = {
+          fitId: stageMessage.fitId,
+        })
+        const handleVacuumLayout = (bounds: any) => {
+          if (
+            activeFitState !== vacuumPopupFitState ||
+            !activeFitState.fitId ||
+            openVacuumPopupId !== stageMessage.id ||
+            !bounds
+          )
+            return
+          const signature = JSON.stringify([activeFitState.fitId, bounds])
+          if (signature === activeFitState.signature) return
+          activeFitState.signature = signature
+          postToStageFrame({
+            type: 'vacuum-popup-layout',
+            id: stageMessage.id,
+            fitId: activeFitState.fitId,
+            bounds,
+          })
+        }
         const vacuumExtras = createDeviceExtrasController('vacuum', vacuumPopupConfig, false)
         try {
           const openedVacuumPopup = runtimeContext.openVacuumDetails(
             vacuumPopupConfig,
             () => {
               vacuumExtras?.dispose()
+              if (activeFitState === vacuumPopupFitState) vacuumPopupFitState = null
               vacuumPopup = null
               openVacuumPopupId = ''
               dismissFocus()
@@ -2344,6 +2465,7 @@ export function mountInteraction3d(
               extrasHost: vacuumExtras?.host,
               root: hostElement,
               frame: stageFrameElement,
+              onLayout: handleVacuumLayout,
               popupOpacity: componentProperties.popupOpacity,
               getPresentationLayout: () => presentationLayout,
               getPopupLayout: () =>
@@ -2359,8 +2481,18 @@ export function mountInteraction3d(
         } catch (vacuumPreviewError) {
           vacuumExtras?.dispose()
           openVacuumPopupId = ''
+          if (activeFitState === vacuumPopupFitState) vacuumPopupFitState = null
           throw vacuumPreviewError
         }
+      } else if (
+        vacuumPopupFitState &&
+        openVacuumPopupId === stageMessage.id &&
+        stageMessage.fitId &&
+        stageMessage.fitId !== vacuumPopupFitState.fitId
+      ) {
+        vacuumPopupFitState.fitId = stageMessage.fitId
+        vacuumPopupFitState.signature = undefined
+        vacuumPopup?.updateLayout?.()
       } else if (!runtimeContext.openVacuumDetails || !vacuumPopupConfig) {
         // 选中的扫地机配置缺失 / 已隐藏 / 实体不可用：清掉聚焦选择并回发 dismiss-focus，避免聚焦态卡死。
         activeVacuumSelectionId = ''
@@ -2834,6 +2966,8 @@ export function mountInteraction3d(
     }
   for (const activityEventName of activityEventNames)
     listenerTarget.addEventListener(activityEventName, handleActivityInput, activityListenerOptions)
+  listenerTarget.addEventListener('hb-screensaver-reveal', handleScreensaverReveal)
+  listenerTarget.addEventListener('hb-screensaver-change', handleScreensaverChange)
   listenerTarget.addEventListener('visibilitychange', handleVisibilityChange)
   listenerTarget.addEventListener('transitionend', handleVisibilityChange, true)
   listenerTarget.addEventListener('animationend', handleVisibilityChange, true)
@@ -2951,6 +3085,7 @@ export function mountInteraction3d(
         setFocusActive(false)
         closeCameraPreview()
         closeVacuumPopup()
+        window.removeEventListener('hb-state-retry', handleStateRetry)
         lightStream?.dispose()
         coverMemoryClient.dispose()
         securityAlarmOverlay?.dispose()
@@ -2979,6 +3114,8 @@ export function mountInteraction3d(
         window.removeEventListener('keydown', handleDocumentKeyDown)
         for (const removedEventName of activityEventNames)
           listenerTarget.removeEventListener(removedEventName, handleActivityInput, activityListenerOptions)
+        listenerTarget.removeEventListener('hb-screensaver-reveal', handleScreensaverReveal)
+        listenerTarget.removeEventListener('hb-screensaver-change', handleScreensaverChange)
         listenerTarget.removeEventListener('visibilitychange', handleVisibilityChange)
         listenerTarget.removeEventListener('hb-i3d-preview-scope', syncPreviewSuspension)
         listenerTarget.removeEventListener('transitionend', handleVisibilityChange, true)

@@ -608,6 +608,24 @@ export function createWeatherForecast({
 
   function syncForecastState(nextState: any) {
     if (((currentState = nextState?.newState || nextState), !currentState)) return
+    const hydration = typeof currentState.hydration === 'string' ? currentState.hydration : ''
+    if (hydration) {
+      forecastSession.cancel()
+      forecastSession.cache.clear()
+      forecastData = null
+      forecastBody.hidden = true
+      forecastFeedback.hidden = false
+      forecastPager.hidden = true
+      forecastFeedbackText.textContent =
+        hydration === 'pending'
+          ? '正在读取天气状态…'
+          : hydration === 'failed'
+            ? '状态读取失败，请重试。'
+            : '实体不存在或已移除。'
+      forecastRetryButton.hidden = hydration !== 'failed'
+      renderForecastCurrent(null)
+      return
+    }
     const isEntityAvailable =
         currentState.available !== false && !['unknown', 'unavailable', ''].includes(currentState.state),
       supportedFeatures = currentState.attributes?.supported_features

@@ -59,7 +59,7 @@ import {
   relativeLightColorTemperature,
   rgbToHsColor,
 } from '@/studio/shared/device'
-import { entityMetadataIsAvailable } from '@/studio/shared/device'
+import { entityMetadataIsAvailable, waterHeaterCapabilities } from '@/studio/shared/device'
 import {
   relatedVacuumBatteryEntity,
   vacuumActionService,
@@ -107,7 +107,8 @@ import {
   type ComponentControllerElement,
   type ComponentPayload,
 } from './renderer-types'
-import { componentDialogTitle } from './renderer-primitives'
+import { componentDialogTitle, entityHydrationMessage } from './renderer-primitives'
+import { displaySuspended, observeDisplayVisibility, saverActive } from './display-visibility'
 import * as geometryMethods from './renderer-geometry'
 // 面板 mixin 方法按功能域拆分（panel-controls / panel-details / panel-popups / panel-runtime / panel-selection 五个接缝，各自只被本文件引用）。
 import { createCapabilityDetailsControls } from './control-renderers'
@@ -375,11 +376,13 @@ export class PanelRenderer {
   declare resizeObserver: ResizeObserver
   declare boundResize: () => void
   declare boundReconnect: () => void
-  declare boundVisibilityChange: () => void
+  declare boundVisibilityChange: (changeEvent?: Event) => void
+  declare boundScreensaverChange: () => void
   declare boundPageCacheSuspend: () => void
   declare boundPageCacheResume: () => void
   declare unbindPageCacheSuspend: () => void
   declare unbindPageCacheResume: () => void
+  declare unwatchDisplay: (() => void) | null
   declare runtimeSuspended: boolean
   declare appliedScaleX: number
   declare appliedScaleY: number
@@ -486,20 +489,24 @@ export class PanelRenderer {
         this.refreshHistorySeries(),
         !this.destroyed && (!this.socket || this.socket.readyState >= WebSocket.CLOSING) && this.connectRuntime()
     }
-    this.boundVisibilityChange = () => {
+    this.boundVisibilityChange = (changeEvent?: Event) => {
+      if (displaySuspended()) {
+        for (const runtimeAbortController of this.historyAbortControllers) runtimeAbortController.abort('lifecycle')
+        window.clearTimeout(this.historyRetryTimer), (this.historyRetryTimer = 0)
+      }
       if (document.visibilityState === 'hidden') {
         this.suspendCameraMedia()
         cancelInteraction3dPrewarm(this)
         this.releaseRetainedInteraction3d()
-        for (const runtimeAbortController of this.historyAbortControllers) runtimeAbortController.abort('lifecycle')
-        window.clearTimeout(this.historyRetryTimer), (this.historyRetryTimer = 0)
       }
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === 'visible' && !saverActive()) {
         this.resumeCameraMedia()
         this.document && this.scheduleInteraction3dPrewarm()
         const now = Date.now()
         this.document &&
           now - this.lastRuntimeResumeAt >= 1500 &&
+          !this.options.displayConnection &&
+          changeEvent?.type !== 'hb-screensaver-change' &&
           ((this.lastRuntimeResumeAt = now),
           this.connectRuntime({
             force: true,
@@ -507,19 +514,27 @@ export class PanelRenderer {
           this.refreshHistorySeries()
       }
     }
+    this.boundScreensaverChange = () => {
+      if (saverActive() || this.destroyed || !this.runtimeRenderEntityIds.size) return
+      const pendingEntityIds = [...this.runtimeRenderEntityIds]
+      this.runtimeRenderEntityIds.clear()
+      this.refreshRuntimeComponents(pendingEntityIds)
+    }
     this.boundPageCacheSuspend = () => this.suspendRuntime()
     this.boundPageCacheResume = () => this.resumeRuntime()
     this.unbindPageCacheSuspend = onPageCacheSuspend(this.boundPageCacheSuspend)
     this.unbindPageCacheResume = onPageCacheResume(this.boundPageCacheResume)
     // 历史轮询仅在页面可见且当前存在历史曲线控件时触发，隐藏或无关页面不空转/不发请求。
     this.historyPollTimer = window.setInterval(() => {
-      if (document.visibilityState === 'hidden' || !this.document || !this.historyChartRefreshers.size) return
+      if (document.visibilityState === 'hidden' || saverActive() || !this.document || !this.historyChartRefreshers.size)
+        return
       this.refreshHistorySeries()
     }, 30000)
     window.visualViewport?.addEventListener('resize', this.boundResize)
     window.addEventListener('orientationchange', this.boundResize)
     window.addEventListener('online', this.boundReconnect)
-    document.addEventListener('visibilitychange', this.boundVisibilityChange)
+    this.unwatchDisplay = observeDisplayVisibility(document, this.boundVisibilityChange)
+    document.addEventListener('hb-screensaver-change', this.boundScreensaverChange)
   }
   ['setDocument'](documentPayload: any, requestedPagePath: any = null, setDocumentOptions: any = {}) {
     this.destroyed = false
@@ -708,20 +723,35 @@ export class PanelRenderer {
     this.renderComponents(true)
   }
   ['waterHeaterDetailsReady'](waterHeaterEntityId: any) {
-    if (!this.entityCatalogReady) return false
-    const waterHeaterState = this.states.get(waterHeaterEntityId),
-      waterHeaterAttributes = (waterHeaterState?.newState || waterHeaterState)?.attributes || {},
-      measuredTemperature = Number(waterHeaterAttributes.temperature),
-      minTemperature = Number(waterHeaterAttributes.min_temp),
-      maxTemperature = Number(waterHeaterAttributes.max_temp)
-    return (
-      Number.isFinite(measuredTemperature) &&
-      Number.isFinite(minTemperature) &&
-      Number.isFinite(maxTemperature) &&
-      maxTemperature > minTemperature
-    )
+    const waterHeaterState = this.states.get(waterHeaterEntityId)
+    return waterHeaterCapabilities(waterHeaterState?.newState || waterHeaterState).available
+  }
+  ['reportHydrationFailure'](entityIds: any, message?: string) {
+    const hydrationSocketGeneration = this.socketGeneration,
+      retryHydration = () => {
+        hydrationSocketGeneration === this.socketGeneration &&
+          !this.destroyed &&
+          entityIds.some((entityId: any) => this.states.get(entityId)?.hydration === 'failed') &&
+          this.connectRuntime({ force: true })
+      }
+    this.options.onHydrationFailure
+      ? this.options.onHydrationFailure(retryHydration, message)
+      : this.options.onError?.(new Error(message || '状态读取失败，请重试。'))
+  }
+  ['reportTerminalState'](terminalEntityId: any) {
+    const terminalState = this.states?.get(terminalEntityId)
+    if (terminalState?.hydration === 'failed') {
+      this.reportHydrationFailure([terminalEntityId], entityHydrationMessage(terminalState))
+      return true
+    }
+    if (terminalState?.hydration === 'missing') {
+      this.options.onError?.(new Error(entityHydrationMessage(terminalState)))
+      return true
+    }
+    return false
   }
   ['cancelPendingEntityDetails']() {
+    this.pendingEntityDetails?.onEscape && window.removeEventListener('keydown', this.pendingEntityDetails.onEscape)
     window.clearTimeout(this.pendingEntityDetails?.timer)
     window.clearTimeout(this.pendingEntityDetails?.retryTimer)
     this.pendingEntityDetails = null
@@ -730,17 +760,27 @@ export class PanelRenderer {
     detailsComponentRecord: any,
     detailsPreviewEntry: any,
     deferReasonText = 'water-heater',
+    popupActionRecord: any = null,
   ) {
     this.cancelPendingEntityDetails()
     const pendingDetailsRequest = {
         component: structuredClone(detailsComponentRecord),
         preview: detailsPreviewEntry,
         reason: deferReasonText,
+        popupAction: popupActionRecord,
         retryTimer: null as any,
         timer: null as any,
+        onEscape: null as any,
       },
       isCatalogDeferReason = deferReasonText === 'catalog' || deferReasonText === 'electric-bed-catalog'
-    if (isCatalogDeferReason) {
+    if (popupActionRecord && window.addEventListener) {
+      pendingDetailsRequest.onEscape = (escapeEvent: KeyboardEvent) => {
+        escapeEvent.key === 'Escape' &&
+          this.pendingEntityDetails === pendingDetailsRequest &&
+          this.cancelPendingEntityDetails()
+      }
+      window.addEventListener('keydown', pendingDetailsRequest.onEscape)
+    } else if (isCatalogDeferReason && !popupActionRecord) {
       const retryPendingDetails = () => {
         if (this.pendingEntityDetails !== pendingDetailsRequest) return
         const runtimeEntityId = this.runtimeEntityId(pendingDetailsRequest.component?.bindings?.entity?.entityId)
@@ -778,16 +818,33 @@ export class PanelRenderer {
     const pendingEntityDetails = this.pendingEntityDetails
     if (!pendingEntityDetails) return false
     const pendingEntityRuntimeId = this.runtimeEntityId(pendingEntityDetails.component?.bindings?.entity?.entityId)
-    return !this.entityCatalogReady ||
-      (pendingEntityDetails.reason === 'water-heater' && !this.waterHeaterDetailsReady(pendingEntityRuntimeId)) ||
-      (pendingEntityDetails.reason === 'electric-bed-catalog' &&
-        this.deviceProfile(pendingEntityRuntimeId)?.deviceType !== 'electric-bed')
-      ? false
-      : (this.cancelPendingEntityDetails(),
-        this.showEntityDetails(pendingEntityDetails.component, {
+    if (!this.entityCatalogReady && pendingEntityDetails.reason !== 'water-heater') return false
+    if (pendingEntityDetails.reason === 'water-heater') {
+      if (this.reportTerminalState(pendingEntityRuntimeId)) {
+        this.cancelPendingEntityDetails()
+        return true
+      }
+      if (!this.waterHeaterDetailsReady(pendingEntityRuntimeId)) return false
+    }
+    if (
+      pendingEntityDetails.reason === 'electric-bed-catalog' &&
+      this.deviceProfile(pendingEntityRuntimeId)?.deviceType !== 'electric-bed'
+    )
+      return false
+    this.cancelPendingEntityDetails()
+    if (pendingEntityDetails.popupAction) {
+      try {
+        this.showActionPopup(pendingEntityDetails.component, pendingEntityDetails.popupAction, {
           preview: pendingEntityDetails.preview,
-        }),
-        true)
+        })
+      } catch (actionPopupError) {
+        this.options.onError?.(actionPopupError)
+      }
+    } else
+      this.showEntityDetails(pendingEntityDetails.component, {
+        preview: pendingEntityDetails.preview,
+      })
+    return true
   }
   ['profiledComponent'](
     profiledEntityComponent: any,
@@ -899,6 +956,7 @@ export class PanelRenderer {
     const editableEnabled = nextEditable === true
     if (this.options.editable === editableEnabled) return
     this.options.editable = editableEnabled
+    editableEnabled || (this.cancelPendingEntityDetails(), this.closeRuntimeDialog())
     this.releaseRetainedInteraction3d()
     for (const [hostedComponentId, hostedComponentElement] of this.componentHosts) {
       this.componentRecords.get(hostedComponentId)?.type === 'interaction3d' &&
@@ -2193,7 +2251,9 @@ export class PanelRenderer {
     window.visualViewport?.removeEventListener('resize', this.boundResize)
     window.removeEventListener('orientationchange', this.boundResize)
     window.removeEventListener('online', this.boundReconnect)
-    document.removeEventListener('visibilitychange', this.boundVisibilityChange)
+    this.unwatchDisplay?.()
+    this.unwatchDisplay = null
+    document.removeEventListener('hb-screensaver-change', this.boundScreensaverChange)
     this.unbindPageCacheSuspend?.()
     this.unbindPageCacheResume?.()
     this.container.replaceChildren()

@@ -1,7 +1,7 @@
 {
   "name": "homeos-store-frontend",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "HomeOS Store 商店前端（Vue）— 展示、结账与管理后台",
   "type": "module",
   "scripts": {

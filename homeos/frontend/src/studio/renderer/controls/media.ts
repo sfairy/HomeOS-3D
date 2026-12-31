@@ -1,3 +1,4 @@
+import { mountCameraFullscreen } from '../camera-fullscreen'
 import { ComponentDialogElement } from '../renderer-types'
 import type { PanelRenderer } from '../renderer-types'
 import { componentDialogTitle } from '../renderer-primitives'
@@ -776,6 +777,7 @@ export function showCameraPreview(
     }
     resizeCameraPreview()
   } else self.registerRuntimeDialogScale(cameraPreviewOverlay, cameraPreviewDialog, 760, 680)
+  if (!isCameraPreview) cameraCleanupCallbacks.push(mountCameraFullscreen(cameraPreviewStage, cameraPreviewOverlay))
   if (!cameraInteractionConfig) {
     cameraPreviewCloseButton.addEventListener('click', () => cameraPreviewDialog.close())
   }

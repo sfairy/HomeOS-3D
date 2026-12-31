@@ -548,12 +548,14 @@ export function createFloorTransition({
           }
         )
       })
-    projections &&
-      !Number.isFinite(slideState.screenSpacing) &&
-      (slideState.screenSpacing = Math.min(
+    if (projections && !Number.isFinite(slideState.screenSpacing)) {
+      const maxExitExtent = Math.max(...slideCandidates.map((extentCandidate: any) => extentCandidate.extent))
+      slideState.screenSpacing = Math.min(
         1.8,
-        Math.max(1.24, ...slideCandidates.map((extentCandidate: any) => 1 + extentCandidate.extent + 0.24)),
-      ))
+        Math.max(1.24, 1 + maxExitExtent + 0.24),
+        Math.max(0.86, 2 * maxExitExtent + 0.12),
+      )
+    }
     for (const { r: candidateRecord, current: candidateFrame, corners: candidateCorners } of slideCandidates) {
       const recordOrderIndex = slideState.order.indexOf(candidateRecord.id)
       if (projections) {
@@ -570,6 +572,15 @@ export function createFloorTransition({
             slideState.screenSpacing *
             projectedScaleAtZ(projections.from, scrollCenterPoint.z)
         }
+        const entryOffsetFrom = recordOrderIndex - slideState.scrollFrom,
+          entryClearanceMagnitude =
+            !candidateRecord.wasVisible && Math.abs(entryOffsetFrom) <= 1
+              ? Math.max(
+                  0,
+                  1 + (candidateRecord.scrollExitExtent || 0) - Math.abs(entryOffsetFrom) * slideState.screenSpacing,
+                )
+              : 0
+        candidateRecord.entryClearance = Math.sign(entryOffsetFrom) * entryClearanceMagnitude
         if (
           ((candidateRecord.slideFrom = decomposeMatrix(candidateRecord.wasVisible ? candidateFrame : slideState.to)),
           (candidateRecord.slideTo = decomposeMatrix(
@@ -776,6 +787,10 @@ export function createFloorTransition({
                     slideState.screenSpacing *
                     slideScale),
                   (slideFrame.elements[13] += sampledRecord.scrollOffset),
+                  (() => {
+                    const entryFade = Math.max(0, 1 - clampedProgress / 0.4)
+                    slideFrame.elements[13] += (sampledRecord.entryClearance || 0) * slideScale * entryFade * entryFade
+                  })(),
                   !sampledRecord.keep)
                 ) {
                   const exitDirection = Math.sign(slideState.order.indexOf(sampledRecord.id) - slideState.scrollTo),

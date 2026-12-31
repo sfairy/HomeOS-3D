@@ -70,7 +70,8 @@
         "weather-calendar.css",
         "runtime-dialog-theme.css",
         "camera-audio.css",
-        "accessibility.css"
+        "accessibility.css",
+        "screensaver.css"
       ]
     },
     {

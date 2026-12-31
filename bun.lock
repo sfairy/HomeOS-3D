@@ -22,15 +22,15 @@
     },
     "homeos": {
       "name": "homeos",
-      "version": "1.0.1",
+      "version": "1.0.2",
     },
     "homeos-store": {
       "name": "homeos-store",
-      "version": "1.0.1",
+      "version": "1.0.2",
     },
     "homeos-store/frontend": {
       "name": "homeos-store-frontend",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "dependencies": {
         "@homeos/shared": "workspace:*",
         "pinia": "^4.1.1",
@@ -48,7 +48,7 @@
     },
     "homeos/frontend": {
       "name": "homeos-dashboard",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "dependencies": {
         "@homeos/shared": "workspace:*",
         "@lucide/vue": "^1.96.0",
@@ -79,7 +79,7 @@
     },
     "packages/shared": {
       "name": "@homeos/shared",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "devDependencies": {
         "typescript": "7.1.2",
       },

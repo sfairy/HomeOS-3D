@@ -29,6 +29,10 @@ export function createHandleHostMessage(host: StageHandlersHost) {
       host.handleImmersiveMessage?.(data)
       return
     }
+    if (data.type === 'vacuum-popup-layout') {
+      host.vacuumFocusController?.handlePopupLayout(data, host.focusedItemId)
+      return
+    }
     if ((data.type !== 'states' && host.wakeSceneBackground(), data.type === 'presentation-layout'))
       Number.isFinite(data.width) &&
         data.width > 0 &&
@@ -370,7 +374,24 @@ export function createHandleHostMessage(host: StageHandlersHost) {
           } else {
             if (data.type === 'range-save-result') host.rangeEditorHandle?.setSaveStatus?.(data.error || '')
             else {
-              if (data.type === 'activity-state') {
+              if (
+                data.type === 'screensaver-reveal' &&
+                data.configId === host.lastAppliedConfigId &&
+                host.isStagePresented &&
+                host.isPresentedVisible &&
+                !document.hidden &&
+                !host.isEditing &&
+                !host.isAwaitingFloorViewAdjust &&
+                !host.isRangeEditorOpen &&
+                !host.isControlBusy &&
+                !host.hasIdleIconActivity &&
+                !host.activePointerDrag &&
+                !host.cameraMotionSnapshot &&
+                !host.isPresencePressed &&
+                !host.mountOptions.floorTransitionActive
+              )
+                host.mountOptions.revealAfterScreensaver?.()
+              else if (data.type === 'activity-state') {
                 host.hasPresentedOnce = true
                 host.isStageVisible = data.visible === true
                 host.isPresentedVisible =

@@ -16,6 +16,7 @@ export function openInteraction3dVacuumDetails(
     getPopupLayout: getPopupLayout,
     popupLayoutEditing: popupLayoutEditing = false,
     onPopupPositionChange: onPopupPositionChange,
+    onLayout: onVacuumLayout,
   }: {
     states?: ComponentPayload
     extrasHost?: HTMLElement
@@ -26,6 +27,7 @@ export function openInteraction3dVacuumDetails(
     getPopupLayout?: any
     popupLayoutEditing?: boolean
     onPopupPositionChange?: (placement: { x: number; y: number }, final: boolean) => void
+    onLayout?: (bounds: { left: number; top: number; right: number; bottom: number }) => void
   } = {},
 ): any {
   const statusEntityIdSet = new Set([vacuumDetailsOptions.entityId, ...(vacuumDetailsOptions.relatedEntityIds || [])])
@@ -94,6 +96,7 @@ export function openInteraction3dVacuumDetails(
           getPopupLayout: getPopupLayout,
           popupLayoutEditing: popupLayoutEditing,
           onPopupPositionChange: onPopupPositionChange,
+          onLayout: onVacuumLayout,
           statusEntities: [...statusEntityIdSet]
             .filter((sensorEntityId) => sensorEntityId.startsWith('sensor.'))
             .map((statusSensorEntityId) => ({

@@ -29,7 +29,13 @@ import { entityPowerIsOn, entityToggleCommand, optimisticToggleState } from './e
 import type { PanelRenderer } from './renderer-types'
 import { ComponentPayload } from './renderer-types'
 import { randomUUID } from '@/core/base/random-uuid'
-import { componentSupportsAction, isDocumentHidden, maxRuntimeEntitySubscriptions } from './renderer-primitives'
+import {
+  componentSupportsAction,
+  entityHydrationMessage,
+  isDocumentHidden,
+  maxRuntimeEntitySubscriptions,
+} from './renderer-primitives'
+import { saverActive } from './display-visibility'
 import { includeSun } from '@/studio/shared/day-night/phase'
 import { effectiveAppearance } from '@/studio/shared/day-night/appearance'
 import { componentCalendarEnabled } from '../shared/action-rules'
@@ -925,12 +931,18 @@ export function triggerRuntimeAction(
         gestureHostElement.animate?.([{ filter: 'brightness(1.32)' }, { filter: 'brightness(1)' }], { duration: 320 })
       })
       .catch((actionError: any) => {
+        const actionEntityId =
+          gestureTarget(runtimeActionComponent, actionPayload.trigger)?.entityId ||
+          runtimeActionComponent.bindings?.entity?.entityId ||
+          ''
+        if (self.reportTerminalState?.(actionEntityId)) return
+        if (self.states?.get(actionEntityId)?.hydration === 'pending') {
+          self.options.onInfo?.(actionError.message)
+          return
+        }
         window.HomeOSLog?.error!(actionError, {
           componentId: runtimeActionComponent.id,
-          entityId:
-            gestureTarget(runtimeActionComponent, actionPayload.trigger)?.entityId ||
-            runtimeActionComponent.bindings?.entity?.entityId ||
-            '',
+          entityId: actionEntityId,
           phase: 'component-action',
         })
         self.options.onError?.(actionError)!
@@ -971,7 +983,9 @@ export async function dispatchAction(
     )
       throw new Error(isScriptAction ? '脚本动作不可用。' : '独立动作不可用。')
     const actionEntityState = self.states.get(actionEntityId),
-      isMomentaryEntity = /^(?:scene|input_button|button|input_datetime)\./.test(actionEntityId)
+      actionHydrationMessage = entityHydrationMessage(actionEntityState)
+    if (actionHydrationMessage) throw new Error(actionHydrationMessage)
+    const isMomentaryEntity = /^(?:scene|input_button|button|input_datetime)\./.test(actionEntityId)
     if (
       self.removedRuntimeEntityIds?.has(actionEntityId) ||
       (actionEntityState &&
@@ -1005,13 +1019,15 @@ export async function dispatchAction(
           ? self.powerEntityId(toggleComponentRecord, toggleEntityId)
           : toggleEntityId,
       toggleEntityDomain = togglePowerEntityId.split('.', 1)[0],
-      toggleCurrentState = self.states.get(togglePowerEntityId)
+      toggleCurrentState = self.states.get(togglePowerEntityId),
+      toggleHydrationMessage = entityHydrationMessage(toggleCurrentState)
     if (
       self.removedRuntimeEntityIds?.has(togglePowerEntityId) ||
+      toggleHydrationMessage ||
       runtimeEntityStateUnavailable(toggleCurrentState, toggleEntityDomain === 'button')
     ) {
       optimisticRollbackCallback?.()
-      throw new Error('设备当前不可用，操作未发送。')
+      throw new Error(toggleHydrationMessage || '设备当前不可用，操作未发送。')
     }
     if (['button', 'script'].includes(toggleEntityDomain)) {
       const toggleServiceCommand = entityToggleCommand(togglePowerEntityId, toggleCurrentState, toggleComponentRecord)
@@ -1083,7 +1099,7 @@ export async function dispatchAction(
 }
 
 export async function callEntityService(
-  _self: PanelRenderer,
+  self: PanelRenderer,
   serviceDomain: string,
   serviceName: string,
   serviceEntityId: string,
@@ -1095,6 +1111,8 @@ export async function callEntityService(
     coverBinding?: any
   } = {},
 ) {
+  const hydrationMessage = entityHydrationMessage(self.states?.get(serviceEntityId))
+  if (hydrationMessage) throw new Error(hydrationMessage)
   await requestHAControl(serviceDomain, serviceName, serviceEntityId, servicePayload, serviceOptions)
 }
 
@@ -1450,6 +1468,8 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
           // 服务端据此决定是否把同一瞬间的多条状态合并成一帧（旧缓存不认识批量帧，
           // 所以必须显式协商，不能默认开启）。
           supportsStateBatch: true,
+          // 握手后由服务端补发缺失/失败实体的状态补取结果；未到前先以 pending 占位。
+          stateHydration: true,
         }
         if (this.options?.displayConnection) {
           // 展示连接把折线图实体作为 chart-hint 交给后端：后端只对缺失/不可用图表
@@ -1503,6 +1523,7 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
     if (runtimeMessage.type === 'snapshot') {
       this.runtimeSnapshotReady = true
       runtimeSubscriptionOptions.haOffline = runtimeMessage.haConnected === false
+      let pendingSnapshotRows: any[] | null = null
       const snapshotStates = runtimeMessage.states || [],
         restoredEntityIdSet = new Set(
           [...this.removedRuntimeEntityIds].filter((removedRuntimeEntityId) =>
@@ -1534,8 +1555,34 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
           this.removedRuntimeEntityIds.delete(incomingState.entityId),
           this.states.set(incomingState.entityId, incomingState),
           this.applyRuntimeStateHandlers(incomingState.entityId, incomingState.newState || incomingState))
+      // 快照未覆盖但服务端承诺补取的实体：先用占位态标记 hydration，避免控件把
+      // 缺失误判成普通 unavailable 或空白；state_hydration 到达后再落终态。
+      const pendingHydrationEntityIds: string[] = []
+      if (Array.isArray(runtimeMessage.pendingEntityIds)) {
+        const pendingRows: any[] = []
+        for (const pendingEntityId of runtimeMessage.pendingEntityIds) {
+          if (typeof pendingEntityId !== 'string' || !subscriptionEntityIds.includes(pendingEntityId)) continue
+          if (activeEntityIdSet.has(pendingEntityId)) continue
+          this.removedRuntimeEntityIds.delete(pendingEntityId)
+          this.pendingOptimisticStates?.delete(pendingEntityId)
+          const placeholder = {
+            entityId: pendingEntityId,
+            state: 'unavailable',
+            available: false,
+            attributes: {},
+            hydration: 'pending',
+          }
+          this.states.set(pendingEntityId, placeholder)
+          pendingHydrationEntityIds.push(pendingEntityId)
+          pendingRows.push(placeholder)
+        }
+        if (pendingRows.length) pendingSnapshotRows = pendingRows
+      }
       this.dayNightRuntime?.updateSun?.(subscriptionEntityIds.includes('sun.sun') ? this.states.get('sun.sun') : null)
-      this.options.onRuntimeStateChange?.(snapshotStates), this.tryOpenPendingEntityDetails()
+      this.options.onRuntimeStateChange?.(
+        pendingSnapshotRows ? [...snapshotStates, ...pendingSnapshotRows] : snapshotStates,
+      )
+      this.tryOpenPendingEntityDetails()
       for (const mapState of snapshotStates) this.refreshVacuumMapEntity(mapState.entityId)
       if (this.detailsStateSync?.handlers)
         for (const [registeredEntityId, entityStateHandlers] of this.detailsStateSync.handlers) {
@@ -1551,8 +1598,45 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
           detailsSyncState &&
           this.detailsStateSync.apply(detailsSyncState.newState || detailsSyncState)
       }
-      this.refreshRuntimeComponents([...activeEntityIdSet, ...this.removedRuntimeEntityIds]),
+      this.refreshRuntimeComponents([
+        ...activeEntityIdSet,
+        ...pendingHydrationEntityIds,
+        ...this.removedRuntimeEntityIds,
+      ]),
         this.scheduleRuntimeHydrationRetry(runtimeSubscriptionOptions, socketGeneration)
+    } else if (runtimeMessage.type === 'state_hydration') {
+      if (this.runtimeSnapshotReady) {
+        for (const [messageKey, hydrationStatus] of [
+          ['missingEntityIds', 'missing'],
+          ['failedEntityIds', 'failed'],
+        ] as const) {
+          const entityIdList = Array.isArray(runtimeMessage[messageKey])
+            ? runtimeMessage[messageKey].filter((entityId: any) => typeof entityId === 'string')
+            : []
+          for (const entityId of entityIdList) {
+            const existingState = this.states.get(entityId)
+            if (existingState?.hydration !== 'pending') continue
+            const terminalState = { ...existingState, hydration: hydrationStatus }
+            this.states.set(entityId, terminalState)
+            hydrationStatus === 'missing' && this.removedRuntimeEntityIds.add(entityId)
+            this.applyRuntimeStateHandlers(entityId, terminalState)
+            if (this.detailsStateSync?.handlers?.has(entityId)) {
+              for (const detailsHandler of this.detailsStateSync.handlers.get(entityId)) detailsHandler(terminalState)
+            } else if (this.detailsStateSync?.entityId === entityId) {
+              this.detailsStateSync.apply(terminalState)
+            }
+            this.scheduleRuntimeRender(entityId)
+          }
+        }
+        const failedSubscribedEntityIds = Array.isArray(runtimeMessage.failedEntityIds)
+          ? runtimeMessage.failedEntityIds.filter(
+              (entityId: any) => typeof entityId === 'string' && this.states.get(entityId)?.hydration === 'failed',
+            )
+          : []
+        !this.tryOpenPendingEntityDetails() &&
+          failedSubscribedEntityIds.length &&
+          this.reportHydrationFailure?.(failedSubscribedEntityIds)
+      }
     } else {
       if (runtimeMessage.type === 'entity_catalog_changed') {
         // 目录变更（新增 / 删除实体、注册表刷新）：墙屏的实体元数据来自启动时的
@@ -1723,6 +1807,7 @@ function runtimeChartEntityIds(self: PanelRenderer, subscription: RuntimeSubscri
  * 展示连接向服务端发 chart-hint；普通仪表盘走客户端静默退避重连策略。
  * 与上游 `renderer.js::updateChartHints` 同口径。
  */
+/** 状态条目是否为等待服务端补取的占位态。 */
 export function updateRuntimeChartHints(self: PanelRenderer, subscription: RuntimeSubscriptionFrame) {
   if (!self.options?.displayConnection) {
     scheduleRuntimeHydrationRetry(self, subscription, self.socketGeneration)
@@ -1817,6 +1902,7 @@ function sendRuntimeSubscriptionUpdate(self: PanelRenderer, subscription: Runtim
         type: 'update_subscription',
         entityIds: subscription.entityIds,
         supportsStateBatch: true,
+        stateHydration: true,
       }),
     )
     return true
@@ -1905,7 +1991,7 @@ function applyRuntimeStateEvent(self: PanelRenderer, runtimeMessage: any) {
   if (runtimeStateFrameIsStale(self, runtimeMessage)) return
   const previousState = self.states.get(runtimeMessage.entityId)
   const wasRemoved = self.removedRuntimeEntityIds.has(runtimeMessage.entityId)
-  if (wasRemoved) {
+  if (wasRemoved || previousState?.hydration) {
     self.historyRequestPolicy?.success(runtimeMessage.entityId)
     window.dispatchEvent?.(
       new CustomEvent('hb-runtime-ready', {
@@ -2215,6 +2301,8 @@ function runtimeRenderOptionBase(self: PanelRenderer): Record<string, any> {
     openVacuumDetails: (vacuumComponentRecord: any, vacuumOptions: any, vacuumCallback: any) =>
       self.openInteraction3dVacuumDetails(vacuumComponentRecord, vacuumOptions, vacuumCallback),
     onError: (renderErrorObject: any) => self.options.onError?.(renderErrorObject),
+    onInfo: (infoMessage: any) => self.options.onInfo?.(infoMessage),
+    reportTerminalState: (terminalEntityId: any) => self.reportTerminalState?.(terminalEntityId) === true,
     openEntityDetails: (eventLogWallEntityId: any) => {
       const entityId = String(eventLogWallEntityId || '').trim()
       if (!entityId) return
@@ -2441,6 +2529,10 @@ export function refreshEditorComponent(self: PanelRenderer, editorComponentId: a
   )
 }
 export function refreshRuntimeComponents(self: PanelRenderer, dirtyEntityIds: any) {
+  if (saverActive()) {
+    for (const dirtyEntityId of dirtyEntityIds || []) self.runtimeRenderEntityIds.add(String(dirtyEntityId))
+    return
+  }
   const affectedComponentIdSet = new Set()
   for (const dirtyEntityId of dirtyEntityIds || [])
     for (const affectedComponentId of self.runtimeEntityComponentIndex.get(String(dirtyEntityId || '')) || [])
@@ -2590,20 +2682,19 @@ export function applyEditorComponentUpdates(
   )
 }
 export function scheduleRuntimeRender(self: PanelRenderer, scheduledEntityId: any, renderDelayMs = 120) {
-  self.destroyed ||
-    !self.document ||
-    !scheduledEntityId ||
-    (self.runtimeRenderEntityIds.add(String(scheduledEntityId)),
-    window.clearTimeout(self.runtimeRenderTimer),
-    (self.runtimeRenderTimer = window.setTimeout(
-      () => {
-        self.runtimeRenderTimer = 0
-        const scheduledEntityIds = [...self.runtimeRenderEntityIds]
-        self.runtimeRenderEntityIds.clear()
-        self.destroyed || self.refreshRuntimeComponents(scheduledEntityIds)
-      },
-      Math.max(0, Number(renderDelayMs) || 0),
-    )))
+  if (self.destroyed || !self.document || !scheduledEntityId) return
+  self.runtimeRenderEntityIds.add(String(scheduledEntityId))
+  if (saverActive()) return
+  window.clearTimeout(self.runtimeRenderTimer)
+  self.runtimeRenderTimer = window.setTimeout(
+    () => {
+      self.runtimeRenderTimer = 0
+      const scheduledEntityIds = [...self.runtimeRenderEntityIds]
+      self.runtimeRenderEntityIds.clear()
+      self.destroyed || self.refreshRuntimeComponents(scheduledEntityIds)
+    },
+    Math.max(0, Number(renderDelayMs) || 0),
+  )
 }
 export function refreshVacuumMapEntity(self: PanelRenderer, vacuumImageEntityId: any) {
   if (self.options.liveMedia === false || !/^(image|camera)\./.test(String(vacuumImageEntityId || ''))) return

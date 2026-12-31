@@ -1818,6 +1818,44 @@ export function createVacuumMotion(
     trackedModel(trackedEntityId: any) {
       return motionEntriesByItemId.get(trackedEntityId)?.model
     },
+    focusRadius(focusEntityId: any, focusLift: number) {
+      const focusEntry = motionEntriesByItemId.get(String(focusEntityId).replace(/^vacuum:/, ''))
+      if (!focusEntry) return null
+      if (focusEntry.focusLift !== focusLift) {
+        const worldMatrix = focusEntry.model.matrixWorld,
+          [axisX, axisY, axisZ] = [0, 1, 2].map((axisIndex) =>
+            new three.Vector3().setFromMatrixColumn(worldMatrix, axisIndex),
+          ),
+          quadraticScale =
+            (axisX.lengthSq() +
+              axisZ.lengthSq() +
+              Math.hypot(axisX.lengthSq() - axisZ.lengthSq(), 2 * axisX.dot(axisZ))) /
+            2,
+          point = new three.Vector3(),
+          liftedY = new three.Vector3()
+        let radius = 0
+        for (const { mesh: partMesh } of focusEntry.originals) {
+          const positions = partMesh.geometry.attributes.position
+          for (let vertexIndex = 0; vertexIndex < positions.count; vertexIndex += 1) {
+            point.fromBufferAttribute(positions, vertexIndex).applyMatrix4(partMesh.matrix)
+            const radialDistance = Math.hypot(point.x, point.z)
+            liftedY.copy(axisY).multiplyScalar(point.y)
+            liftedY.y -= focusLift
+            radius = Math.max(
+              radius,
+              Math.sqrt(
+                quadraticScale * radialDistance * radialDistance +
+                  liftedY.lengthSq() +
+                  2 * radialDistance * Math.hypot(liftedY.dot(axisX), liftedY.dot(axisZ)),
+              ),
+            )
+          }
+        }
+        focusEntry.focusRadius = radius
+        focusEntry.focusLift = focusLift
+      }
+      return focusEntry.focusRadius
+    },
     worldPosition(worldEntityId: any) {
       const worldEntry = motionEntriesByItemId.get(worldEntityId.replace(/^vacuum:/, ''))
       return worldEntry ? worldEntry.mobile.getWorldPosition(new three.Vector3()) : null

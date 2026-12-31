@@ -181,6 +181,7 @@ def _ha_runtime_hydration() -> None:
 
     ensure_repo_on_path()
 
+    from homeos.backend.api.modules.home_assistant.ha.integration.client import StateBatch
     from homeos.backend.api.modules.home_assistant.ha.integration.service_sync import HASyncMixin
     from homeos.backend.api.modules.home_assistant.ha.integration.state_hub import StateHub
 
@@ -192,6 +193,12 @@ def _ha_runtime_hydration() -> None:
         async def fetch_states(self, requested: set[str]) -> list[dict]:
             self.calls.append(set(requested))
             return await self.handler(requested)
+
+        async def fetch_state_batch(self, requested: set[str]) -> StateBatch:
+            self.calls.append(set(requested))
+            states = await self.handler(requested)
+            returned = {str(state.get("entity_id") or "") for state in states}
+            return StateBatch(states=states, missing=set(requested) - returned, failed=set())
 
     class FakeConnector:
         def __init__(self, hub: StateHub, client: FakeClient) -> None:
@@ -206,6 +213,9 @@ def _ha_runtime_hydration() -> None:
 
         async def client_for(self, connection):
             return self.client
+
+        async def ensure_entity_states_outcome(self, entity_ids: set[str]):
+            return await HASyncMixin.ensure_entity_states_outcome(cast(Any, self), entity_ids)
 
     async def ensure(connector: FakeConnector, entity_ids: set[str]) -> set[str]:
         return await HASyncMixin.ensure_entity_states(cast(Any, connector), entity_ids)

@@ -1006,12 +1006,20 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     setCategoryDiagnostics(categoryDiagnostics: any) {
       appCtx.categoryDiagnostics = categoryDiagnostics
     },
-    setPresentedVisible(presentedVisible: any) {
+    setPresentedVisible(presentedVisible: any, _options: any = {}) {
+      presentedVisible !== true && startupPresentation.cancelWake()
       appCtx.threeRenderer.domElement.dispatchEvent?.(
         new CustomEvent('hb-i3d-parent-visibility', {
           detail: presentedVisible === true,
         }),
       )
+    },
+    revealAfterScreensaver() {
+      !document.hidden &&
+        !appCtx.isDisposed &&
+        appCtx.isHighDetailQuality &&
+        modelPresentationState.presented &&
+        startupPresentation.revealAfterScreensaver()
     },
     THREE,
     constrainCameraPose: constrainCameraPoseImpl,

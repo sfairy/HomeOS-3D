@@ -170,3 +170,43 @@
   .i3d-alarm-dismiss:focus-visible {
   outline-color: #a13f2c;
 }
+
+/* 报警顶层提升：跨弹窗/全屏始终可见 */
+.i3d-alarm-surface {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483600;
+  pointer-events: none;
+}
+.i3d-alarm-surface[popover] {
+  margin: 0;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  overflow: visible;
+}
+.i3d-alarm-surface[popover]::backdrop {
+  background: transparent;
+}
+.i3d-alarm-surface > .i3d-alarm-overlay {
+  position: absolute;
+  inset: 0;
+}
+.i3d-alarm-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #ff4b4b26;
+  color: #ffb3b3;
+  font-size: 12px;
+  font-weight: 600;
+  margin-right: 8px;
+}
+.i3d-alarm-count[hidden] {
+  display: none;
+}

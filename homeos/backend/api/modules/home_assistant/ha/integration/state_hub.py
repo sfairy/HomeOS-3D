@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 
 from .....platform.contracts.momentary_switch import MomentarySwitchGuard
 from .....platform.runtime.observability import record_ha_counter
@@ -129,6 +129,7 @@ class StateHub:
         self._states = {}
         self._subscribers = set()
         self._subscriber_entities = {}
+        self._subscriber_hydration: set[asyncio.Queue[dict[str, Any]]] = set()
         self._lock = asyncio.Lock()
         # 进行中的「批量取状态」窗口；key 是 StateFetchChanges 的 id()（生命周期只在窗口内），value 是该窗口的变更记录，见 track_fetch_changes / _mark_fetch_changes。
         self._fetch_changes = {}
@@ -438,6 +439,72 @@ class StateHub:
     def unsubscribe(self, queue: asyncio.Queue[dict[str, Any]]) -> None:
         self._subscribers.discard(queue)
         self._subscriber_entities.pop(queue, None)
+        self._subscriber_hydration.discard(queue)
+
+    def set_subscription_hydration(self, queue: asyncio.Queue[dict[str, Any]], enabled: bool) -> None:
+        """登记订阅方是否协商了 ``stateHydration``（1.0.2 补取契约）。"""
+        if queue not in self._subscribers:
+            return
+        if enabled:
+            self._subscriber_hydration.add(queue)
+        else:
+            self._subscriber_hydration.discard(queue)
+
+    def hydration_aware(self, queue: asyncio.Queue[dict[str, Any]]) -> bool:
+        return queue in self._subscriber_hydration
+
+    def pending_ids(self, states: Iterable[dict[str, Any]], entity_ids: set[str]) -> list[str]:
+        """快照下发时仍未拿到状态、且 HA 在线的实体（按字典序）。"""
+        if not self._runtime_online:
+            return []
+        present = {str(item.get("entityId") or "") for item in states if isinstance(item, dict)}
+        return sorted(entity_id for entity_id in entity_ids if entity_id and entity_id not in present)
+
+    def finish_hydration(
+        self,
+        queue: asyncio.Queue[dict[str, Any]],
+        requested: Iterable[str],
+        missing: Iterable[str] | Any,
+        failed: Iterable[str] | None = None,
+    ) -> dict[str, Any]:
+        """下发补取完成帧：将未解析实体分为明确不存在（missing）与读取失败（failed）。
+
+        ``missing`` 可以是实体 id 集合，也可以是带 ``missing`` / ``failed`` 属性的
+        ``StateBatch``/``StateReadOutcome``。
+        """
+        requested_ids = {str(value) for value in requested if str(value)}
+        if failed is None and hasattr(missing, "missing") and hasattr(missing, "failed"):
+            missing_state = cast(Any, missing)
+            missing_ids = {str(value) for value in missing_state.missing if str(value)}
+            failed_ids = {str(value) for value in missing_state.failed if str(value)}
+        else:
+            missing_ids = {str(value) for value in (missing or ()) if str(value)}
+            failed_ids = {
+                str(value) for value in (failed if failed is not None else (requested_ids - missing_ids)) if str(value)
+            }
+        missing_ids &= requested_ids
+        failed_ids = (failed_ids & requested_ids) - missing_ids
+        frame = {
+            "type": "state_hydration",
+            "missingEntityIds": sorted(missing_ids),
+            "failedEntityIds": sorted(failed_ids),
+        }
+        if queue in self._subscribers:
+            self._put_frame(queue, frame)
+        return frame
+
+    @staticmethod
+    def _put_frame(queue: asyncio.Queue[dict[str, Any]], frame: dict[str, Any]) -> None:
+        if queue.full():
+            while True:
+                try:
+                    queue.get_nowait()
+                except asyncio.QueueEmpty:
+                    break
+        try:
+            queue.put_nowait(frame)
+        except asyncio.QueueFull:
+            pass
 
     def set_subscription_entities(self, queue: asyncio.Queue[dict[str, Any]], entity_ids: set[str]) -> None:
         """限制投递给单个订阅者的增量状态事件。

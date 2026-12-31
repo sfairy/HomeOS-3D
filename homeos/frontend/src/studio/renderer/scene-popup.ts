@@ -167,7 +167,13 @@ export function createScenePopupView({
                     ? tileState.active
                       ? '已开启'
                       : '已关闭'
-                    : '不可用'
+                    : tileState.hydration === 'pending'
+                      ? '状态加载中…'
+                      : tileState.hydration === 'failed'
+                        ? '状态读取失败'
+                        : tileState.hydration === 'missing'
+                          ? '实体不存在'
+                          : '不可用'
             tileElement.classList.toggle('is-unavailable', !tileState.available)
             if (!editable && !tileState.available) {
               tileElement.setAttribute('aria-disabled', 'true')

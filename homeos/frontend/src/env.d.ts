@@ -144,9 +144,11 @@ interface HomeOSDisplayStartup {
     | {
         controller?: AbortController
         result: Promise<{ response: Response; payload: any }>
+        started?: number
       }
     | null
     | undefined
+  discard?: () => void
 }
 
 interface Window {

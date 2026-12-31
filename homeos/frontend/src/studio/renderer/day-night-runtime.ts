@@ -4,6 +4,7 @@ import { desktopBackgrounds, desktopColors } from '@/studio/shared/day-night/col
 import { appearanceKey, paintedAppearance, resolvePhase } from '@/studio/shared/day-night/appearance-runtime'
 import { enabledDayNight } from '@/studio/shared/day-night/schema'
 import { renderRegisteredComponent } from './registry/index'
+import { displaySuspended, observeDisplayVisibility } from './display-visibility'
 
 function report(message: string, context: Record<string, unknown> = {}) {
   try {
@@ -47,10 +48,11 @@ class DayNightRuntime {
     if (!this.manual) {
       const tick = () => {
         clearTimeout(this.clock)
+        if (displaySuspended(document)) return
         this.request(this.desired())
         this.clock = setTimeout(tick, 60_000 - (Date.now() % 60_000))
       }
-      document.addEventListener('visibilitychange', tick, { signal: this.events.signal })
+      observeDisplayVisibility(document, tick)
       window.addEventListener('pageshow', tick, { signal: this.events.signal })
       tick()
     }
@@ -174,12 +176,12 @@ class DayNightRuntime {
       ready: false,
     })
     const stop = () => {
-      ;(!stillCurrent() || this.busy()) && this.clearAtmosphere()
+      ;(!stillCurrent() || this.busy() || displaySuspended(document)) && this.clearAtmosphere()
     }
     current.dialogs = new MutationObserver(stop)
     current.dialogs.observe(document, { subtree: true, attributes: true, attributeFilter: ['open'] })
     const { signal } = current.events
-    document.addEventListener('visibilitychange', stop, { signal })
+    observeDisplayVisibility(document, stop)
     window.addEventListener(
       'message',
       (event) => {

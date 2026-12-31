@@ -112,6 +112,7 @@ import {
 import { syncStartupDeviceLayersCore } from './startup-device-sync'
 import {
   createVacuumFollowToggleButton,
+  createVacuumFocusController,
   stopVacuumFollow as stopVacuumFollowCore,
   revealFollowCamera as revealFollowCameraCore,
   createVacuumMapsController,
@@ -195,7 +196,8 @@ export function mountStage(mountOptions: any) {
   const ctx = createStageContext()
   ctx.pageBehavior = resolvePageBehavior()
   // 外移到 stage/preview-markers.ts 的两个函数在这里收口宿主值：调用点保持不变，签名收敛在入口。
-  const handleMarkerActivate = (markerEntry: any) => handleMarkerActivateImpl(markerEntry, ctx)
+  const handleMarkerActivate = (markerEntry: any) =>
+    handleMarkerActivateImpl(markerEntry, ctx, vacuumFocusController?.fitId || 0)
   const screenPointToFixedPercent = (pointerEvent: { clientX: number; clientY: number }) =>
     screenPointToFixedPercentImpl(pointerEvent, element)
   const hasStageRect = () => !!ctx.value,
@@ -2406,6 +2408,7 @@ export function mountStage(mountOptions: any) {
   }
   const vacuumMaps = createVacuumMapsController(stageVacuumDeps(), syncVacuumMotion),
     vacuumMotion = createVacuumMotionController(stageVacuumDeps(), vacuumMaps),
+    vacuumFocusController = createVacuumFocusController(stageVacuumDeps()),
     // 石头位置轮询：结果放在独立映射里，不改状态事实源。只有当前 scope / 来源会话仍有效、
     // 扫地机仍在移动时才落盘，迟到或失效响应直接丢弃。
     roborockPoller = createRoborockPollerController(stageVacuumDeps(), syncVacuumMotion),
@@ -3387,6 +3390,7 @@ export function mountStage(mountOptions: any) {
   }
   function stageCameraMotionDeps() {
     return {
+      getVacuumFocusController: () => vacuumFocusController,
       get isRangeEditorOpen() {
         return ctx.isRangeEditorOpen
       },
@@ -3577,8 +3581,13 @@ export function mountStage(mountOptions: any) {
   function exitFocusMode(exitOptions: { immediate?: boolean; preserveCamera?: boolean } = {}) {
     return exitFocusModeCore(stageCameraMotionDeps(), exitOptions)
   }
-  function focusMarkerById(targetMarkerId: any, focusMode = 'runtime', isImmediate = false) {
-    return focusMarkerByIdCore(stageCameraMotionDeps(), targetMarkerId, focusMode, isImmediate)
+  function focusMarkerById(
+    targetMarkerId: any,
+    focusMode = 'runtime',
+    isImmediate = false,
+    vacuumFocusAnchorPoint: any = null,
+  ) {
+    return focusMarkerByIdCore(stageCameraMotionDeps(), targetMarkerId, focusMode, isImmediate, vacuumFocusAnchorPoint)
   }
   function activateMarker(activatedMarkerId: any, isShortcut = false) {
     return activateMarkerCore(stageCameraMotionDeps(), activatedMarkerId, isShortcut)
@@ -4938,6 +4947,9 @@ export function mountStage(mountOptions: any) {
       resolveLightState,
       restoreFocusWithin,
       revealFollowCamera,
+      updateVacuumFocusCamera: (moved: boolean) => vacuumFocusController.tick(moved),
+      clearVacuumFocus: () => vacuumFocusController.clear(),
+      vacuumFocusController,
       sceneBackgroundController,
       sceneCacheByKey,
       scratchQuaternion,
@@ -5082,6 +5094,7 @@ export function mountStage(mountOptions: any) {
       ;(cameraChanged || ctx.pageBehavior.hideIconsWhileRotating === true) && wakeSceneBackground()
     })
   cameraChangeUnsubscribe || controls.addEventListener('change', renderMarkerPositions)
+  controls.addEventListener?.('start', () => vacuumFocusController.clear())
   viewGestureHandle = installStageViewGestures({
     surface: canvasElement,
     controls: controls as unknown as {
@@ -5212,6 +5225,7 @@ export function mountStage(mountOptions: any) {
     presenceScene.dispose()
     presenceWaves.dispose()
     ctx.followVacuumId && stopVacuumFollow(false)
+    vacuumFocusController.clear()
     for (const roomTimeoutHandleRef of vacuumOverlayByKey.values()) clearTimeout(roomTimeoutHandleRef)
     vacuumOverlayByKey.clear()
     ctx.canEditLightRange = false
