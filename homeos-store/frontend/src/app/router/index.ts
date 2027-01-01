@@ -9,16 +9,19 @@ import {
 } from "@homeos/shared/router/stale-chunk";
 import { serverAuthState } from "@store/core/utils/session";
 import { hashScrollOffset } from "@store/core/utils/hash-scroll";
-// 跨域只走域根 barrel：admin 的会话态给后台闸门，storefront 的三个首屏页面给路由表。
-import { useAdminStore } from "@store/modules/admin/index";
-import { StoreLayout, HomeView, AuthView } from "@store/modules/storefront/index";
+// 跨域只走域根 barrel：商店布局给路由表；首页 / 认证页与后台会话态按路由懒加载。
+import { StoreLayout } from "@store/modules/storefront/index";
 import { resolveAdminGate } from "./admin-guard";
 import { probeSetupStatus, setupTokenFromHash } from "@store/core/utils/setup-status";
 import { useStoreToast } from "@store/core/utils/toast";
 
 /** 懒加载页面统一走「重试 + 有限次整页刷新」，预算键与主应用分开。 */
 const lazyPage = <T>(loader: () => Promise<T>) => lazyWithStaleChunkRecovery(loader, STORE_RELOAD_GUARD_KEY);
+/** 后台 store 只在真正进入后台路由时加载，避免把 admin 域拖进商店首屏。 */
+const loadAdminModule = lazyWithStaleChunkRecovery(() => import("@store/modules/admin/index"), STORE_RELOAD_GUARD_KEY);
 
+const HomeView = lazyPage(() => import("@store/modules/storefront/home/views/HomeView.vue"));
+const AuthView = lazyPage(() => import("@store/modules/storefront/auth/views/AuthView.vue"));
 const ProductsView = lazyPage(() => import("@store/modules/storefront/catalog/views/ProductsView.vue"));
 const ItemView = lazyPage(() => import("@store/modules/storefront/catalog/views/ItemView.vue"));
 const AccountView = lazyPage(() => import("@store/modules/storefront/account/views/AccountView.vue"));
@@ -97,12 +100,18 @@ const router = createRouter({
   },
 });
 
-/** 需要登录的页面在挂载之前拦掉。requiresAuth 只在服务端判定无会话时拦；useAdminStore() 在此安全，因为 pinia 先于 router 安装。 */
+/** 需要登录的页面在挂载之前拦掉。requiresAuth 只在服务端判定无会话时拦；后台 store 仅进入后台路由时才懒加载，避免首屏下载 admin 子图。 */
 router.beforeEach(async (to) => {
   // /setup 状态必须第一帧确定，否则骨架跳变。守卫里 probeSetupStatus 一次，视图 setup() 同步取快照。
   if (to.name === "setup") {
     await probeSetupStatus(setupTokenFromHash(to.hash));
   }
+  const meta = to.meta ?? {};
+  if (meta.requiresAuth === true && serverAuthState() === "guest") {
+    return { path: "/user/authentication/login", replace: true };
+  }
+  if (meta.area !== "admin") return true;
+  const { useAdminStore } = await loadAdminModule();
   const admin = useAdminStore();
   return resolveAdminGate(to, {
     serverAuthState,

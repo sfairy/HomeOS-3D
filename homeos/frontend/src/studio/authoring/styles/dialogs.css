@@ -2,8 +2,7 @@
    （它对这条选择器重定义了 width / max-height / border / border-radius / color /
    background / box-shadow，且作为打包 CSS 在文档里晚于本文件，同优先级下由它胜出）。
    这里保留的是不与之冲突的项（定位、内边距、滚动），以及万一打包 CSS 未加载时的兜底。
-   实证清单见 `docs/analysis/cleanup-2026-12-06/css-overrides.md`（工具：
-   `docs/analysis/tools/css-override-audit.mjs`）。改这里的外观属性不会生效，别白改。 */
+   改这里的外观属性不会生效，别白改。 */
 .scale-dialog {
   position: fixed;
   inset: 0;

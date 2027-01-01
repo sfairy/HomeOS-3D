@@ -98,6 +98,8 @@ MODULES: tuple[str, ...] = (
     "maintenance_selftest",
     "upstream_1931_selftest",
     "homeos_101_selftest",
+    "schema_startup_selftest",
+    "state_delta_cache_selftest",
 )
 
 

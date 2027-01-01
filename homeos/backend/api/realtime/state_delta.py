@@ -5,6 +5,7 @@ import logging
 import math
 import os
 import time
+from collections import OrderedDict
 from typing import Any
 
 from ..platform.entity.domain import get_entity_domain
@@ -14,26 +15,29 @@ logger = logging.getLogger("homeos.realtime.push_support")
 DELTA_ATTR_SKIP = frozenset({"last_changed", "last_updated", "last_reported"})
 _DELTA_DIFF_CACHE_TTL_MS = 80
 _DELTA_DIFF_CACHE_MAX = 4096
-#: 插入时最多顺手清掉多少个已过期条目（避免一次大扫除把热条目也丢掉）
-_DELTA_DIFF_PRUNE_BATCH = 64
-_delta_cache: dict[str, dict[str, Any]] = {}
+_delta_cache: OrderedDict[str, dict[str, Any]] = OrderedDict()
 
 
 def _store_delta_cache_entry(cache_key: str, diff: dict[str, Any], now: float) -> None:
-    if len(_delta_cache) < _DELTA_DIFF_CACHE_MAX:
-        _delta_cache[cache_key] = diff
-        return
-    pruned = 0
-    for stale_key in list(_delta_cache.keys()):
-        if pruned >= _DELTA_DIFF_PRUNE_BATCH:
-            break
-        cached_entry = _delta_cache.get(stale_key)
-        if cached_entry is not None and cached_entry["expiresAt"] <= now:
-            del _delta_cache[stale_key]
-            pruned += 1
-    if len(_delta_cache) >= _DELTA_DIFF_CACHE_MAX:
-        _delta_cache.clear()
-    _delta_cache[cache_key] = diff
+    """按插入顺序做 O(1) 有界淘汰：过期从队首清、满容只丢最旧条目，不整表 clear。"""
+    cache = _delta_cache
+    # 写入时间单调递增且 TTL 固定，队首就是最早过期的一条；队首未过期说明后面都未过期。
+    if cache:
+        oldest_key = next(iter(cache))
+        if cache[oldest_key]["expiresAt"] <= now:
+            del cache[oldest_key]
+            while cache:
+                oldest_key = next(iter(cache))
+                if cache[oldest_key]["expiresAt"] > now:
+                    break
+                del cache[oldest_key]
+    # 同键重写移到队尾，保证条目顺序始终与 expiresAt 递增顺序一致。
+    if cache_key in cache:
+        cache.move_to_end(cache_key)
+    elif len(cache) >= _DELTA_DIFF_CACHE_MAX:
+        # 满容时只淘汰队首最旧条目（O(1)），绝不整表 clear() 冲掉热条目。
+        cache.popitem(last=False)
+    cache[cache_key] = diff
 
 
 def _values_shallow_equal(left: Any, right: Any) -> bool:
@@ -56,16 +60,32 @@ def pick_changed_attributes(
     new_attrs = new_attrs or {}
     changed: dict[str, Any] = {}
     removed: list[str] = []
-    for key in set(old_attrs) | set(new_attrs):
+    # 分两遍遍历旧/新属性字典，避免每个事件都构造 set(old) | set(new) 三个集合。
+    for key, old_value in old_attrs.items():
         if skip_keys and key in skip_keys:
             continue
-        old_value = old_attrs.get(key)
         new_value = new_attrs.get(key)
-        if not _values_shallow_equal(old_value, new_value):
-            if old_value is not None and new_value is None:
-                removed.append(key)
-            elif new_value is not None:
-                changed[key] = new_value
+        if old_value is new_value:
+            continue
+        if isinstance(old_value, (dict, list)) or isinstance(new_value, (dict, list)):
+            try:
+                if old_value == new_value:
+                    continue
+            except Exception:
+                pass
+        elif old_value == new_value:
+            continue
+        if old_value is not None and new_value is None:
+            removed.append(key)
+        elif new_value is not None:
+            changed[key] = new_value
+    for key, new_value in new_attrs.items():
+        if key in old_attrs:
+            continue
+        if skip_keys and key in skip_keys:
+            continue
+        if new_value is not None and not _values_shallow_equal(None, new_value):
+            changed[key] = new_value
     return (changed or None), (removed or None)
 
 

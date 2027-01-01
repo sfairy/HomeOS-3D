@@ -1053,8 +1053,12 @@ def _store_route_styles() -> None:
     """
 
 
+    import json
     import sys
+    import tempfile
     from dataclasses import dataclass
+    from pathlib import Path
+    from types import SimpleNamespace
     from typing import Any
 
     from ops.checks.selftests._selftest_harness import ROOT, check, report
@@ -1065,6 +1069,7 @@ def _store_route_styles() -> None:
         sys.path.insert(0, str(_STORE_BACKEND))
 
     from api.bootstrap.page_shell import (
+        AUTH_ROUTE_PATHS,
         HOME_ROUTE_PATHS,
         HOME_ROUTE_STYLES,
         ROUTE_STYLES_PLACEHOLDER,
@@ -1086,18 +1091,22 @@ def _store_route_styles() -> None:
 
     @dataclass
     class FakeRequest:
-        """`inject_route_styles` 只读 `request.url.path`，给一个同形的最小替身。"""
+        """`inject_route_styles` 只读 `request.url.path` 与 `request.app.state.settings`，给一个同形的最小替身。"""
 
         url: FakeUrl
+        app: Any = None
 
 
-    def request_for(path: str) -> Any:
-        """``inject_route_styles`` 要的是 ``Request``，而替身只实现 ``url.path``。
+    def request_for(path: str, shell_dir: Any = None) -> Any:
+        """``inject_route_styles`` 要的是 ``Request``，而替身只实现 ``url.path`` 与 settings 读取。
 
         返回 ``Any`` 而不是 ``FakeRequest``：给替身标注成真类型会逼着每个调用点去满足
         ``Request`` 的全部成员，而这里要验证的只有路径分流。
         """
-        return FakeRequest(url=FakeUrl(path=path))
+        app = None
+        if shell_dir is not None:
+            app = SimpleNamespace(state=SimpleNamespace(settings=SimpleNamespace(shell_dir=shell_dir)))
+        return FakeRequest(url=FakeUrl(path=path), app=app)
 
 
     def line_of(text: str, needle: str) -> int:
@@ -1154,6 +1163,121 @@ def _store_route_styles() -> None:
         check("HOME_ROUTE_STYLES 只声明一次 link", HOME_ROUTE_STYLES.count('<link') == 2, HOME_ROUTE_STYLES)
 
 
+    def test_route_preloads_by_group() -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            shell_dir = Path(tmp)
+            static_dir = shell_dir / 'static'
+            assets_dir = static_dir / 'assets'
+            assets_dir.mkdir(parents=True)
+            for name in ('auth-entry.js', 'auth-dep.js', 'home-entry.js'):
+                (assets_dir / name).write_text('//', encoding='utf-8')
+            (static_dir / 'route-preloads.json').write_text(
+                json.dumps(
+                    {
+                        'auth': [
+                            '/store-static/assets/auth-entry.js',
+                            '/store-static/assets/auth-dep.js',
+                        ],
+                        'home': ['/store-static/assets/home-entry.js'],
+                    }
+                ),
+                encoding='utf-8',
+            )
+
+            check(
+                "认证路由集合完整",
+                frozenset(
+                    f'/user/authentication/{mode}'
+                    for mode in ('login', 'register', 'forget', 'verify')
+                )
+                == AUTH_ROUTE_PATHS,
+                str(AUTH_ROUTE_PATHS),
+            )
+            for path in sorted(AUTH_ROUTE_PATHS):
+                rendered = inject_route_styles(TEMPLATE, request_for(path, shell_dir))
+                check(f"{path} 注入 auth modulepreload", 'modulepreload' in rendered)
+                check(f"{path} 预载 AuthView 及其静态依赖", 'auth-entry.js' in rendered and 'auth-dep.js' in rendered)
+                check(f"{path} 不预载 home 分组", 'home-entry.js' not in rendered)
+                check(f"{path} 不输出首页样式", 'store-home.css' not in rendered)
+                check(
+                    f"{path} 保留 modulepreload 属性",
+                    '<link rel="modulepreload" crossorigin href="/store-static/assets/auth-entry.js">' in rendered,
+                )
+                check(
+                    f"{path} 替换前后行数一致",
+                    len(rendered.splitlines()) == len(TEMPLATE.splitlines()),
+                )
+
+            home = inject_route_styles(TEMPLATE, request_for('/', shell_dir))
+            check("首页注入 home modulepreload", 'home-entry.js' in home and 'modulepreload' in home)
+            check("首页不预载 auth 分组", 'auth-entry.js' not in home)
+            check("首页仍输出 store-home.css", 'store-home.css' in home)
+            check(
+                "首页同时保留样式与预载",
+                'store-home.css' in home and 'home-entry.js' in home,
+            )
+
+            for path in ('/admin', '/setup', '/products', '/user/authentication', '/user/authentication/login/extra'):
+                rendered = inject_route_styles(TEMPLATE, request_for(path, shell_dir))
+                check(f"{path} 不注入任何 modulepreload", 'modulepreload' not in rendered)
+                check(
+                    f"{path} 空预载时行数一致",
+                    len(rendered.splitlines()) == len(TEMPLATE.splitlines()),
+                )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            shell_dir = Path(tmp)
+            (shell_dir / 'static').mkdir()
+            for path in ('/', '/user/authentication/login'):
+                rendered = inject_route_styles(TEMPLATE, request_for(path, shell_dir))
+                check(f"{path} 清单缺失时静默降级为空预载", 'modulepreload' not in rendered)
+                check(f"{path} 清单缺失时仍消费占位符", ROUTE_STYLES_PLACEHOLDER not in rendered)
+                check(
+                    f"{path} 清单缺失时行数一致",
+                    len(rendered.splitlines()) == len(TEMPLATE.splitlines()),
+                )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            shell_dir = Path(tmp)
+            static_dir = shell_dir / 'static'
+            assets_dir = static_dir / 'assets'
+            assets_dir.mkdir(parents=True)
+            (assets_dir / 'good.js').write_text('//', encoding='utf-8')
+            (assets_dir / 'dir').mkdir()
+            (static_dir / 'route-preloads.json').write_text(
+                json.dumps(
+                    {
+                        'auth': [
+                            '/store-static/assets/good.js',
+                            'https://evil.example/x.js',
+                            '/other-static/assets/good2.js',
+                            '/store-static/../secret.js',
+                            '/store-static/assets/missing.js',
+                            '/store-static/assets/../../outside.js',
+                            '/store-static/assets/good.js',
+                            '/store-static/assets/dir',
+                            '/store-static/assets/good.js?x=1',
+                        ]
+                    }
+                ),
+                encoding='utf-8',
+            )
+            rendered = inject_route_styles(
+                TEMPLATE, request_for('/user/authentication/register', shell_dir)
+            )
+            check("非法 URL 全部被拒绝且只保留有效条目", rendered.count('modulepreload') == 1, rendered)
+            check("只保留合法 good.js", 'href="/store-static/assets/good.js"' in rendered)
+            for rejected in (
+                'evil.example',
+                'good2.js',
+                'missing.js',
+                'outside.js',
+                'dir"',
+                'good.js?x=1',
+            ):
+                check(f"拒绝非法预载地址：{rejected}", rejected not in rendered)
+
+
     def test_dev_server_injects_same_markup() -> None:
         """dev（Vite 直出）必须与后端注入同一份标记。
 
@@ -1184,8 +1308,9 @@ def _store_route_styles() -> None:
         test_other_routes_get_nothing()
         test_missing_placeholder_degrades()
         test_home_styles_shape()
+        test_route_preloads_by_group()
         test_dev_server_injects_same_markup()
-        report("商店页面外壳（路由样式注入）")
+        report("商店页面外壳（路由样式与预载注入）")
         return 0
     main()
 

@@ -27,6 +27,7 @@ import { createEntityOptimisticState } from '@/modules/entities/model/store/opti
 import { clearColdFetchMissing, fetchEntitiesByIds, fetchEntityById } from '@/modules/entities/model/cold-fetch'
 import { getPendingListenerCount, getStateListenerStats } from '@/modules/entities/model/state'
 import { applyEntityStateUpdate } from './ws'
+import type { EntityStateUpdateDeps } from './ws'
 import type { WsDeltaChange } from '@/modules/entities/model/state'
 import {
   shouldNotifyStateChange,
@@ -283,11 +284,16 @@ export const useEntitiesStore = defineStore('entities', () => {
     rollbackAllOptimistic: () => 0,
     confirmOptimisticAfterResync: () => 0,
   }
+  const patchProjectionsFromChangesAdapter = (changes: Array<{ entity_id: string }>) =>
+    patchProjectionsFromChanges(changes, entities)
+  let cachedStateUpdateDeps: EntityStateUpdateDeps | null = null
   /**
-   * 构建状态更新依赖对象（供 updateState 和 updateStatesBatch 共用）
+   * 构建状态更新依赖对象（供 updateState 和 updateStatesBatch 共用）。
+   * 热路径缓存单例：动态能力经 getter 读取最新值，避免每条 WS 更新重复分配对象与闭包。
    */
-  function buildStateUpdateDeps() {
-    return {
+  function buildStateUpdateDeps(): EntityStateUpdateDeps {
+    if (cachedStateUpdateDeps) return cachedStateUpdateDeps
+    cachedStateUpdateDeps = {
       entities,
       totalCount,
       get entityVisible() {
@@ -299,33 +305,20 @@ export const useEntitiesStore = defineStore('entities', () => {
       get clearOptimistic() {
         return optimisticRef.clearOptimistic
       },
-      get scheduleRebuildDerived() {
-        return scheduleRebuildDerived
-      },
-      get patchDerivedChanges() {
-        return patchDerivedChanges
-      },
-      get patchProjectionsFromChanges() {
-        return (changes: Array<{ entity_id: string }>) => patchProjectionsFromChanges(changes, entities)
-      },
+      scheduleRebuildDerived,
+      patchDerivedChanges,
+      patchProjectionsFromChanges: patchProjectionsFromChangesAdapter,
       entitiesCacheHydrated,
-      get schedulePersistEntityCache() {
-        return schedulePersistEntityCache
-      },
-      get markEntityCacheDirty() {
-        return markEntityCacheDirty
-      },
+      schedulePersistEntityCache,
+      markEntityCacheDirty,
       haStateChanged,
       shouldNotifyStateChange,
       resolveListenerOldState,
       logger,
-      get bumpEntityStateRevision() {
-        return bumpEntityStateRevision
-      },
-      get bumpEntityStateRevisionBatch() {
-        return bumpEntityStateRevisionBatch
-      },
+      bumpEntityStateRevision,
+      bumpEntityStateRevisionBatch,
     }
+    return cachedStateUpdateDeps
   }
 
   /**
@@ -509,7 +502,7 @@ export const useEntitiesStore = defineStore('entities', () => {
     emitStateListeners,
     // REST 回填覆盖缓存时同步维护派生索引与投影
     patchDerivedChanges,
-    patchProjectionsFromChanges: (changes) => patchProjectionsFromChanges(changes, entities),
+    patchProjectionsFromChanges: patchProjectionsFromChangesAdapter,
     isEntityAllowed: (entityId: string) => useAuthStore().isEntityAllowed(entityId),
     isAuthenticated: () => useAuthStore().isAuthenticated,
     isHaConnected: () => connected.value,

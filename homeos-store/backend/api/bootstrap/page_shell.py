@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path, PurePosixPath
+
 from fastapi import Request
 
 ROUTE_STYLES_PLACEHOLDER = '<!--{{ROUTE_STYLES}}-->'
@@ -28,6 +31,68 @@ STYLES_TIMEOUT_ATTR = 'data-styles-timeout-ms'
 
 #: 首页专属样式表路径（与前端 vite dev 注入的片段逐字一致）。
 HOME_ROUTE_STYLE_PATH = '/store-static/store-home.css'
+
+#: 构建期生成的路由预载清单（`<shell_dir>/static/route-preloads.json`）。
+ROUTE_PRELOADS_FILENAME = 'route-preloads.json'
+ROUTE_PRELOAD_URL_PREFIX = '/store-static/'
+#: 认证页路由（懒加载 AuthView）路径集合。
+AUTH_ROUTE_PATHS = frozenset(
+    f'/user/authentication/{mode}' for mode in ('login', 'register', 'forget', 'verify')
+)
+
+
+def _route_preload_group(path: str) -> str | None:
+    if path in HOME_ROUTE_PATHS:
+        return 'home'
+    if path in AUTH_ROUTE_PATHS:
+        return 'auth'
+    return None
+
+
+def _route_preload_links(request: Request, group: str | None) -> str:
+    """按清单分组生成 modulepreload 标签；清单缺失、旧产物或非法路径时静默降级为空。"""
+    if not group:
+        return ''
+    settings = getattr(_app_state(request), 'settings', None)
+    shell_dir = getattr(settings, 'shell_dir', None)
+    if shell_dir is None:
+        return ''
+    static_dir = Path(shell_dir) / 'static'
+    try:
+        manifest = json.loads(
+            (static_dir / ROUTE_PRELOADS_FILENAME).read_text(encoding='utf-8')
+        )
+    except (OSError, ValueError, TypeError):
+        return ''
+    urls = manifest.get(group) if isinstance(manifest, dict) else None
+    if not isinstance(urls, list):
+        return ''
+    links: list[str] = []
+    seen: set[str] = set()
+    for url in urls:
+        if not isinstance(url, str) or not url.startswith(ROUTE_PRELOAD_URL_PREFIX):
+            continue
+        if url in seen:
+            continue
+        relative = url[len(ROUTE_PRELOAD_URL_PREFIX) :]
+        posix = PurePosixPath(relative)
+        if (
+            not relative
+            or relative.startswith('/')
+            or any(part in ('..', '') for part in posix.parts)
+            or '?' in relative
+            or '#' in relative
+        ):
+            continue
+        try:
+            candidate = (static_dir / Path(*posix.parts)).resolve()
+            if not candidate.is_relative_to(static_dir.resolve()) or not candidate.is_file():
+                continue
+        except OSError:
+            continue
+        seen.add(url)
+        links.append(f'<link rel="modulepreload" crossorigin href="{url}">')
+    return ''.join(links)
 
 
 def _app_state(request):
@@ -89,5 +154,6 @@ def inject_route_styles(text: str, request: Request) -> str:
                 f'href="{HOME_ROUTE_STYLE_PATH}"',
                 f'href="{versioned}"',
             )
-    return text.replace(ROUTE_STYLES_PLACEHOLDER, styles)
+    preloads = _route_preload_links(request, _route_preload_group(path))
+    return text.replace(ROUTE_STYLES_PLACEHOLDER, styles + preloads)
 

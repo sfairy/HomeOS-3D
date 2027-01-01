@@ -43,19 +43,48 @@ export const INSPECTOR_GROUP_META: Readonly<Record<string, { icon: string; keywo
     interaction: { icon: 'cursor-default-gesture-outline', keywords: ['交互', '行为', '手势', '旋转', '闲置'] },
   })
 
-const navigationEditBindingByComponentId = new Map()
+interface InspectorEditBinding {
+  view: any
+  handleEditEvent: any
+  unsubscribe: any
+  projectId: string
+}
+
+const navigationEditBindingByComponentId = new Map<any, InspectorEditBinding>()
+const popupEditBindingByComponentId = new Map<any, InspectorEditBinding>()
+const inspectorRemovalCleanupDocs = new WeakSet<object>()
+
+function safelyUnsubscribe(binding: InspectorEditBinding | undefined) {
+  try {
+    binding?.unsubscribe?.()
+  } catch {
+    /* 清理路径异常隔离：单个订阅取消失败不能阻断其余释放 */
+  }
+}
+
+function componentIdKeys(componentId: any): any[] {
+  if (typeof componentId === 'string') return [componentId]
+  const stringId = String(componentId)
+  return stringId === componentId ? [componentId] : [componentId, stringId]
+}
+
 /** 导航位置（分类栏 / 楼层栏拖拽）的编辑事件订阅：按控件 id 去重，视图不变则只换处理器。 */
-export function bindNavigationEditEvents(componentId: any, editorView: any, handleEditEvent: any) {
+export function bindNavigationEditEvents(componentId: any, editorView: any, handleEditEvent: any, projectId = '') {
   const existingBinding = navigationEditBindingByComponentId.get(componentId)
-  if (existingBinding?.view === editorView) {
+  if (existingBinding && existingBinding.view === editorView) {
     existingBinding.handleEditEvent = handleEditEvent
+    existingBinding.projectId = projectId || ''
     return
   }
-  existingBinding?.unsubscribe?.()
-  const navigationEditBinding = {
+  if (existingBinding) {
+    navigationEditBindingByComponentId.delete(componentId)
+    safelyUnsubscribe(existingBinding)
+  }
+  const navigationEditBinding: InspectorEditBinding = {
     view: editorView,
     handleEditEvent: handleEditEvent,
-    unsubscribe: null as any,
+    unsubscribe: null,
+    projectId: projectId || '',
   }
   navigationEditBindingByComponentId.set(componentId, navigationEditBinding)
   navigationEditBinding.unsubscribe = editorView?.subscribeEdit?.((editEvent: any) => {
@@ -63,23 +92,98 @@ export function bindNavigationEditEvents(componentId: any, editorView: any, hand
   })
 }
 
-const popupEditBindingByComponentId = new Map()
 /** 弹窗检查器专属的编辑事件订阅：与导航位置订阅各自独立，互不覆盖。 */
-export function bindPopupEditEvents(componentId: any, editorView: any, handleEditEvent: any) {
+export function bindPopupEditEvents(componentId: any, editorView: any, handleEditEvent: any, projectId = '') {
   const existingBinding = popupEditBindingByComponentId.get(componentId)
-  if (existingBinding?.view === editorView) {
+  if (existingBinding && existingBinding.view === editorView) {
     existingBinding.handleEditEvent = handleEditEvent
+    existingBinding.projectId = projectId || ''
     return
   }
-  existingBinding?.unsubscribe?.()
-  const popupEditBinding = {
+  if (existingBinding) {
+    popupEditBindingByComponentId.delete(componentId)
+    safelyUnsubscribe(existingBinding)
+  }
+  const popupEditBinding: InspectorEditBinding = {
     view: editorView,
     handleEditEvent: handleEditEvent,
-    unsubscribe: null as any,
+    unsubscribe: null,
+    projectId: projectId || '',
   }
   popupEditBindingByComponentId.set(componentId, popupEditBinding)
   popupEditBinding.unsubscribe = editorView?.subscribeEdit?.((editEvent: any) => {
     popupEditBindingByComponentId.get(componentId)?.handleEditEvent?.(editEvent)
+  })
+}
+
+/** 解绑单个控件的导航与弹窗编辑订阅（幂等，单个取消失败不影响其余）。 */
+export function unbindInspectorComponent(componentId: any) {
+  if (componentId === undefined || componentId === null) return
+  for (const bindingMap of [navigationEditBindingByComponentId, popupEditBindingByComponentId]) {
+    for (const key of componentIdKeys(componentId)) {
+      const binding = bindingMap.get(key)
+      if (!binding) continue
+      bindingMap.delete(key)
+      safelyUnsubscribe(binding)
+    }
+  }
+}
+
+/** 项目切换时解绑其他项目的编辑绑定，并清掉不属于当前项目的户型载入状态。 */
+export function pruneInspectorStateForProject(activeProjectId: string) {
+  const active = activeProjectId || ''
+  for (const bindingMap of [navigationEditBindingByComponentId, popupEditBindingByComponentId]) {
+    for (const [componentId, binding] of [...bindingMap.entries()]) {
+      if ((binding.projectId || '') === active) continue
+      bindingMap.delete(componentId)
+      safelyUnsubscribe(binding)
+    }
+  }
+  const prefix = active + '/'
+  for (const key of [...sceneStateByKey.keys()]) {
+    if (!key.startsWith(prefix)) sceneStateByKey.delete(key)
+  }
+}
+
+/** 编辑器整体卸载时释放全部检查器绑定与本地状态。 */
+export function disposeInspectorState() {
+  for (const bindingMap of [navigationEditBindingByComponentId, popupEditBindingByComponentId]) {
+    for (const [componentId, binding] of [...bindingMap.entries()]) {
+      bindingMap.delete(componentId)
+      safelyUnsubscribe(binding)
+    }
+  }
+  sceneStateByKey.clear()
+  lastOpenInspectorGroupByComponent.clear()
+  inspectorJumpState.query = ''
+  inspectorJumpState.focused = false
+  inspectorJumpState.lastComponentId = ''
+}
+
+/** 订阅 3D 组件移除事件：移除后立即解绑其编辑订阅并清掉对应本地状态（同一文档只安装一次）。 */
+export function installInspectorRemovalCleanup(ownerDocument: any) {
+  if (
+    !ownerDocument ||
+    typeof ownerDocument.addEventListener !== 'function' ||
+    inspectorRemovalCleanupDocs.has(ownerDocument)
+  ) {
+    return
+  }
+  inspectorRemovalCleanupDocs.add(ownerDocument)
+  ownerDocument.addEventListener('hb-i3d-component-removed', (event: any) => {
+    const detail = event?.detail || {}
+    const componentId = detail.componentId
+    if (componentId === undefined || componentId === null) return
+    const projectId = typeof detail.projectId === 'string' ? detail.projectId : ''
+    unbindInspectorComponent(componentId)
+    sceneStateByKey.delete(`${projectId}/${componentId}`)
+    lastOpenInspectorGroupByComponent.delete(String(componentId))
+    if (typeof componentId !== 'string') lastOpenInspectorGroupByComponent.delete(componentId)
+    if (inspectorJumpState.lastComponentId === String(componentId)) {
+      inspectorJumpState.lastComponentId = ''
+      inspectorJumpState.query = ''
+      inspectorJumpState.focused = false
+    }
   })
 }
 

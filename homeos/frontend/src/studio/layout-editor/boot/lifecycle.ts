@@ -74,6 +74,7 @@ import { floorplanAutoDiagramExportResolution } from '../floorplan-auto-diagram-
 
 import { createEditorResources } from '@/studio/platform/editor-resources'
 import { createLegacyScope } from '@/studio/platform/legacy-scope'
+import { disposeInspectorState } from '../../bridge/editor-inspector-state'
 import { runEditorTeardown } from './teardown'
 import type { AssetManagementDeps } from '../assets/management'
 import {
@@ -4545,6 +4546,7 @@ export function bootEditor(): void {
       scope.dispose()
       resetEditorFacade()
       recoverySaveAttempts = []
+      disposeInspectorState()
     }
   }
   activeEditorController = {

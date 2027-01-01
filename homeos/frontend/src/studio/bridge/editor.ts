@@ -56,6 +56,9 @@ import {
   inspectorJumpState,
   bindNavigationEditEvents,
   bindPopupEditEvents,
+  unbindInspectorComponent,
+  pruneInspectorStateForProject,
+  installInspectorRemovalCleanup,
   sceneStateByKey,
   requestInteraction3dScene,
 } from './editor-inspector-state'
@@ -224,6 +227,10 @@ function appendImmersiveControls(
 
 const inspectorAbortByHost = new WeakMap()
 export function renderInteraction3dInspector(hostElement: any, targetComponent: any, editorOptions: any) {
+  const activeProjectId = editorOptions.document?.projectId || ''
+  const ownerDocument = hostElement?.ownerDocument ?? (typeof document !== 'undefined' ? document : null)
+  if (ownerDocument) installInspectorRemovalCleanup(ownerDocument)
+  pruneInspectorStateForProject(activeProjectId)
   inspectorAbortByHost.get(hostElement)?.abort()
   const inspectorAbortController = new AbortController()
   inspectorAbortByHost.set(hostElement, inspectorAbortController)
@@ -240,6 +247,9 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     () => {
       for (const timer of inspectorTimers) window.clearTimeout(timer)
       inspectorTimers.clear()
+      if (targetComponent?.id !== undefined && targetComponent?.id !== null) {
+        unbindInspectorComponent(targetComponent.id)
+      }
     },
     { once: true },
   )
@@ -1326,7 +1336,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     if (editEvent?.action === 'navigation-position') applyDraggedNavigationPosition(editEvent)
   }
 
-  if (editorView) bindNavigationEditEvents(targetComponent.id, editorView, handleNavigationEditEvent)
+  if (editorView) bindNavigationEditEvents(targetComponent.id, editorView, handleNavigationEditEvent, activeProjectId)
   const isNavigationEditing = !!editorView?.navigationEditing,
     dragNavigationButton = createElement(
       'button',
@@ -1350,7 +1360,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       const activeView = await ensureEditorView()
       if (!activeView) return
 
-      bindNavigationEditEvents(targetComponent.id, activeView, handleNavigationEditEvent)
+      bindNavigationEditEvents(targetComponent.id, activeView, handleNavigationEditEvent, activeProjectId)
       activeView.setNavigationEditing!(!activeView.navigationEditing)
       renderInteraction3dInspector(hostElement, targetComponent, editorOptions)
     } catch (navigationEditingError: any) {
@@ -2864,7 +2874,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     if (Number.isFinite(editEvent.x) && Number.isFinite(editEvent.y))
       syncPreset({ x: Number(editEvent.x), y: Number(editEvent.y) })
   }
-  if (editorView) bindPopupEditEvents(targetComponent.id, editorView, handlePopupEditEvent)
+  if (editorView) bindPopupEditEvents(targetComponent.id, editorView, handlePopupEditEvent, activeProjectId)
   for (const [popupPresetKey, popupPresetLabel] of [
     ['general', '通用弹窗'],
     ['camera', '摄像头弹窗'],
@@ -3155,7 +3165,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       try {
         const activeView = await ensureEditorView()
         if (!activeView) return
-        bindPopupEditEvents(targetComponent.id, activeView, handlePopupEditEvent)
+        bindPopupEditEvents(targetComponent.id, activeView, handlePopupEditEvent, activeProjectId)
         if (isPopupPresetEditing()) {
           await activeView.setPopupEditing?.(false)
         } else {

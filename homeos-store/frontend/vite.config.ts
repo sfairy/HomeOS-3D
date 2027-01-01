@@ -187,6 +187,60 @@ function devRouteStylesPlugin(): Plugin {
   };
 }
 
+/** 路由级 chunk 清单：首屏入口不直接 import 的页面，由后端按路径注入 modulepreload。 */
+const ROUTE_PRELOAD_ENTRIES: Record<string, string> = {
+  home: path.join(storeSrc, "modules/storefront/home/views/HomeView.vue"),
+  auth: path.join(storeSrc, "modules/storefront/auth/views/AuthView.vue"),
+};
+
+/**
+ * 构建期生成 route-preloads.json：把路由懒加载入口 chunk 及其静态依赖收集成按组清单，
+ * 交给商店后端 `page_shell.py` 在对应 HTML 路由里注入 `<link rel="modulepreload">`。
+ */
+function routePreloadPlugin(): Plugin {
+  return {
+    name: "homeos-store-route-preloads",
+    apply: "build",
+    writeBundle(options, bundle) {
+      const outDir = options.dir ? path.resolve(options.dir) : buildOutDir;
+      const chunks = Object.entries(bundle).filter(([, item]) => item.type === "chunk");
+      const normalize = (raw: string) => path.resolve(raw.split("?")[0]);
+
+      const findEntryChunk = (entryPath: string) => {
+        const found = chunks.find(([, item]) => {
+          const facade = (item as { facadeModuleId?: string | null }).facadeModuleId;
+          return Boolean(facade && normalize(facade) === path.resolve(entryPath));
+        });
+        return found?.[1] as (typeof chunks)[number][1] | undefined;
+      };
+
+      const collectUrls = (chunk: any, seen: Set<string>): string[] => {
+        if (seen.has(chunk.fileName)) return [];
+        seen.add(chunk.fileName);
+        const urls = [`${BUILD_BASE}${chunk.fileName}`];
+        for (const imported of chunk.imports || []) {
+          const dependency = bundle[imported];
+          if (dependency && dependency.type === "chunk") urls.push(...collectUrls(dependency, seen));
+        }
+        return urls;
+      };
+
+      const groups: Record<string, string[]> = {};
+      for (const [group, entryPath] of Object.entries(ROUTE_PRELOAD_ENTRIES)) {
+        const entryChunk = findEntryChunk(entryPath);
+        if (!entryChunk) {
+          throw new Error(
+            `route-preloads：未找到 ${group} 入口 chunk（${path.relative(storeRoot, entryPath)}），路由分包可能失效`,
+          );
+        }
+        groups[group] = collectUrls(entryChunk, new Set());
+      }
+      fs.mkdirSync(outDir, { recursive: true });
+      fs.writeFileSync(path.join(outDir, "route-preloads.json"), JSON.stringify(groups, null, 2) + "\n", "utf8");
+    },
+  };
+}
+
 /** dev 下补首次初始化跳转（生产由后端 pages.py 做 302，Vite 直出外壳时不会走那段）。 */
 function devSetupRedirectPlugin(): Plugin {
   const STORE_BACKEND = "http://127.0.0.1:8802";
@@ -378,6 +432,7 @@ export default defineConfig(({ command }) => {
       devSetupRedirectPlugin(),
       placeShellPlugin(),
       devRouteStylesPlugin(),
+      routePreloadPlugin(),
       classicIifePlugin(),
       assertSceneStaticPlugin(),
       compatStylesPlugin(),

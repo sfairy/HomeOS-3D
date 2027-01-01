@@ -18,6 +18,7 @@ from shared_py.persistence.schema_core import (
     IntegrityReport,
     SchemaError,
     ensure_schema,
+    listed_index_names,
     missing_schema_objects,
     validate_database,
 )
@@ -49,9 +50,25 @@ def prepare_schema(settings: Settings, *, metadata: MetaData, log_metadata: Meta
     log_database = LogDatabase(settings.log_database_url)
     log_path = log_database_path(settings.data_dir)
 
+    def _repair_missing_indexes(engine, target_metadata: MetaData) -> None:
+        """``create_all`` 对已存在的表整表跳过，缺索引不会自动补；按元数据逐个补建缺失索引。"""
+        from sqlalchemy import inspect
+
+        inspector = inspect(engine)
+        live_tables = set(inspector.get_table_names())
+        for table in target_metadata.tables.values():
+            if table.name not in live_tables or not table.indexes:
+                continue
+            live_indexes = listed_index_names(inspector, table.name)
+            for index in table.indexes:
+                if index.name and index.name not in live_indexes:
+                    index.create(engine, checkfirst=True)
+
     def _create_schemas() -> None:
         ensure_schema(metadata, database.engine)
         ensure_schema(log_metadata, log_database.engine)
+        _repair_missing_indexes(database.engine, metadata)
+        _repair_missing_indexes(log_database.engine, log_metadata)
 
     try:
         report = run_migrations(
@@ -81,11 +98,16 @@ def prepare_schema(settings: Settings, *, metadata: MetaData, log_metadata: Meta
             if missing:
                 raise SchemaError("check 模式发现库结构缺口（未做任何修改）：\n  - " + "\n  - ".join(missing))
         else:
-            _create_schemas()
+            # 正常启动时库结构已完整：先只读检查，无缺口就不执行 create_all 的反射/DDL；
+            # 仅当确实缺表/列/索引时才按需补建并复查，避免每次启动重复两轮建表检查。
             missing = missing_schema_objects(database.engine, metadata)
             missing += missing_schema_objects(log_database.engine, log_metadata)
             if missing:
-                raise SchemaError("库结构与 ORM 元数据不一致：\n  - " + "\n  - ".join(missing))
+                _create_schemas()
+                missing = missing_schema_objects(database.engine, metadata)
+                missing += missing_schema_objects(log_database.engine, log_metadata)
+                if missing:
+                    raise SchemaError("库结构与 ORM 元数据不一致：\n  - " + "\n  - ".join(missing))
             # 老库把日志行留在 ``homeos.db`` 里：搬到日志库后清空原表（表结构保留）。必须在两个库都建好表之后做，且分块提交 —— 大表（实测最坏 12M 行）中断后下次启动会从断点继续。
             moved = move_legacy_rows(settings.database_path, log_path, logger=LOGGER)
             if moved:
