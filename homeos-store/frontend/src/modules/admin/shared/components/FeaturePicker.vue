@@ -25,6 +25,7 @@ const open = ref(false);
 const search = ref("");
 
 const selected = computed(() => props.modelValue || []);
+const selectedSet = computed(() => new Set(selected.value));
 
 const matched = computed(() => {
   const term = search.value.trim().toLowerCase();
@@ -37,21 +38,25 @@ const matched = computed(() => {
   );
 });
 
-/** 接口下发的分组优先，未覆盖的分组按出现顺序补在末尾。 */
+/** 接口下发的分组优先，未覆盖的分组按出现顺序补在末尾；一次遍历完成分组。 */
 const blocks = computed(() => {
   const base = catalog.groups.length ? [...catalog.groups] : [{ key: "base", label: "基础能力" }];
   const known = new Set(base.map((group) => group.key));
+  const grouped = new Map<string, typeof catalog.items>();
   for (const item of matched.value) {
-    if (!item.group || known.has(item.group)) continue;
-    known.add(item.group);
-    base.push({ key: item.group, label: item.groupLabel || item.group });
+    const key = item.group || "base";
+    if (item.group && !known.has(item.group)) {
+      known.add(item.group);
+      base.push({ key: item.group, label: item.groupLabel || item.group });
+    }
+    let bucket = grouped.get(key);
+    if (!bucket) {
+      bucket = [];
+      grouped.set(key, bucket);
+    }
+    bucket.push(item);
   }
-  return base
-    .map((group) => ({
-      group,
-      items: matched.value.filter((item) => (item.group || "base") === group.key),
-    }))
-    .filter((block) => block.items.length);
+  return base.map((group) => ({ group, items: grouped.get(group.key) || [] })).filter((block) => block.items.length);
 });
 
 const summary = computed(() => {
@@ -161,7 +166,7 @@ watch(open, (isOpen) => {
 
 onMounted(() => {
   // 词表没拉到就打开选择器 → 列表空着，管理员会以为「没有功能码可选」。这里只记一条日志（面板本身已有 loading 态，且打开时会重试），但绝不静默。
-  if (!catalog.items.length) void catalog.load().catch(logAndIgnore("后台功能码词表"));
+  if (!catalog.loaded) void catalog.load().catch(logAndIgnore("后台功能码词表"));
 });
 
 onBeforeUnmount(() => {
@@ -204,7 +209,7 @@ defineExpose({ close });
           <label v-for="item in block.items" :key="item.code" class="feature-option">
             <input
               :type="multiple ? 'checkbox' : 'radio'"
-              :checked="selected.includes(item.code)"
+              :checked="selectedSet.has(item.code)"
               :value="item.code"
               @change="toggleCode(item.code)"
             />

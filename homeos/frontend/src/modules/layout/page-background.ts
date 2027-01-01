@@ -177,34 +177,6 @@ export function normalizePageBackground(raw: unknown): PageBackground {
   }
 }
 
-/** 计算渲染用的 CSS（宿主直接铺到背景层上）。渲染器改用 `img` / `canvas` 子节点，本函数只保留给侧边栏/测试这类「没有组件盒」的宿主使用；`box` 缺省时由 CSS 铺满宿主。 */
-export function pageBackgroundCss(
-  background: PageBackground,
-  imageUrl: string | null,
-  box?: PageBackgroundPosition,
-): Record<string, string> | null {
-  if (!imageUrl) return null
-  const style: Record<string, string> = {
-    backgroundImage: `url('${imageUrl}')`,
-    backgroundSize: '100% 100%',
-    backgroundRepeat: 'no-repeat',
-    backgroundPosition: '0 0',
-    opacity: String(clampNumberWithFallback(background.opacity, 0, 1, DEFAULT_PAGE_BACKGROUND_OPACITY)),
-  }
-  if (box) {
-    style.left = `${box.x}px`
-    style.top = `${box.y}px`
-    style.width = `${box.width}px`
-    style.height = `${box.height}px`
-  }
-  return style
-}
-
-/** 两份配置是否等价（保存前跳过无变化写入）。 */
-export function samePageBackground(left: unknown, right: unknown): boolean {
-  return JSON.stringify(normalizePageBackground(left)) === JSON.stringify(normalizePageBackground(right))
-}
-
 /** 从任意值读出「自由布局的像素盒」；非法（缺字段 / 非正尺寸）返回 `undefined`。两处口径必须一致 —— 一边放宽、一边收紧时，检查器会显示一个「渲染层拒绝应用」的位置，用户拖动却看不到变化。 */
 export function readPosition(value: unknown): PageBackgroundPosition | undefined {
   if (!value || typeof value !== 'object') return undefined

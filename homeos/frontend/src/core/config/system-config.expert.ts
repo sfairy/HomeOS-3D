@@ -93,6 +93,10 @@ const FIELD_APPLY_SCOPE = {
   accentColor: 'frontendHot',
   screensaverEnabled: 'frontendHot',
   screensaverIdleMs: 'frontendHot',
+  style: 'frontendHot',
+  palette: 'frontendHot',
+  motion: 'frontendHot',
+  scene: 'frontendHot',
   scale: 'frontendHot',
   scaleBaseHeight: 'frontendHot',
   defaultMode: 'frontendHot',
@@ -220,12 +224,14 @@ const HINT_TEXT: Record<string, string> = {
     '主内容区域垂直偏移量，正数下移、负数上移（视口高度百分比）。推荐 0',
   'settings.systemConfig.fieldHint.criticalDomains':
     '逗号分隔 domain，如 light,switch；这些域的状态变更即时推送，不进入批处理',
-  'settings.systemConfig.fieldHint.defaultMode': '屏保唤醒后默认展示的模式。推荐「随机切换」',
+  'settings.systemConfig.fieldHint.defaultMode':
+    '屏保唤醒后默认展示的模式，仅在经典样式且启用天气锁屏时生效。推荐「随机切换」',
   'settings.systemConfig.fieldHint.emergencyCooldownSec': '紧急求助按钮触发后在此时间内重复点击不再重复发送。推荐 60',
-  'settings.systemConfig.fieldHint.enableWeatherMode': '开启后屏保可在时钟和天气锁屏之间切换展示。默认关闭',
+  'settings.systemConfig.fieldHint.enableWeatherMode':
+    '仅经典样式生效；开启后屏保可在时钟和天气锁屏之间切换展示。默认关闭',
   'settings.systemConfig.fieldHint.instantEnter': '开启后进入锁屏跳过 1 秒渐显动画，墙屏推荐开启。默认开启',
   'settings.systemConfig.fieldHint.instantLeave': '开启后触屏唤醒快速离开锁屏（约 120ms）。默认开启',
-  'settings.systemConfig.fieldHint.brightness': '锁屏态视觉亮度（0.3~1，1 为不降）。首帧绘完后生效。默认 1',
+  'settings.systemConfig.fieldHint.brightness': '锁屏态视觉亮度（0.3~1，1 为不降），保存后立即生效。默认 1',
   'settings.systemConfig.fieldHint.entityCacheEnabled': '开启后在浏览器本地缓存实体数据，减少重复请求。推荐开启',
   'settings.systemConfig.fieldHint.entityCacheMaxAgeMs':
     '浏览器本地实体缓存的有效时长，过期后自动刷新。推荐 86400000（24小时）',
@@ -336,9 +342,15 @@ const HINT_TEXT: Record<string, string> = {
   'settings.systemConfig.fieldHint.scaleBaseHeight': '整页等比缩放的设计基准高度（像素）。推荐 1024',
   'settings.systemConfig.fieldHint.scaleBaseWidth':
     '整页等比缩放的设计基准宽度（像素），需与中控屏幕分辨率协调。推荐 1366',
-  'settings.systemConfig.fieldHint.screensaverEnabled': '开启后空闲超时自动进入锁屏屏保。推荐开启',
+  'settings.systemConfig.fieldHint.screensaverEnabled': '开启后所有终端空闲超时自动进入锁屏屏保。推荐开启',
   'settings.systemConfig.fieldHint.screensaverIdleMs':
     '用户无操作的空闲时间（毫秒），超过此时长触发屏保。推荐 120000（2分钟）',
+  'settings.systemConfig.fieldHint.style':
+    '锁屏屏保样式：classic=经典（时钟/天气，支持下方细粒度元素设置）、simple=极简、silk=流光、flip=翻页、arrival=归家。推荐 classic',
+  'settings.systemConfig.fieldHint.palette':
+    '流光样式的高对比配色：dusk=暮霞、aurora=极光、dawn=晨曦、moon=月华。仅 style=silk 生效',
+  'settings.systemConfig.fieldHint.motion': '流光样式是否开启轻微流动动效。关闭后为静止渐变。仅在 style=silk 时生效',
+  'settings.systemConfig.fieldHint.scene': '归家样式的场景：city=江边城市、cabin=山间住宅。仅 style=arrival 时生效',
   'settings.systemConfig.fieldHint.secSizeVw': '秒数显示大小，相对设计稿宽度百分比。推荐 7',
   'settings.systemConfig.fieldHint.sensorAlertCooldownSec': '同一传感器触发告警后，在此时间内不再重复告警。推荐 60',
   'settings.systemConfig.fieldHint.sepSizeVw': '时钟冒号分隔符大小，相对设计稿宽度百分比。推荐 17',
@@ -554,6 +566,10 @@ export const SYSTEM_CONFIG_FIELD_KEYS = new Set([
   'scaleBaseWidth',
   'screensaverEnabled',
   'screensaverIdleMs',
+  'style',
+  'palette',
+  'motion',
+  'scene',
   'secSizeVw',
   'sensorAlertCooldownSec',
   'sepSizeVw',
@@ -735,6 +751,10 @@ const LABEL_TEXT: Record<string, string> = {
   'settings.systemConfig.field.scaleBaseWidth': '缩放基准宽度',
   'settings.systemConfig.field.screensaverEnabled': '启用屏保',
   'settings.systemConfig.field.screensaverIdleMs': '屏保空闲时间（毫秒）',
+  'settings.systemConfig.field.style': '屏保样式',
+  'settings.systemConfig.field.palette': '流光配色',
+  'settings.systemConfig.field.motion': '流光动效',
+  'settings.systemConfig.field.scene': '归家场景',
   'settings.systemConfig.field.secSizeVw': '秒数字号（vw）',
   'settings.systemConfig.field.sensorAlertCooldownSec': '传感器告警冷却（秒）',
   'settings.systemConfig.field.sepSizeVw': '冒号字号（vw）',
@@ -821,6 +841,23 @@ const SYSTEM_CONFIG_SELECT_OPTIONS: Record<string, { value: string; label: strin
     { value: 'random', label: '随机切换' },
     { value: 'clock', label: '时钟' },
     { value: 'weather', label: '天气' },
+  ],
+  style: [
+    { value: 'classic', label: '经典（时钟/天气）' },
+    { value: 'simple', label: '极简' },
+    { value: 'silk', label: '流光' },
+    { value: 'flip', label: '翻页' },
+    { value: 'arrival', label: '归家' },
+  ],
+  palette: [
+    { value: 'dusk', label: '暮霞' },
+    { value: 'aurora', label: '极光' },
+    { value: 'dawn', label: '晨曦' },
+    { value: 'moon', label: '月华' },
+  ],
+  scene: [
+    { value: 'city', label: '江边城市' },
+    { value: 'cabin', label: '山间住宅' },
   ],
   pricingMode: [
     { value: 'tiered', label: '年阶梯电价' },

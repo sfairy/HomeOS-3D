@@ -66,6 +66,8 @@ class GlobalLogStore(GlobalLogIndexMixin, GlobalLogQueryMixin):
         self._clear_generation = 0
         #: ``(mtime_ns, size) → 解析后的文件事件``：轮询读时避免每次重解析整个 JSONL。
         self._parsed_cache: tuple[tuple[int, int], list[dict[str, Any]]] | None = None
+        #: 侧车索引分页统计缓存：``(过滤条件, 索引版本, 保留期分钟桶) -> (total, categories)``，避免翻页重复全量反向扫描。
+        self._scan_stats_cache: dict[tuple[Any, ...], tuple[int, tuple[str, ...]]] = {}
         self._write_failures = 0
         self._dropped_events = 0
         self._last_error = None

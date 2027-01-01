@@ -6,7 +6,7 @@
       </div>
       <div class="ss-wx-temp-line">
         <span class="ss-wx-temp">{{ weatherTemp }}</span>
-        <span class="ss-wx-unit">°</span>
+        <span v-if="hasTemp" class="ss-wx-unit">{{ weatherUnit }}</span>
       </div>
       <p v-if="ssCfg.showWeatherDesc" class="ss-wx-desc">{{ weatherDesc }}</p>
     </div>
@@ -31,15 +31,17 @@
 </template>
 
 <script setup lang="ts">
-import type { PropType } from 'vue'
+import { computed, type PropType } from 'vue'
 /** ScreensaverWeatherPanel - 屏保天气面板组件功能特性 */
-defineProps({
+const props = defineProps({
   /** 屏保配置对象（含 showWeatherIcon/showWeatherDesc/showWeatherMeta 等开关） */
   ssCfg: { type: Object, required: true },
   /** 天气图标（emoji 或字符） */
   weatherIcon: { type: String, required: true },
   /** 温度数值 */
   weatherTemp: { type: [String, Number], required: true },
+  /** 温度单位（实体温度单位优先，缺省 °） */
+  weatherUnit: { type: String, default: '°' },
   /** 天气描述文案 */
   weatherDesc: { type: String, required: true },
   /** 额外天气信息列表（每项含 icon/val） */
@@ -55,5 +57,9 @@ defineProps({
   timeSec: { type: String, required: true },
   /** 农历月日单行文案 */
   lunarMonthDayLine: { type: String, required: true },
+})
+const hasTemp = computed(() => {
+  const value = String(props.weatherTemp ?? '').trim()
+  return value !== '' && value !== '--'
 })
 </script>

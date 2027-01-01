@@ -12,7 +12,8 @@
  - ``energy.anomaly`` → ``energy_anomaly``；
  - ``frigate.detection`` → ``frigate_detection``；
  - ``tts.speak`` → 选路播报后广播 ``tts_speak``；
- - ``earthquake.alert`` / ``earthquake.confirmation`` / ``earthquake.cancel`` → 地震全屏预警 / 公报弹层 / 取消。
+ - ``earthquake.alert`` / ``earthquake.confirmation`` / ``earthquake.cancel`` → 地震全屏预警 / 公报弹层 / 取消；
+ - ``app.config.updated`` → ``app_config_updated``（常亮终端热重载前端配置）。
 """
 
 from __future__ import annotations
@@ -56,6 +57,7 @@ class DomainEventBridge:
             "earthquake.alert": self._handle_earthquake_alert,
             "earthquake.confirmation": self._handle_earthquake_confirmation,
             "earthquake.cancel": self._handle_earthquake_cancel,
+            "app.config.updated": self._handle_app_config_updated,
         }
         for event_name, handler in handlers.items():
             self._event_bus.on(event_name, handler)
@@ -146,6 +148,20 @@ class DomainEventBridge:
 
     async def _handle_earthquake_cancel(self, event: Any) -> None:
         await self._safe("地震取消", self._gateway.broadcast_earthquake_cancel, event)
+
+    # 应用配置热更新
+    async def _handle_app_config_updated(self, event: Any) -> None:
+        sections: list[str] = []
+        if isinstance(event, list):
+            sections = [str(item) for item in event if isinstance(item, str)]
+        elif isinstance(event, dict):
+            raw = event.get("sections")
+            if isinstance(raw, list):
+                sections = [str(item) for item in raw if isinstance(item, str)]
+        try:
+            await self._gateway.broadcast_app_config_updated(sections)
+        except Exception as exc:
+            logger.warning("应用配置热更新 WS 推送失败: %s", exc)
 
 
 __all__ = ["DomainEventBridge"]

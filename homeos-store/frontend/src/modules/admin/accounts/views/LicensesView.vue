@@ -4,7 +4,7 @@
 import { computed, reactive, ref } from "vue";
 import { useRoute } from "vue-router";
 import { AdminTabItem } from "@store/modules/admin/shared/composables/use-admin-tabs";
-import { useAdminTabs } from "@store/modules/admin/shared/composables/use-admin-tabs";
+import { useAdminList } from "@store/modules/admin/shared/composables/use-admin-list";
 import { useRefreshOn } from "@store/modules/admin/shared/model/refresh";
 import PanelHead from "@store/modules/admin/shared/components/PanelHead.vue";
 import AdminTabs from "@store/modules/admin/shared/components/AdminTabs.vue";
@@ -61,31 +61,30 @@ const route = useRoute();
 
 const table = ref<InstanceType<typeof DataTable> | null>(null);
 const products = ref<ProductOption[]>([]);
-const keyword = ref("");
-const status = ref(String(route.query.status_filter || ""));
 // 概览「临期授权」深链带 expiring_days。
 const expiring = ref(String(route.query.expiring_days || ""));
-
-const params = computed<Record<string, string>>(() => {
-  const next: Record<string, string> = {};
-  if (keyword.value.trim()) next.keyword = keyword.value.trim();
-  if (status.value) next.status_filter = status.value;
-  if (expiring.value) next.expiring_days = expiring.value;
-  return next;
-});
 
 const issueOpen = ref(false);
 const patchOpen = ref(false);
 const issuing = ref(false);
 const patching = ref(false);
-
-const tabs = computed<AdminTabItem[]>(() => [
+const tabItems = computed<AdminTabItem[]>(() => [
   { key: "list", label: "激活码列表" },
   { key: "issue", label: "手动签发", hidden: !issueOpen.value },
   { key: "patch", label: "修正授权", hidden: !patchOpen.value },
 ]);
 
-const { active, pick, reveal } = useAdminTabs("licenses", tabs);
+const { keyword, status, params, reload, reset, tabs, active, pick, reveal } = useAdminList({
+  table,
+  tabKey: "licenses",
+  listLabel: "激活码列表",
+  formLabel: "",
+  extraParams: (): Record<string, string> => (expiring.value ? { expiring_days: expiring.value } : {}),
+  onReset: () => {
+    expiring.value = "";
+  },
+  customTabs: () => tabItems.value,
+});
 
 const issue = reactive({ email: "", productId: "", validityDays: "" as string | number });
 const issueResult = ref<IssueResult | null>(null);
@@ -98,18 +97,6 @@ const patch = reactive({
   permanent: false,
   validityDays: "" as string | number,
 });
-
-function reload() {
-  // 保留当前页：删除 / 保存 / 手动刷新不应把管理员踢回第 1 页（`search()` 会 offset=0）。
-  return table.value?.reload();
-}
-
-function reset() {
-  keyword.value = "";
-  status.value = "";
-  expiring.value = "";
-  void reload();
-}
 
 async function loadProducts() {
   try {

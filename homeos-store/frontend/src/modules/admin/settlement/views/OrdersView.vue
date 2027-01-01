@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { useRoute } from "vue-router";
 import PanelHead from "@store/modules/admin/shared/components/PanelHead.vue";
 import DataTable from "@store/modules/admin/shared/components/DataTable.vue";
 import RowMenu from "@store/modules/admin/shared/components/RowMenu.vue";
@@ -11,6 +10,7 @@ import { useToastStore } from "@store/core/utils/toast";
 import { useConfirmStore } from "@store/core/utils/confirm";
 import { useAdminDialogsStore } from "@store/modules/admin/shared/model/dialogs";
 import { useAdminRefreshStore } from "@store/modules/admin/shared/model/refresh";
+import { useAdminList } from "@store/modules/admin/shared/composables/use-admin-list";
 import { dayEndUtc, dayStartUtc, dt, money } from "@store/modules/admin/shared/model/format";
 import { LICENSE_ACTION, ORDER_TYPE } from "@store/modules/admin/shared/model/vocab";
 
@@ -59,7 +59,6 @@ const COLUMNS = [
   { key: "actions", label: "操作", nowrap: true },
 ];
 
-const route = useRoute();
 const toast = useToastStore();
 const confirm = useConfirmStore();
 const dialogs = useAdminDialogsStore();
@@ -103,23 +102,32 @@ const refundHistory = ref<RefundHistoryPayload | null>(null);
 const refundHistoryLoading = ref(false);
 const refundHistoryError = ref("");
 
-const status = ref(String(route.query.status_filter || ""));
-const keyword = ref(String(route.query.keyword || ""));
 const dateFrom = ref("");
 const dateTo = ref("");
-const reviewOnly = ref(String(route.query.needs_review || "") === "true");
-
-const params = computed<Record<string, string>>(() => {
-  const next: Record<string, string> = {};
-  if (status.value) next.status_filter = status.value;
-  if (keyword.value.trim()) next.keyword = keyword.value.trim();
-  const from = dayStartUtc(dateFrom.value);
-  const to = dayEndUtc(dateTo.value);
-  if (from) next.date_from = from;
-  if (to) next.date_to = to;
-  if (reviewOnly.value) next.needs_review = "true";
-  return next;
+const reviewOnly = ref(false);
+const { keyword, status, params, reload, reset } = useAdminList({
+  table,
+  tabKey: "orders",
+  listLabel: "订单列表",
+  formLabel: "",
+  customTabs: false,
+  initialKeyword: new URLSearchParams(location.search).get("keyword") || "",
+  extraParams: () => {
+    const next: Record<string, string> = {};
+    const from = dayStartUtc(dateFrom.value);
+    const to = dayEndUtc(dateTo.value);
+    if (from) next.date_from = from;
+    if (to) next.date_to = to;
+    if (reviewOnly.value) next.needs_review = "true";
+    return next;
+  },
+  onReset: () => {
+    dateFrom.value = "";
+    dateTo.value = "";
+    reviewOnly.value = false;
+  },
 });
+reviewOnly.value = new URLSearchParams(location.search).get("needs_review") === "true";
 
 const statusOptions = computed(() =>
   (statusMeta.value?.choices || []).map((code) => ({
@@ -174,19 +182,7 @@ function providerKnown(order: AdminOrder) {
   return ["alipay", "wechat"].includes(String(order.paymentProvider || "").toLowerCase());
 }
 
-function reset() {
-  status.value = "";
-  keyword.value = "";
-  dateFrom.value = "";
-  dateTo.value = "";
-  reviewOnly.value = false;
-  void table.value?.search();
-}
-
-async function reload() {
-  // 保留当前页：线下入账 / 退款等操作完成后不应把管理员踢回第 1 页。
-  await table.value?.reload();
-}
+// reload / reset / 查询参数均来自 useAdminList。
 
 async function settleOffline(order: AdminOrder) {
   const ok = await confirm.confirm({

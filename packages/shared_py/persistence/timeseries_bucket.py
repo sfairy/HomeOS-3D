@@ -18,7 +18,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import UTC, datetime, tzinfo
+from datetime import UTC, datetime, timedelta, tzinfo
 from typing import Any
 
 #: 小时粒度。
@@ -105,16 +105,28 @@ def build_time_series(
     step = granularity_ms(gran)
     start = (now_ms - window_hours * HOUR_MS) // step * step
     end = now_ms // step * step
-    buckets: dict[int, int] = {}
-    for ts in range(start, end + 1, step):
-        buckets[ts] = 0
+    buckets: dict[int, int] = dict.fromkeys(range(start, end + 1, step), 0)
+    overflow: dict[int, int] = {}
     for bucket_key, count in rows:
         parsed = parse_bucket_key(bucket_key, gran)
         if parsed is None:
             continue
         key = parsed // step * step
-        buckets[key] = buckets.get(key, 0) + int(count)
-    return format_series(buckets, lambda ts: format_time_label(ts, gran))
+        if key in buckets:
+            buckets[key] += int(count)
+        else:
+            overflow[key] = overflow.get(key, 0) + int(count)
+    if overflow:
+        buckets.update(overflow)
+        return format_series(buckets, lambda ts: format_time_label(ts, gran))
+    moment = datetime.fromtimestamp(start / 1000, tz=UTC)
+    hour_step = gran == HOUR
+    series: list[dict[str, Any]] = []
+    for ts in range(start, end + 1, step):
+        label = f"{moment.hour:02d}:00" if hour_step else f"{moment.month}/{moment.day}"
+        series.append({"ts": ts, "count": buckets[ts], "label": label})
+        moment += timedelta(hours=1) if hour_step else timedelta(days=1)
+    return series
 
 
 __all__ = [

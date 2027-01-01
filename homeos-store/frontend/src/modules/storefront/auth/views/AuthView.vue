@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import SceneStage from "@store/core/ui/SceneStage.vue";
 import DeckTiles from "@store/core/ui/DeckTiles.vue";
@@ -40,6 +40,21 @@ const submitting = ref(false);
 const sendingCode = ref(false);
 /** 认证成功后已安排跳转：此时不再释放 `submitting`，避免 350ms 间隙里重复提交。 */
 let navigating = false;
+let redirectTimer: number | undefined;
+function scheduleRedirect(target: string, delay: number) {
+  if (redirectTimer !== undefined) window.clearTimeout(redirectTimer);
+  redirectTimer = window.setTimeout(() => {
+    redirectTimer = undefined;
+    void router.push(target);
+  }, delay);
+}
+
+onBeforeUnmount(() => {
+  if (redirectTimer !== undefined) {
+    window.clearTimeout(redirectTimer);
+    redirectTimer = undefined;
+  }
+});
 const mismatch = ref(false);
 const errorText = ref("");
 const registerCooldown = useCooldown();
@@ -198,7 +213,7 @@ async function sendCode(purpose: "register" | "reset" | "verify") {
 function afterAuth() {
   navigating = true;
   const target = session.hasPermanentLicense ? "/user/dashboard/index" : "/products";
-  window.setTimeout(() => router.push(target), 350);
+  scheduleRedirect(target, 350);
 }
 
 async function submitLogin() {
@@ -209,7 +224,7 @@ async function submitLogin() {
     if (session.account && session.account.emailVerified === false) {
       toast.show("请先验证邮箱后再购买。");
       navigating = true;
-      window.setTimeout(() => router.push("/user/authentication/verify"), 350);
+      scheduleRedirect("/user/authentication/verify", 350);
       return;
     }
     toast.show(session.hasPermanentLicense ? "登录成功，正在进入账号中心。" : "登录成功，正在进入购买页。");
@@ -285,7 +300,7 @@ async function submitForget() {
     });
     toast.show("密码已重置，请重新登录。");
     navigating = true;
-    window.setTimeout(() => router.push("/user/authentication/login"), 500);
+    scheduleRedirect("/user/authentication/login", 500);
   } catch (error) {
     errorText.value = errorMessage(error);
   } finally {

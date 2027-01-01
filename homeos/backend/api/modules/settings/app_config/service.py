@@ -23,7 +23,7 @@ from .constants import (
     PUBLIC_CONFIG_SECTIONS,
 )
 from .defaults import DEFAULT_APP_CONFIG
-from .import_normalize import normalize_app_config_for_import
+from .import_normalize import normalize_app_config_for_import, trim_screensaver_patch
 from .mask import (
     apply_import_replace_preserving_secrets,
     is_masked_value,
@@ -387,6 +387,13 @@ class AppConfigService:
                 if isinstance(value, dict) and str(value.get("id") or "").strip()
             ]
         }
+        external = self._config.get("external") or {}
+        out["external"] = {
+            "weatherFallbackEntityId": str(external.get("weatherFallbackEntityId") or "").strip(),
+        }
+        out["homeTimezone"] = str(
+            ops.get("homeTimezone") or DEFAULT_APP_CONFIG.get("ops", {}).get("homeTimezone") or "Asia/Shanghai"
+        ).strip()
         # 兜底：将来分区里新增 password/token/secret/apiKey/webhook 一类字段时，不需要有人记得再来这里加名单（键名规则与管理员 GET 的脱敏同源）。
         mask_sensitive_fields_by_key(out)
         return out
@@ -448,6 +455,9 @@ class AppConfigService:
         changed_sections = list(stripped.keys())
         if not changed_sections:
             return
+        screensaver_patch = stripped.get("screensaver")
+        if isinstance(screensaver_patch, dict):
+            trim_screensaver_patch(screensaver_patch)
         validate_app_config_partial(stripped, self._config)
         self._validate_energy_roles(stripped)
         security_patch = stripped.get("security")

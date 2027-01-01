@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+from collections import OrderedDict
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -484,10 +485,13 @@ async def _place_localize_get(url: str, config: dict[str, Any]) -> dict[str, Any
 class EarthquakeGlobalService:
     """全球 / 区域地震目录服务。"""
 
+    #: 查询参数组合有限但外部输入可枚举，缓存必须有硬容量上限。
+    CACHE_MAX_ENTRIES = 64
+
     def __init__(self, earthquake_service: Any) -> None:
         self._earthquake = earthquake_service
-        #: 进程内缓存：缓存键 → {"payload": dict, "fetchedAt": float}
-        self._cache: dict[str, dict[str, Any]] = {}
+        #: 进程内 LRU 缓存：缓存键 → {"payload": dict, "fetchedAt": float}
+        self._cache: OrderedDict[str, dict[str, Any]] = OrderedDict()
         self._logger = logger
 
     async def get_recent_feed(self, query: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -668,17 +672,19 @@ class EarthquakeGlobalService:
             return None
         items = entry.get("items")
         if not isinstance(items, list):
+            self._cache.pop(key, None)
             return None
         fetched_at = _to_number(entry.get("fetchedAt"), 0)
         if not fetched_at:
+            self._cache.pop(key, None)
             return None
         age_sec = (now_ms_float() - fetched_at) / 1000
-        if age_sec < 0:
+        if age_sec < 0 or age_sec > CACHE_STALE_SEC:
+            self._cache.pop(key, None)
             return None
         if not allow_stale and age_sec > CACHE_FRESH_SEC:
             return None
-        if allow_stale and age_sec > CACHE_STALE_SEC:
-            return None
+        self._cache.move_to_end(key)
         return {
             "source": entry.get("source"),
             "period": entry.get("period"),
@@ -695,7 +701,8 @@ class EarthquakeGlobalService:
             "fetchedAt": result.get("fetchedAt"),
             "items": result.get("items"),
         }
-        # 顺带清理过期条目，避免长跑进程缓存无界增长
+        self._cache.move_to_end(key)
+        # 有界清理：先移除过期项，再按 LRU 淘汰到容量上限以内。
         now = now_ms_float()
         stale_keys = [
             cache_key
@@ -704,6 +711,8 @@ class EarthquakeGlobalService:
         ]
         for cache_key in stale_keys:
             self._cache.pop(cache_key, None)
+        while len(self._cache) > self.CACHE_MAX_ENTRIES:
+            self._cache.popitem(last=False)
 
 
 def _to_number(value: Any, fallback: float = float("nan")) -> float:

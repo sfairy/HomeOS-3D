@@ -276,6 +276,12 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
     chartInstance.resize()
   }
 
+  let activeRequests: AbortController[] = []
+  function abortActiveRequests() {
+    for (const controller of activeRequests) controller.abort()
+    activeRequests = []
+  }
+
   /** 拉取温湿度历史并映射为系列；使用 generation 防止并发请求结果错位 */
   async function fetchData() {
     if (!panelVisible.value) return
@@ -288,16 +294,23 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
     // 同一实体同时出现在温度与湿度列表时只请求一次
     const allIds = [...new Set([...tempIds, ...humIds])]
     if (!allIds.length) {
+      abortActiveRequests()
       temperatureSeries.value = []
       humiditySeries.value = []
       loading.value = false
       return
     }
     const token = bumpGeneration()
+    abortActiveRequests()
+    const controllers = allIds.map(() => new AbortController())
+    activeRequests = controllers
     try {
       loading.value = true
       // 单实体契约：并发拉取（服务端有并发信号量 + 30s 结果缓存承接）。单个实体失败只丢该条曲线，不让整图报错 —— 对齐原批量接口「缺席实体返回空序列」的语义。
-      const settled = await Promise.allSettled(allIds.map((id) => fetchHaHistory(id, HOME_CLIMATE_CHART_HOURS)))
+      const settled = await Promise.allSettled(
+        allIds.map((id, index) => fetchHaHistory(id, HOME_CLIMATE_CHART_HOURS, { signal: controllers[index].signal })),
+      )
+      if (activeRequests === controllers) activeRequests = []
       if (isStale(token)) return
       const byId = new Map<string, HaHistoryPoint[]>()
       let firstError: unknown
@@ -359,15 +372,10 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
     if (ready) nextTick(() => scheduleChartUpdate())
   })
 
-  // 配置中的实体列表变化时重新拉取历史（用 id 拼串，取代整个配置对象的深监听）
+  // 配置中的实体列表变化时重新拉取历史：合并温湿度为单个 watch，避免两边同时变更触发两次请求。
   watch(
-    () => (hubConfig.value.temperatureEntities || []).join('|'),
-    () => {
-      void fetchData()
-    },
-  )
-  watch(
-    () => (hubConfig.value.humidityEntities || []).join('|'),
+    () =>
+      `${(hubConfig.value.temperatureEntities || []).join('|')}\u0000${(hubConfig.value.humidityEntities || []).join('|')}`,
     () => {
       void fetchData()
     },
@@ -427,6 +435,7 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
 
   onUnmounted(() => {
     disposed = true
+    abortActiveRequests()
     disposeChartInstance()
     disposeResize?.()
     disposeResize = null

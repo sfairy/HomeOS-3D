@@ -27,6 +27,27 @@ export interface AssetThumbnailRenderer {
   dispose: () => void
 }
 
+/** 标记预览对象拥有本地创建的几何/材质（外部模型管理器共享克隆不能释放）。 */
+function markPreviewOwnedResources<T extends THREE.Object3D>(object: T): T {
+  object.userData.previewOwnedResources = true
+  return object
+}
+
+/** 释放本地预览对象的几何与材质；不触碰纹理与并行克隆的共享资源。 */
+function disposePreviewOwnedResources(object: THREE.Object3D): void {
+  const geometries = new Set<THREE.BufferGeometry>(),
+    materials = new Set<THREE.Material>()
+  object.traverse((child: any) => {
+    if (child.geometry) geometries.add(child.geometry)
+    if (child.material) {
+      for (const childMaterial of Array.isArray(child.material) ? child.material : [child.material])
+        childMaterial && materials.add(childMaterial)
+    }
+  })
+  for (const geometry of geometries) geometry.dispose()
+  for (const material of materials) material.dispose()
+}
+
 /** 极简 LRU：Map 的插入顺序即使用顺序，命中时重新 set 一次提到队尾。 */
 function remember(cache: Map<string, string>, key: string, value: string): void {
   cache.delete(key)
@@ -163,10 +184,10 @@ export function createAssetThumbnailRenderer(runtime: RuntimeLike): AssetThumbna
 
   /** 取模型：外部 GLB 优先，程序化件用真实几何，灯光走发光示意图。 */
   const buildObject = async (item: ThumbnailItem): Promise<THREE.Object3D | null> => {
-    if (lampItemTypeSet.has(item.type)) return buildLightAreaPreview(item)
+    if (lampItemTypeSet.has(item.type)) return markPreviewOwnedResources(buildLightAreaPreview(item))
     const manager = runtime.externalModelRegistry
     if (!manager || !manager.hasExternalModelForItem(item)) {
-      return buildProceduralObject(item) ?? buildFallbackBox(item)
+      return markPreviewOwnedResources(buildProceduralObject(item) ?? buildFallbackBox(item))
     }
     try {
       await manager.loadExternalItemModel(manager.modelTypeForItem(item))
@@ -177,7 +198,9 @@ export function createAssetThumbnailRenderer(runtime: RuntimeLike): AssetThumbna
     // 材质取参与场景同源：漏了这一层，缩略图就是默认冷色，和实际摆放的暖木色对不上。
     const loadOptions = runtime.materialLoadOptionsForItem?.(item) ?? {}
     // 少数类型（电视走程序化机身）即使登记了 GLB 也拒绝挂载：此时退回按尺寸画的盒子，至少比例正确，也比「预览暂不可用」更接近实物。
-    return manager.addExternalItemModel(group, item, loadOptions) ? group : buildFallbackBox(item)
+    return manager.addExternalItemModel(group, item, loadOptions)
+      ? group
+      : markPreviewOwnedResources(buildFallbackBox(item))
   }
 
   const renderOnce = async (item: ThumbnailItem): Promise<string> => {
@@ -192,7 +215,8 @@ export function createAssetThumbnailRenderer(runtime: RuntimeLike): AssetThumbna
       return renderer.domElement.toDataURL('image/png')
     } finally {
       scene.remove(object)
-      // 只摘除父子关系：几何 / 材质属于外部模型管理器的共享缓存，dispose 会误伤编辑区。
+      // 本地创建的灯光示意/兜底盒/程序化预览可以释放；外部模型管理器的共享克隆只摘除父子关系。
+      if (object.userData?.previewOwnedResources === true) disposePreviewOwnedResources(object)
       renderer.renderLists.dispose()
     }
   }

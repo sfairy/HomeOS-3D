@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue";
-import { useHomeView } from "@store/modules/storefront/home/composables/use-home-view";
+import { STAGE } from "@store/modules/storefront/home/model/content";
 
-/** 首屏右侧的中控画面。 */
-const { stage } = useHomeView();
-const view = stage;
+/** 首屏右侧的中控画面：展示帧是静态内容，直接用 STAGE，不必参与首页视图模型聚合。 */
+const view = STAGE;
 /** 从「灯光」起：点中一盏灯再出亮度与色温，是这组交互里最直观的一帧。 */
 const frame = ref(1);
 const root = ref<HTMLElement | null>(null);

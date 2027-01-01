@@ -27,6 +27,38 @@ export const useAdminStore = defineStore("admin", () => {
   const loading = ref(false);
   const navBadges = ref<Record<string, number>>({});
 
+  /**
+   * `/overview` 同时承担「管理员权限探针」与「概览页数据」两个职责。
+   * 探针结果缓存下来的时间戳与体积都有限：进入概览页时直接复用，避免再打一发。
+   */
+  const OVERVIEW_CACHE_MS = 30_000;
+  let overviewCache: unknown = null;
+  let overviewCachedAt = 0;
+  let overviewInflight: Promise<unknown> | null = null;
+  let resolveInflight: Promise<boolean> | null = null;
+
+  async function fetchOverview(force = false): Promise<unknown> {
+    if (!force && overviewCache !== null && Date.now() - overviewCachedAt < OVERVIEW_CACHE_MS) {
+      return overviewCache;
+    }
+    if (overviewInflight) return overviewInflight;
+    overviewInflight = adminApi<unknown>("/overview")
+      .then((payload) => {
+        overviewCache = payload;
+        overviewCachedAt = Date.now();
+        return payload;
+      })
+      .finally(() => {
+        overviewInflight = null;
+      });
+    return overviewInflight;
+  }
+
+  function clearOverviewCache() {
+    overviewCache = null;
+    overviewCachedAt = 0;
+  }
+
   const email = computed(() => account.value?.email || "");
   const initial = computed(() => (email.value || "A").trim().charAt(0).toUpperCase());
 
@@ -37,6 +69,15 @@ export const useAdminStore = defineStore("admin", () => {
   }
 
   async function resolveSession(): Promise<boolean> {
+    // bootstrap 与路由守卫可能并发调用：共用在途探针，避免重复 /auth/me + /overview。
+    if (resolveInflight) return resolveInflight;
+    resolveInflight = resolveSessionOnce().finally(() => {
+      resolveInflight = null;
+    });
+    return resolveInflight;
+  }
+
+  async function resolveSessionOnce(): Promise<boolean> {
     const site = useSiteStore();
     let me: MePayload | null = null;
     try {
@@ -56,7 +97,8 @@ export const useAdminStore = defineStore("admin", () => {
     }
     try {
       // 会话探针走后台作用域：`/store-admin/v1/overview` 只对管理员放行，普通商店账号在这里就会被挡回登录屏。
-      await adminApi("/overview");
+      // 同时把结果缓存给 OverviewView 首屏复用。
+      await fetchOverview(true);
     } catch (error) {
       const status = (error as { status?: number }).status;
       if (status === 401 || status === 403) {
@@ -79,6 +121,7 @@ export const useAdminStore = defineStore("admin", () => {
 
   function clearAuthState() {
     account.value = null;
+    clearOverviewCache();
     setAuthHint(false);
   }
 
@@ -127,6 +170,7 @@ export const useAdminStore = defineStore("admin", () => {
     await api("/auth/logout", { method: "DELETE" }).catch(logAndIgnore("后台退出登录接口"));
     account.value = null;
     navBadges.value = {};
+    clearOverviewCache();
     // 后台退出同样要清掉前台那份登录态：否则接着点「返回商店前台」时，外壳还按已登录处理，商店会白探一发 /auth/me 再收一个 401。
     setAuthHint(false);
     phase.value = "login";
@@ -148,6 +192,8 @@ export const useAdminStore = defineStore("admin", () => {
     email,
     initial,
     setNavBadge,
+    fetchOverview,
+    clearOverviewCache,
     bootstrap,
     login,
     logout,

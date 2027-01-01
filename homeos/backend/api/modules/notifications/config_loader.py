@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import itertools
 import logging
 import math
 import threading
@@ -104,10 +105,14 @@ def merge_notification_settings(session_factory, partial: dict[str, Any]) -> Non
 
 IDEMPOTENCY_TTL_SECONDS = 24 * 60 * 60
 CONTENT_DEDUPE_SECONDS = 10
-#: 去重表上限：超过后按时间戳裁掉最旧的一半，避免无限增长。
+#: 去重表上限：超过后按插入顺序（最近触达即最近写入）裁掉最旧四分之一，避免无限增长。
 MAX_ENTRIES = 2000
+#: 每次裁剪最多检查多少个最旧条目做 TTL 清理，避免锁内全表扫描/全量排序。
+_PRUNE_TTL_SCAN_LIMIT = 64
 #: 落库节流：每写入这么多次才持久化一次（避免每条通知都写一次 SQLite）。
 PERSIST_EVERY = 25
+#: 持久化 debounce 延迟（秒）：后台守护线程延迟合并写入，不阻塞通知调用线程。
+PERSIST_DEBOUNCE_SECONDS = 1.0
 KV_ID = "notification-dedupe"
 
 #: 来源前缀：主动外呼（管家 / 计划任务）默认参与 24h 幂等。
@@ -133,6 +138,8 @@ class NotificationDeduplicator:
         self._lock = threading.Lock()
         self._loaded = False
         self._writes_since_persist = 0
+        self._persist_pending = False
+        self._persist_timer: threading.Timer | None = None
 
     # 公共 API
     def should_suppress(
@@ -164,11 +171,40 @@ class NotificationDeduplicator:
             if self._within(content_dedupe_entry_key, now, CONTENT_DEDUPE_SECONDS):
                 return True
             if idempotency_entry_key is not None:
+                self._entries.pop(idempotency_entry_key, None)
                 self._entries[idempotency_entry_key] = now
+            self._entries.pop(content_dedupe_entry_key, None)
             self._entries[content_dedupe_entry_key] = now
             self._prune(now)
             self._maybe_persist()
         return False
+
+    async def should_suppress_async(
+        self,
+        *,
+        source: str,
+        entity_id: str | None,
+        message: str,
+        action_prompt: str | None = None,
+        idempotency_key: str | None = None,
+        level: str = "info",
+        resolved: bool = False,
+        life_safety: bool = False,
+    ) -> bool:
+        """异步入口：把首次加载/去重锁与后台持久化调度移出事件循环线程。"""
+        import asyncio
+
+        return await asyncio.to_thread(
+            self.should_suppress,
+            source=source,
+            entity_id=entity_id,
+            message=message,
+            action_prompt=action_prompt,
+            idempotency_key=idempotency_key,
+            level=level,
+            resolved=resolved,
+            life_safety=life_safety,
+        )
 
     def reset(self) -> None:
         """清空去重表（诊断 / 测试用）。"""
@@ -176,6 +212,10 @@ class NotificationDeduplicator:
             self._entries.clear()
             self._loaded = True
             self._writes_since_persist = 0
+            self._persist_pending = False
+            if self._persist_timer is not None:
+                self._persist_timer.cancel()
+                self._persist_timer = None
 
     # 内部
     @staticmethod
@@ -207,13 +247,18 @@ class NotificationDeduplicator:
     def _prune(self, now: float) -> None:
         if len(self._entries) <= MAX_ENTRIES:
             return
-        # 先按 24h 过期清；仍然超限就按时间戳裁掉最旧的一半。
+        # 有界清理：只扫最旧的一小段做 TTL 清理，再按插入顺序淘汰最旧条目，避免锁内全量排序。
         cutoff = now - IDEMPOTENCY_TTL_SECONDS
-        self._entries = {key: at for key, at in self._entries.items() if at >= cutoff}
-        if len(self._entries) > MAX_ENTRIES:
-            ordered = sorted(self._entries.items(), key=lambda item: item[1])
-            keep = ordered[len(ordered) // 2 :]
-            self._entries = dict(keep)
+        entries = self._entries
+        stale_keys = [
+            key for key in itertools.islice(entries, _PRUNE_TTL_SCAN_LIMIT) if entries[key] < cutoff
+        ]
+        for key in stale_keys:
+            entries.pop(key, None)
+        target = max(1, int(MAX_ENTRIES * 0.75))
+        while len(entries) > target:
+            oldest_key = next(iter(entries))
+            entries.pop(oldest_key, None)
 
     def _ensure_loaded(self) -> None:
         if self._loaded:
@@ -242,19 +287,34 @@ class NotificationDeduplicator:
                 self._entries[str(key)] = timestamp
 
     def _maybe_persist(self) -> None:
+        """计数并 lazily 安排后台 debounce 持久化；本函数在锁内只做内存操作。"""
         if self._session_factory is None:
             return
         self._writes_since_persist += 1
         if self._writes_since_persist < PERSIST_EVERY:
             return
         self._writes_since_persist = 0
-        try:
-            from ...platform.database.runtime_kv import persist_runtime_kv
+        self._persist_pending = True
+        if self._persist_timer is not None:
+            return
+        timer = threading.Timer(PERSIST_DEBOUNCE_SECONDS, self._persist_now)
+        timer.daemon = True
+        self._persist_timer = timer
+        timer.start()
 
-            # 只持久化 24h 档（``i:`` 前缀由 digest 抹平，这里按时间窗口过滤即可）。
+    def _persist_now(self) -> None:
+        """后台线程执行：快照在锁内生成，SQLite 写入不持有去重锁。"""
+        with self._lock:
+            self._persist_timer = None
+            if not self._persist_pending:
+                return
+            self._persist_pending = False
             now = self._now()
             cutoff = now - IDEMPOTENCY_TTL_SECONDS
             snapshot = {key: at for key, at in self._entries.items() if at >= cutoff}
+        try:
+            from ...platform.database.runtime_kv import persist_runtime_kv
+
             persist_runtime_kv(self._session_factory, KV_ID, snapshot)
         except Exception as exc:
             logger.debug("通知去重表持久化失败: %s", exc)

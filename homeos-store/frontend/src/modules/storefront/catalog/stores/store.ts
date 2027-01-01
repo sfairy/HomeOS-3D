@@ -5,7 +5,7 @@ import { computed, ref } from "vue";
 import { api } from "@store/core/http/http";
 import { useSessionStore } from "@store/core/utils/session";
 import { reportBestEffort } from "@store/core/utils/best-effort";
-import type { StoreFeature, StoreFeatureCatalog, StoreFeatureGroup, StoreProduct } from "@store/core/model/store-types";
+import type { StoreFeature, StoreFeatureCatalog, StoreProduct } from "@store/core/model/store-types";
 
 /** 主授权：决定基础能力的那一份授权。 */
 const PRIMARY_TYPES: readonly string[] = ["base", "bundle", "edition_full", "package"];
@@ -15,11 +15,7 @@ const ADDON_TYPES: readonly string[] = ["template", "module"];
 export const useCatalogStore = defineStore("catalog", () => {
   const products = ref<StoreProduct[]>([]);
   const features = ref<StoreFeature[]>([]);
-  const featureGroups = ref<StoreFeatureGroup[]>([]);
-  const productFilter = ref("all");
   const loaded = ref(false);
-  /** 功能码目录单独记状态：它失败不该让商品目录也当成「没上架」。 */
-  const featuresLoaded = ref(false);
 
   const session = useSessionStore();
 
@@ -118,10 +114,6 @@ export const useCatalogStore = defineStore("catalog", () => {
     return featureByCode.value.get(code)?.label || code;
   }
 
-  function featureDescription(code: string) {
-    return featureByCode.value.get(code)?.description || "";
-  }
-
   /** 某个功能码是否已在当前账号的权益里。游客恒为 false。 */
   function ownsFeature(code: string) {
     return session.ownedFeatureCodes.has(code);
@@ -130,10 +122,6 @@ export const useCatalogStore = defineStore("catalog", () => {
   /** 某个功能码对应的可加购商品（没有单独售卖时返回 null）。 */
   function productForFeature(code: string) {
     return addonByFeatureCode.value.get(code) || null;
-  }
-
-  function addonSoldForFeature(product: StoreProduct | null | undefined) {
-    return Boolean(product?.soldOut);
   }
 
   async function loadProducts() {
@@ -146,8 +134,6 @@ export const useCatalogStore = defineStore("catalog", () => {
   async function loadFeatures() {
     const data = await api<StoreFeatureCatalog>("/features");
     features.value = data.items || [];
-    featureGroups.value = data.groups || [];
-    featuresLoaded.value = true;
     return features.value;
   }
 
@@ -181,10 +167,7 @@ export const useCatalogStore = defineStore("catalog", () => {
   return {
     products,
     features,
-    featureGroups,
-    productFilter,
     loaded,
-    featuresLoaded,
     moduleFeatures,
     featureByCode,
     primaryProducts,
@@ -199,10 +182,8 @@ export const useCatalogStore = defineStore("catalog", () => {
     packageContentsText,
     findProduct,
     featureLabel,
-    featureDescription,
     ownsFeature,
     productForFeature,
-    addonSoldForFeature,
     load,
     ensureLoaded,
   };

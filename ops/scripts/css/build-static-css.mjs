@@ -165,6 +165,19 @@ if (!Array.isArray(targets) || !targets.length) {
 /** @type {{ source: string, target: string }[]} */
 const copies = Array.isArray(manifest.copies) ? manifest.copies : []
 
+/** 同一源文件不得同时编入多个拼接目标：跨 target 重复会随两个 CSS 入口各下载一次，也会带来重复规则。 */
+const targetBySourceFile = new Map()
+for (const entry of targets) {
+  for (const name of entry.files?.length ? entry.files : []) {
+    const key = resolveManifestFile(entry, name)
+    const previous = targetBySourceFile.get(key)
+    if (previous && previous !== entry.target) {
+      throw new Error(`源文件同时编入多个静态样式目标：${path.relative(ROOT, key)} → ${previous} / ${entry.target}`)
+    }
+    targetBySourceFile.set(key, entry.target)
+  }
+}
+
 const standaloneSources = new Set(copies.map((entry) => entry.source))
 const claimedSources = new Set([...standaloneSources])
 for (const entry of targets)

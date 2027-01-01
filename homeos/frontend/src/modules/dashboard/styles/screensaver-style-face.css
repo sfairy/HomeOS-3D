@@ -1,0 +1,421 @@
+@layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
+@layer features {
+  /* 极简 / 流光 / 翻页 / 归家样式屏保样式：由 StyleFace.vue（全屏屏保）与 SaverStylePreview.vue（设置页样式预览）共用 */
+  .saver-swatch {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: inherit;
+  }
+
+  .ss-style-root {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    box-sizing: border-box;
+    padding: max(env(safe-area-inset-top), 0px) max(env(safe-area-inset-right), 0px)
+      max(env(safe-area-inset-bottom), 0px) max(env(safe-area-inset-left), 0px);
+    overflow: hidden;
+  }
+
+  .ss-style-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform: translate(var(--ss-burnin-x, 0px), var(--ss-burnin-y, 0px));
+    transition: transform 0.6s ease;
+  }
+
+  .ss-style-brand {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(max(env(safe-area-inset-top), 0px) + var(--ss-brand-top, 51px));
+    z-index: 2;
+    padding: 0 calc(6% + max(env(safe-area-inset-right), 0px)) 0 calc(6% + max(env(safe-area-inset-left), 0px));
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .ss-style-brand__text {
+    margin: 0;
+    font-size: var(--ss-brand-px, 26px);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--wk-ink-body, #d9e0e5);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.45) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hbss-face {
+    position: absolute;
+    inset: 0;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    pointer-events: none;
+    container-type: size;
+    background: #03070e;
+    color: #eef0f5;
+    font:
+      15px / 1.5 -apple-system,
+      BlinkMacSystemFont,
+      Segoe UI,
+      PingFang SC,
+      Microsoft YaHei,
+      sans-serif;
+  }
+  .hbss-face svg {
+    display: block;
+    overflow: visible;
+  }
+  .hbss-face .digits {
+    width: 100%;
+    color: #f3f4f5;
+  }
+  .hbss-face .digits svg {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3.09;
+  }
+  .hbss-face .silk-type .digits svg {
+    aspect-ratio: 2.92;
+  }
+  .hbss-face .details {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    font-weight: 440;
+    letter-spacing: 0.052em;
+    line-height: 1.15;
+    color: #c2c7d1;
+  }
+  .hbss-face .details .date {
+    display: flex;
+    align-items: center;
+    gap: 0.9em;
+  }
+  .hbss-face .weather {
+    border-left: 1px solid #e2e9f346;
+    padding-left: 1.18em;
+    margin-left: 1.2em;
+    display: flex;
+    align-items: center;
+    gap: 0.48em;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+  }
+  .hbss-face .weather svg {
+    width: 1.45em;
+    height: 1.2em;
+    margin-top: -0.08em;
+  }
+  .hbss-face[data-face="simple"] {
+    background: radial-gradient(circle at center, #101216, #08090b 37%, #020203 68%, #000);
+  }
+  .hbss-face .dial {
+    aspect-ratio: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    container-type: inline-size;
+    width: min(88cqh, 91cqw);
+    transform: none;
+  }
+  .hbss-face .ticks {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    width: 100%;
+  }
+  .hbss-face .dial .digits {
+    width: 77%;
+    color: #f6f5f0;
+    position: absolute;
+  }
+  .hbss-face .dial .details {
+    position: absolute;
+    top: 69%;
+    font-size: 3.55cqw;
+    color: #cccdd0;
+  }
+  .hbss-face[data-face="silk"] {
+    background: #060615;
+  }
+  .hbss-face .ribbons {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .hbss-face .ribbons svg {
+    width: 100%;
+    height: 100%;
+  }
+  .hbss-face .ribbons .wave {
+    transform-origin: center;
+    animation: hbss-wave 26s ease-in-out infinite alternate;
+  }
+  .hbss-face .ribbons.still .wave {
+    animation-play-state: paused;
+  }
+  .hbss-face .ribbons .near {
+    animation-duration: 34s;
+    animation-delay: -17s;
+    animation-direction: alternate-reverse;
+  }
+  @keyframes hbss-wave {
+    0% {
+      transform: translate(-1.8%, -1%) scale(1.04, 1.03);
+    }
+    to {
+      transform: translate(1%, 1.5%) scale(1.02, 1.065);
+    }
+  }
+  .hbss-face .silk-type {
+    position: relative;
+    width: min(55cqw, 98cqh);
+    container-type: inline-size;
+    text-shadow: 0 0 24px #0005;
+    transform: translateY(-1.5cqh);
+  }
+  .hbss-face .silk-type .digits {
+    color: #fff;
+    filter: drop-shadow(0 4px 24px #200e3828);
+  }
+  .hbss-face .silk-type .details {
+    margin-top: 4.35cqw;
+    color: #ffffffed;
+    font-size: 3.15cqw;
+  }
+  @container (max-aspect-ratio: 10 / 9) {
+    .hbss-face .silk-type {
+      width: 84cqw;
+    }
+    .hbss-face .silk-type .details {
+      margin-top: 6.8cqw;
+      font-size: 4.55cqw;
+    }
+  }
+  .hbss-face[data-face="flip"] {
+    background: #020202;
+  }
+  .hbss-face .board {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.65%;
+    width: min(96cqw, 210cqh);
+    height: min(88cqh, 45cqw);
+    aspect-ratio: auto;
+    grid-template-rows: 100%;
+    transform: none;
+  }
+  .hbss-face .pair {
+    position: relative;
+    perspective: max(2000px, min(840vw, 1740vh));
+    isolation: isolate;
+    container-type: size;
+    --radius: 7.5cqh;
+    --cut: clamp(1px, 0.42cqh, 4px);
+  }
+  .hbss-face .leaf {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 50%;
+    overflow: hidden;
+    backface-visibility: hidden;
+    color: #f1f0eb;
+    outline: 1px solid transparent;
+  }
+  .hbss-face .leaf.upper {
+    top: 0;
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: linear-gradient(#242425, #19191a);
+    color: #e8e7e2;
+    box-shadow: inset 0 1px #ffffff14;
+    transform-origin: center bottom;
+  }
+  .hbss-face .leaf.lower {
+    bottom: 0;
+    border-radius: 0 0 var(--radius) var(--radius);
+    background: linear-gradient(#272728, #202021 32%, #1a1a1b);
+    box-shadow: inset 0 -3px #0006;
+    transform-origin: center top;
+  }
+  .hbss-face .leaf > div {
+    position: absolute;
+    inset-inline: 0;
+    height: 200%;
+    display: grid;
+    place-items: center;
+  }
+  .hbss-face .upper > div {
+    top: 0;
+  }
+  .hbss-face .lower > div {
+    bottom: 0;
+  }
+  .hbss-face .leaf svg {
+    width: 87%;
+    height: 83%;
+  }
+  .hbss-face .pair:after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    z-index: 6;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 100%;
+    height: var(--cut);
+    background: #030303;
+    box-shadow: 0 1px #0b0c0e66;
+  }
+  .hbss-face .leaf:before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background: linear-gradient(#0006, #000);
+    opacity: 0;
+  }
+  .hbss-face .leaf.fall {
+    z-index: 3;
+    animation: hbss-fold 0.32s cubic-bezier(0.48, 0.04, 0.79, 0.47) both;
+  }
+  .hbss-face .leaf.fall:before {
+    animation: hbss-dim 0.32s ease-in both;
+  }
+  .hbss-face .leaf.land {
+    z-index: 4;
+    animation: hbss-unfold 0.39s 0.32s cubic-bezier(0.18, 0.58, 0.37, 1) both;
+  }
+  .hbss-face .leaf.land:before {
+    animation: hbss-dim 0.31s 0.32s ease-out both reverse;
+  }
+  .hbss-face .leaf.pending:before {
+    animation: hbss-cast 0.6s ease-in-out both;
+  }
+  @keyframes hbss-fold {
+    0% {
+      transform: rotateX(0);
+    }
+    to {
+      transform: rotateX(-90deg);
+    }
+  }
+  @keyframes hbss-unfold {
+    0% {
+      transform: rotateX(90deg);
+    }
+    82% {
+      transform: rotateX(0);
+    }
+    92% {
+      transform: rotateX(3deg);
+    }
+    to {
+      transform: rotateX(0);
+    }
+  }
+  @keyframes hbss-dim {
+    0% {
+      opacity: 0;
+    }
+    to {
+      opacity: 0.6;
+    }
+  }
+  @keyframes hbss-cast {
+    0% {
+      opacity: 0;
+    }
+    58% {
+      opacity: 0.55;
+    }
+    to {
+      opacity: 0.1;
+    }
+  }
+  @container (max-aspect-ratio: 1 / 1) {
+    .hbss-face .board {
+      width: min(95cqw, 67cqh);
+      height: min(94cqh, 170cqw);
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 2%;
+      transform: none;
+    }
+  }
+  .hbss-face .neighbourhood {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  .hbss-face .arrival-time {
+    position: absolute;
+    top: 26%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(37cqw, 53cqh);
+    container-type: inline-size;
+  }
+  .hbss-face .arrival-time .digits {
+    color: #ecf5fb;
+    filter: drop-shadow(0 0 22px #7aabff1c);
+  }
+  .hbss-face .arrival-time .details {
+    margin-top: 5cqw;
+    color: #bed1df;
+    font-size: 4.15cqw;
+    font-weight: 400;
+    letter-spacing: 0.1em;
+  }
+  .hbss-face .arrival-time .date {
+    gap: 1.6em;
+  }
+  .hbss-face[data-period="day"] .digits {
+    color: #183a56;
+    filter: none;
+  }
+  .hbss-face[data-period="day"] .details {
+    color: #2e5067;
+  }
+  @container (max-aspect-ratio: 1 / 1) {
+    .hbss-face .arrival-time {
+      width: min(64cqw, 46cqh);
+      top: 25%;
+    }
+    .hbss-face .arrival-time .details {
+      margin-top: 6.4cqw;
+      font-size: 5.25cqw;
+    }
+  }
+  @container (max-height: 540px) and (min-aspect-ratio: 1 / 1) {
+    .hbss-face .arrival-time {
+      width: min(34cqw, 50cqh);
+    }
+    .hbss-face .arrival-time .details {
+      font-size: 4.7cqw;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hbss-face *,
+    .hbss-face *:before {
+      animation: none !important;
+    }
+  }
+}

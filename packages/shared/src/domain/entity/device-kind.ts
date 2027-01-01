@@ -14,7 +14,7 @@ export const CLIMATE_KINDS = [
 export type ClimateDeviceKind = (typeof CLIMATE_KINDS)[number]
 
 /** 3D 面板 / 控制弹窗只有三种渲染形态；新增形态必须同时改后端映射与门禁口径。 */
-export const CLIMATE_RENDER_TYPES = ['air-conditioner', 'bath-heater', 'water-heater'] as const
+const CLIMATE_RENDER_TYPES = ['air-conditioner', 'bath-heater', 'water-heater'] as const
 
 export type ClimateRenderType = (typeof CLIMATE_RENDER_TYPES)[number]
 
@@ -30,7 +30,7 @@ export const CLIMATE_RENDER_TYPE_BY_KIND: Readonly<Record<ClimateDeviceKind, Cli
 })
 
 /** 是否为合法 climate kind。注意这里包含 `unknown`：它是**权威结论**（后端判不出来、等用户确认），与「调用方传了个表外值」不是一回事。 */
-export function isClimateDeviceKind(value: unknown): value is ClimateDeviceKind {
+function isClimateDeviceKind(value: unknown): value is ClimateDeviceKind {
   return typeof value === 'string' && (CLIMATE_KINDS as readonly string[]).includes(value)
 }
 

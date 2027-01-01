@@ -6,6 +6,7 @@ import { api } from "@store/core/http/http";
 import { onStoreUnauthorized } from "@store/core/http/http";
 import type { StoreLicense, StoreOrder, StoreAccount, StoreProduct } from "@store/core/model/store-types";
 import { logAndIgnore } from "@store/core/utils/best-effort";
+import { clearDeckCache } from "@store/core/utils/deck-cache";
 import { useStoreToast } from "@store/core/utils/toast";
 
 interface AccountPayload {
@@ -131,6 +132,7 @@ export const useSessionStore = defineStore("session", () => {
     sessionEpoch += 1;
     lastPayload = null;
     lastLoadedAt = 0;
+    clearDeckCache();
     account.value = null;
     hasLicense.value = false;
     hasTemporaryLicense.value = false;
@@ -167,8 +169,8 @@ export const useSessionStore = defineStore("session", () => {
     hasPermanentLicense.value = Boolean(payload.hasPermanentLicense);
     hasUsedTrial.value = Boolean(payload.hasUsedTrial);
     syncAuthHint();
-    // /auth/me 不含 licenses；结账/Addon 依赖完整 /account 会话。失败可降级（me 的 flags 已经写进 store），但要留痕。
-    await load().catch(logAndIgnore("账号中心 /account（保留 /auth/me 的 flags）"));
+    // /auth/me 只确认身份与 flags：完整 /account（licenses / entitlements / orders）由账户中心、
+    // 商品详情/结账等实际消费页按需调用 load()，并复用进行中的请求，避免首屏无条件多打一发。
     return epoch === sessionEpoch ? payload : null;
   }
 

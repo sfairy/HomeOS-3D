@@ -65,6 +65,10 @@ export function addLightModel(
       isEmbedStage: isEmbedStageMode,
       floorId: appCtx.activeFloorId,
       groupId: lightGroup?.id || '',
+      onLtcReady: () => {
+        appCtx.isFrameDirty = true
+        appCtx.lightingScheduler?.wake?.()
+      },
     })
     usesRegionLighting() && appCtx.regionLightController?.register(rectAreaLight, lightModelItem)
     lightModelParent.add(rectAreaLight)

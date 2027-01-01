@@ -44,8 +44,8 @@
   <link rel="stylesheet" href="/store-static/scene/page.css" media="print" data-defer-style>
   <link rel="stylesheet" href="/store-static/scene/scene.css" media="print" data-defer-style>
   <link rel="stylesheet" href="/store-static/scene/panel.css" media="print" data-defer-style>
-  <link rel="stylesheet" href="/store-static/store-shell.css" media="print" data-defer-style>
-  <link rel="stylesheet" href="/store-static/store.css" media="print" data-defer-style>
+  <link rel="stylesheet" href="/store-static/store-shell.css" media="print" data-defer-style data-critical-style>
+  <link rel="stylesheet" href="/store-static/store.css" media="print" data-defer-style data-critical-style>
   <!-- 首页专属样式（store-home.css）由服务端按请求路径注入：只有 / 会输出这张表。其余路由（商品 / 详情 / 账号 / 后台 / 初始化）零引用，不必为它多付 28 KB。 -->
   <!--{{ROUTE_STYLES}}-->
   <!-- 焦点环 / 44px 触控目标 / reduced-motion / 高对比度基线：必须排在业务样式之后，否则会被主题里的 outline:none 与固定高度盖掉。 -->
@@ -66,37 +66,47 @@
     (function () {
       var links = document.querySelectorAll("link[data-defer-style]");
       var revealed = false;
-      function revealAll() {
+      function revealReady() {
         if (revealed) return;
         revealed = true;
-        // 一个任务里切完 8 张（一次样式重算 + 一次重画），再置位就绪标记。
-        for (var i = 0; i < links.length; i += 1) links[i].media = "all";
         document.documentElement.setAttribute("data-styles-ready", "1");
         document.dispatchEvent(new Event("hos:styles-ready"));
       }
-      var pending = 0;
-      var settled = 0;
-      for (var i = 0; i < links.length; i += 1) {
-        if (links[i].sheet) continue;
-        pending += 1;
+      // 只等当前路由关键样式（theme/design-tokens 是阻塞表；store-shell/store.css + 当前页核心表）。
+      // 其余延迟样式先下载、各自到达时再切 media=all，不阻塞 app.mount。
+      var criticalPending = 0;
+      var criticalSettled = 0;
+      function bind(link) {
+        var critical = link.hasAttribute("data-critical-style");
+        function activate() {
+          if (link.media !== "all") link.media = "all";
+        }
+        if (link.sheet) {
+          activate();
+          return;
+        }
+        if (critical) criticalPending += 1;
         var onSettled = function () {
-          settled += 1;
-          if (settled >= pending) revealAll();
+          activate();
+          if (!critical) return;
+          criticalSettled += 1;
+          if (criticalSettled >= criticalPending) revealReady();
         };
-        links[i].addEventListener("load", onSettled);
-        links[i].addEventListener("error", onSettled);
+        link.addEventListener("load", onSettled, { once: true });
+        link.addEventListener("error", onSettled, { once: true });
       }
-      if (pending === 0) revealAll();
-      // 硬上限：某张表 404 或被网关拦掉时不能把首屏永久锁死。
-      // 超时值与 shared/styles-ready.ts 共用 html[data-styles-timeout-ms]，由服务端模板统一注入，
-      // 避免两边各写一个数值导致慢网下遮罩提前揭幕出现裸排版。
+      for (var i = 0; i < links.length; i += 1) bind(links[i]);
+      if (criticalPending === 0) revealReady();
+      // 硬上限：只作为关键样式表 404 / 被网关拦掉时的兜底，不等待非关键样式表。
       var timeoutMs = parseInt(document.documentElement.getAttribute("data-styles-timeout-ms") || "", 10);
       if (!timeoutMs || timeoutMs <= 0) timeoutMs = 8000;
       setTimeout(function () {
         for (var j = 0; j < links.length; j += 1) {
-          if (!links[j].sheet && links[j].parentNode) links[j].parentNode.removeChild(links[j]);
+          if (links[j].hasAttribute("data-critical-style") && !links[j].sheet && links[j].parentNode) {
+            links[j].parentNode.removeChild(links[j]);
+          }
         }
-        revealAll();
+        revealReady();
       }, timeoutMs);
     })();
   </script>

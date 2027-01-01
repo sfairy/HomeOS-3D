@@ -343,7 +343,3 @@ def is_abnormal(event: dict[str, Any]) -> bool:
     return level == "warning" and (
         code == "BACKUP_BUSY" or any(code.endswith(suffix) for suffix in ("_DENIED", "_FAILED", "_LOCKED"))
     )
-
-def log_dictionary() -> dict[str, Any]:
-    """返回供查询接口、导出与查看器共用的完整日志字典。"""
-    return DICTIONARY

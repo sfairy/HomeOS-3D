@@ -3,7 +3,7 @@
 
 import { computed, reactive, ref } from "vue";
 import { AdminTabItem } from "@store/modules/admin/shared/composables/use-admin-tabs";
-import { useAdminTabs } from "@store/modules/admin/shared/composables/use-admin-tabs";
+import { useAdminList } from "@store/modules/admin/shared/composables/use-admin-list";
 import PanelHead from "@store/modules/admin/shared/components/PanelHead.vue";
 import AdminTabs from "@store/modules/admin/shared/components/AdminTabs.vue";
 import DataTable from "@store/modules/admin/shared/components/DataTable.vue";
@@ -44,16 +44,6 @@ const confirm = useConfirmStore();
 const catalog = useFeatureCatalogStore();
 
 const table = ref<InstanceType<typeof DataTable> | null>(null);
-const feature = ref("");
-const status = ref("");
-
-const params = computed<Record<string, string>>(() => {
-  const next: Record<string, string> = {};
-  if (feature.value.trim()) next.keyword = feature.value.trim();
-  if (status.value) next.status_filter = status.value;
-  return next;
-});
-
 const createOpen = ref(false);
 const patchOpen = ref(false);
 const savingCreate = ref(false);
@@ -78,24 +68,30 @@ const patchDraft = reactive({
   active: false,
 });
 
-const tabs = computed<AdminTabItem[]>(() => [
+const tabItems = computed<AdminTabItem[]>(() => [
   { key: "list", label: "权益列表" },
   { key: "create", label: "手工补权益", hidden: !createOpen.value },
   { key: "patch", label: "改期 / 开关", hidden: !patchOpen.value },
 ]);
 
-const { active, pick, reveal } = useAdminTabs("entitlements", tabs);
-
-function reload() {
-  // 保留当前页：删除 / 保存 / 手动刷新不应把管理员踢回第 1 页（`search()` 会 offset=0）。
-  return table.value?.reload();
-}
-
-function reset() {
-  feature.value = "";
-  status.value = "";
-  void reload();
-}
+const {
+  keyword: feature,
+  status,
+  params,
+  reload,
+  reset,
+  tabs,
+  active,
+  pick,
+  reveal,
+} = useAdminList({
+  table,
+  tabKey: "entitlements",
+  listLabel: "权益列表",
+  formLabel: "",
+  initialStatusFromRoute: false,
+  customTabs: () => tabItems.value,
+});
 
 function featureTitle(entry: Entitlement): string {
   return entry.featureCode || "";

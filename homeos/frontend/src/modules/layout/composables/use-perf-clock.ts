@@ -32,7 +32,7 @@ export function usePerfClock({
   forceIntervalMs,
 }: {
   autoStart?: boolean
-  forceIntervalMs?: number
+  forceIntervalMs?: number | (() => number)
 } = {}) {
   const now = ref(new Date())
   let timer: ReturnType<typeof setTimeout> | null = null
@@ -41,15 +41,18 @@ export function usePerfClock({
 
   // 性能档位固定为华丽模式（high）
   const perfMode = computed(() => resolveEffectivePerformanceMode())
+  const forcedInterval = () => (typeof forceIntervalMs === 'function' ? forceIntervalMs() : forceIntervalMs)
   const refreshInterval = computed(() => {
-    if (typeof forceIntervalMs === 'number' && forceIntervalMs > 0) return forceIntervalMs
+    const forced = forcedInterval()
+    if (typeof forced === 'number' && forced > 0) return forced
     if (perfMode.value === 'low') return 60000
     if (perfMode.value === 'medium') return 5000
     return 1000
   })
-  const showSeconds = computed(
-    () => (typeof forceIntervalMs === 'number' && forceIntervalMs <= 1000) || perfMode.value === 'high',
-  )
+  const showSeconds = computed(() => {
+    const forced = forcedInterval()
+    return (typeof forced === 'number' && forced <= 1000) || perfMode.value === 'high'
+  })
 
   function clearTimer() {
     if (timer) {

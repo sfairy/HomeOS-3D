@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /** 客户档案面板。 */
 
-import { computed, ref } from "vue";
+import { ref } from "vue";
 import PanelHead from "@store/modules/admin/shared/components/PanelHead.vue";
 import DataTable from "@store/modules/admin/shared/components/DataTable.vue";
 import { asListItems } from "@store/core/model/store-types";
+import { useAdminList } from "@store/modules/admin/shared/composables/use-admin-list";
 import { d, num } from "@store/modules/admin/shared/model/format";
 
 interface Customer {
@@ -24,19 +25,14 @@ const COLUMNS = [
 ];
 
 const table = ref<InstanceType<typeof DataTable> | null>(null);
-const keyword = ref("");
-
-const params = computed<Record<string, string>>(() => {
-  const next: Record<string, string> = {};
-  const value = keyword.value.trim();
-  if (value) next.keyword = value;
-  return next;
+const { keyword, params, reload } = useAdminList({
+  table,
+  tabKey: "customers",
+  listLabel: "客户列表",
+  formLabel: "",
+  customTabs: false,
+  initialStatusFromRoute: false,
 });
-
-function reload() {
-  // 保留当前页：删除 / 保存 / 手动刷新不应把管理员踢回第 1 页（`search()` 会 offset=0）。
-  return table.value?.reload();
-}
 </script>
 
 <template>

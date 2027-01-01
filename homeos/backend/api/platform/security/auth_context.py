@@ -25,7 +25,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import Depends, Request, Response
-from sqlalchemy import select, update
+from sqlalchemy import bindparam, select, update
 from sqlalchemy.orm import Session
 
 from .media_ticket import resolve_ticket, ticket_path_allowed
@@ -120,10 +120,12 @@ def remember_signed_in(token: str) -> None:
 #: - 写回失败的批次合并回脏表等下一轮重试；行已被吊销 / 删除时 UPDATE 命中 0 行，自然无害。
 _SESSION_RENEWAL_FLUSH_SECONDS = 2.0
 _SESSION_RENEWAL_MAX_DIRTY = 4096
+_SESSION_RENEWAL_CHUNK_SIZE = 512
 _renewal_dirty: dict[str, tuple[datetime, datetime]] = {}
 _renewal_lock = threading.Lock()
 _renewal_thread: threading.Thread | None = None
 _renewal_stop = threading.Event()
+_renewal_wakeup = threading.Event()
 _renewal_session_factory: Any = None
 
 
@@ -136,26 +138,40 @@ def _take_renewal_batch() -> dict[str, tuple[datetime, datetime]]:
 
 
 def _write_renewal_batch(batch: dict[str, tuple[datetime, datetime]]) -> None:
-    """把一批续期写回库；失败则合并回脏表等下一轮（setdefault：保留更新的时间）。"""
+    """把一批续期按分片 executemany 写回库；失败分片合并回脏表等下一轮重试。"""
     if not batch:
         return
     factory = _renewal_session_factory
     if factory is None:
         return
-    try:
-        with factory() as session:
-            for id_hash, (last_seen, expires_at) in batch.items():
-                session.execute(
-                    update(LoginSession)
-                    .where(LoginSession.id_hash == id_hash)
-                    .values(last_seen_at=last_seen, expires_at=expires_at)
-                )
-            session.commit()
-    except Exception as exc:
-        logger.debug("会话续期写回失败，合并回脏表重试: %s", exc)
-        with _renewal_lock:
-            for key, value in batch.items():
-                _renewal_dirty.setdefault(key, value)
+    stmt = (
+        update(LoginSession)
+        .where(LoginSession.id_hash == bindparam("b_id_hash"))
+        .values(
+            last_seen_at=bindparam("b_last_seen"),
+            expires_at=bindparam("b_expires_at"),
+        )
+    )
+    items = list(batch.items())
+    for start in range(0, len(items), _SESSION_RENEWAL_CHUNK_SIZE):
+        chunk = items[start : start + _SESSION_RENEWAL_CHUNK_SIZE]
+        params = [
+            {
+                "b_id_hash": id_hash,
+                "b_last_seen": last_seen,
+                "b_expires_at": expires_at,
+            }
+            for id_hash, (last_seen, expires_at) in chunk
+        ]
+        try:
+            with factory() as session:
+                session.execute(stmt, params)
+                session.commit()
+        except Exception as exc:
+            logger.debug("会话续期写回失败，合并回脏表重试: %s", exc)
+            with _renewal_lock:
+                for id_hash, (last_seen, expires_at) in chunk:
+                    _renewal_dirty.setdefault(id_hash, (last_seen, expires_at))
 
 
 def _flush_session_renewals() -> None:
@@ -177,20 +193,24 @@ def _ensure_renewal_flusher() -> None:
 
 
 def _renewal_flush_loop() -> None:
-    while not _renewal_stop.wait(_SESSION_RENEWAL_FLUSH_SECONDS):
+    while not _renewal_stop.is_set():
+        _renewal_wakeup.wait(_SESSION_RENEWAL_FLUSH_SECONDS)
+        _renewal_wakeup.clear()
+        if _renewal_stop.is_set():
+            break
         _flush_session_renewals()
 
 
 def _mark_session_renewed(session_factory: Any, id_hash: str, last_seen: datetime, expires_at: datetime) -> None:
-    """登记一次会话续期（内存合并）；超过容量上限时同步刷一轮兜底。"""
+    """登记一次会话续期（内存合并）；溢出时只唤醒后台线程，不在请求线程同步写库。"""
     global _renewal_session_factory
     _renewal_session_factory = session_factory
     with _renewal_lock:
         _renewal_dirty[id_hash] = (last_seen, expires_at)
         overflow = len(_renewal_dirty) >= _SESSION_RENEWAL_MAX_DIRTY
-    if overflow:
-        _flush_session_renewals()
     _ensure_renewal_flusher()
+    if overflow:
+        _renewal_wakeup.set()
 
 
 def flush_session_renewals() -> None:

@@ -8,6 +8,7 @@ import DataTable from "@store/modules/admin/shared/components/DataTable.vue";
 import { asListItems } from "@store/core/model/store-types";
 import { useToastStore } from "@store/core/utils/toast";
 import { useAdminDialogsStore } from "@store/modules/admin/shared/model/dialogs";
+import { useAdminList } from "@store/modules/admin/shared/composables/use-admin-list";
 import { dt } from "@store/modules/admin/shared/model/format";
 
 interface LedgerKind {
@@ -47,17 +48,20 @@ const kind = ref("");
 const kinds = ref<LedgerKind[]>([]);
 const kindLabels = computed(() => Object.fromEntries(kinds.value.map((item) => [item.value, item.label])));
 
-const params = computed<Record<string, string>>(() => {
-  const next: Record<string, string> = {};
-  if (accountId.value.trim()) next.account_id = accountId.value.trim();
-  if (kind.value) next.kind = kind.value;
-  return next;
+const { params, reload } = useAdminList({
+  table,
+  tabKey: "ledger",
+  listLabel: "积分流水列表",
+  formLabel: "",
+  customTabs: false,
+  initialStatusFromRoute: false,
+  extraParams: () => {
+    const next: Record<string, string> = {};
+    if (accountId.value.trim()) next.account_id = accountId.value.trim();
+    if (kind.value) next.kind = kind.value;
+    return next;
+  },
 });
-
-function reload() {
-  // 保留当前页：删除 / 保存 / 手动刷新不应把管理员踢回第 1 页（`search()` 会 offset=0）。
-  return table.value?.reload();
-}
 
 function onLoaded(data: { kinds?: unknown; [key: string]: unknown }) {
   if (!Array.isArray(data.kinds) || !data.kinds.length) return;

@@ -185,6 +185,14 @@ class BroadcastMixin:
     async def _emit_domain(self, event: str, message: DomainBroadcastEvent | dict[str, Any]) -> None:
         await self.sio.emit(event, message)
 
+    async def broadcast_app_config_updated(self, sections: list[str] | None = None) -> None:
+        """应用配置热更新：通知常亮终端重新拉取配置，无需手动刷新页面。"""
+        sections_payload = [str(s) for s in (sections or []) if isinstance(s, str)]
+        await self._emit_domain(
+            "app_config_updated",
+            ws_event("app_config_updated", sections=sections_payload, timestamp=iso_now()),
+        )
+
     async def broadcast_home_mode_activated(self, event: DomainBroadcastEvent | dict[str, Any]) -> None:
         """家庭模式激活：广播模式 ID / 名称与执行统计（含未确认设备数）。"""
         await self._emit_domain(

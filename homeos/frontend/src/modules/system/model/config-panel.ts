@@ -24,10 +24,8 @@ import {
   filterPricingSectionFields,
   applyEditableSnapshotToSections,
   fromEditableSectionsPending,
-  countSystemConfigPendingChanges,
   fromEditableSections,
-  getSystemConfigPendingFieldKeys,
-  getSystemConfigSectionPendingMap,
+  getSystemConfigPendingSummary,
   toEditableSections,
 } from '@/modules/layout/system-config-edit'
 import { useChromeStore } from '../../../core/state/chrome-store'
@@ -551,11 +549,13 @@ export function useSystemConfigPanel({ route, paramsDockRef }: SystemConfigPanel
     return rows
   })
 
-  const pendingChanges = computed(() => countSystemConfigPendingChanges(sectionList.value, savedSnapshot.value))
+  const pendingSummary = computed(() => getSystemConfigPendingSummary(sectionList.value, savedSnapshot.value))
 
-  const pendingFieldKeys = computed(() => getSystemConfigPendingFieldKeys(sectionList.value, savedSnapshot.value))
+  const pendingChanges = computed(() => pendingSummary.value.keys.size)
 
-  const sectionPendingMap = computed(() => getSystemConfigSectionPendingMap(sectionList.value, savedSnapshot.value))
+  const pendingFieldKeys = computed(() => pendingSummary.value.keys)
+
+  const sectionPendingMap = computed(() => pendingSummary.value.sectionMap)
 
   const visibleSectionPendingMap = computed(() => {
     const visibleKeys = new Set(visibleSectionList.value.map((section) => section.key))

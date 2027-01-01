@@ -82,18 +82,6 @@ export function buildClientPowerWakePublic(
   return { clients }
 }
 
-/**
- * 按 clientId 解析其绑定的充电器开关 entity_id（用于屏保唤醒订阅）。
- * 客户端不存在或 presenceWakeEnabled === false 时返回空串。
- */
-function resolveChargerSwitchWakeEntityId(wake: ClientPowerWakePublic | null | undefined, clientId: string): string {
-  const id = String(clientId || '').trim()
-  if (!id) return ''
-  const row = (wake?.clients || []).find((c) => c.id === id)
-  if (!row || row.presenceWakeEnabled === false) return ''
-  return String(row.chargerSwitchEntityId || '').trim()
-}
-
 /** 本机人来亮屏开关解析结果（精确匹配 / 单机回退 / 未匹配） */
 type ChargerWakeResolveKind = 'exact' | 'single_client_fallback' | 'unmatched'
 
@@ -101,17 +89,6 @@ type ChargerWakeResolveKind = 'exact' | 'single_client_fallback' | 'unmatched'
 interface ChargerWakeResolveResult {
   entityId: string
   kind: ChargerWakeResolveKind
-}
-
-function wakeEnabledClients(wake: ClientPowerWakePublic | null | undefined): ClientPowerWakeClientPublic[] {
-  const out: ClientPowerWakeClientPublic[] = []
-  for (const row of wake?.clients || []) {
-    if (row.presenceWakeEnabled === false) continue
-    const chargerSwitchEntityId = String(row.chargerSwitchEntityId || '').trim()
-    if (!chargerSwitchEntityId) continue
-    out.push({ ...row, chargerSwitchEntityId, presenceWakeEnabled: true })
-  }
-  return out
 }
 
 /**
@@ -123,12 +100,18 @@ export function resolveChargerSwitchWakeForDevice(
   wake: ClientPowerWakePublic | null | undefined,
   clientId: string,
 ): ChargerWakeResolveResult {
-  const exact = resolveChargerSwitchWakeEntityId(wake, clientId)
-  if (exact) return { entityId: exact, kind: 'exact' }
-  const enabled = wakeEnabledClients(wake)
-  if (enabled.length === 1) {
-    return { entityId: enabled[0].chargerSwitchEntityId, kind: 'single_client_fallback' }
+  const id = String(clientId || '').trim()
+  let singleEntityId = ''
+  let enabledCount = 0
+  for (const row of wake?.clients || []) {
+    if (row.presenceWakeEnabled === false) continue
+    const chargerSwitchEntityId = String(row.chargerSwitchEntityId || '').trim()
+    if (!chargerSwitchEntityId) continue
+    if (id && row.id === id) return { entityId: chargerSwitchEntityId, kind: 'exact' }
+    enabledCount += 1
+    if (enabledCount === 1) singleEntityId = chargerSwitchEntityId
   }
+  if (enabledCount === 1) return { entityId: singleEntityId, kind: 'single_client_fallback' }
   return { entityId: '', kind: 'unmatched' }
 }
 

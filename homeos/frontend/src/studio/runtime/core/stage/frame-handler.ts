@@ -21,7 +21,8 @@ export function createRunFrame(host: StageHandlersHost) {
       trackingRevision: any
       tracked: boolean
     } | null = null,
-    lastStageFrameChecks = -1
+    lastStageFrameChecks = -1,
+    lastStageFrameChecksWriteAt = -Infinity
   function resolveAnyVacuumActive(vacuumList: any) {
     const options = host.options,
       deviceStates = host.deviceStates
@@ -106,6 +107,8 @@ export function createRunFrame(host: StageHandlersHost) {
     host.mountOptions.curtainFrame?.({
       key: host.curtainMotion.poseKey(),
       structure: host.curtainMotion.structureKey(),
+      poseEntries: host.curtainMotion.poseEntries?.(),
+      structureEntries: host.curtainMotion.structureEntries?.(),
       floorIds: host.list,
       hasLocalShadow: host.curtainMotion.hasLocalShadow,
       moving: host.startupProgress > 0 && (host.curtainMotion.isMoving() || host.nextCoverFeedbackDelay() <= 1000 / 30),
@@ -139,7 +142,7 @@ export function createRunFrame(host: StageHandlersHost) {
         animateInitial: windowBindingFrame.animateInitial === true,
       })
     const presenceAnimating = !floorTransitionRunning && host.presenceScene.tick(deltaSeconds)
-    host.layoutPresenceHitBoxes()
+    host.layoutPresenceHitBoxes(presenceAnimating)
     const vacuumAnimating = !floorTransitionRunning && host.vacuumMotion.tick(deltaSeconds)
     vacuumAnimating && ((host.lastRenderSignature = ''), host.renderMarkerPositions(true))
     const vacuumList = host.options.devices?.vacuums,
@@ -185,7 +188,9 @@ export function createRunFrame(host: StageHandlersHost) {
     host.renderMarkerPositions()
     const stageFrameCheckCount = host.sceneBackground?.stats?.frames ?? 0
     stageFrameCheckCount !== lastStageFrameChecks &&
+      (lastStageFrameChecks < 0 || frameTimestamp - lastStageFrameChecksWriteAt >= 1000) &&
       ((lastStageFrameChecks = stageFrameCheckCount),
+      (lastStageFrameChecksWriteAt = frameTimestamp),
       (host.canvasElement.dataset.stageFrameChecks = String(stageFrameCheckCount)))
     let nextFrameDelay = Math.min(
       host.carCharging.nextDelay(),

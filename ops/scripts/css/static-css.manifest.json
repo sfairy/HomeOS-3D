@@ -1,6 +1,12 @@
 {
   "targets": [
     {
+      "source": "homeos/frontend/src/studio/runtime/core/styles",
+      "target": "homeos/frontend/public/static/modules/interaction3d/popup-feedback.css",
+      "layer": "features",
+      "files": ["popup-feedback.css"]
+    },
+    {
       "source": "homeos/frontend/src/studio/layout-editor/styles",
       "target": "homeos/frontend/public/static/app.css",
       "layer": "features",
@@ -70,8 +76,7 @@
         "weather-calendar.css",
         "runtime-dialog-theme.css",
         "camera-audio.css",
-        "accessibility.css",
-        "screensaver.css"
+        "accessibility.css"
       ]
     },
     {
@@ -134,7 +139,6 @@
         "stage-speaker.css",
         "stage-speaker-media.css",
         "stage-popup-layout.css",
-        "popup-feedback.css",
         "stage-game-panel.css",
         "stage-light-combinations.css",
         "stage-accessibility.css",
@@ -160,7 +164,6 @@
         "unified-settings.css",
         "popup-preview.css",
         "alarm-overlay.css",
-        "popup-feedback.css",
         "device-category.css",
         "device-config.css",
         "indicator-editor.css",

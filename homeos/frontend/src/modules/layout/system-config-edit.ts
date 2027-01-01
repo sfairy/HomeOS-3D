@@ -137,11 +137,16 @@ export function fromEditableSectionsPending(
   sectionList: EditableConfigSection[],
   pendingFieldKeys: Set<SystemConfigPendingFieldKey | string>,
 ): EditableConfigSnapshot {
+  const pendingSections = new Set<string>()
+  for (const key of pendingFieldKeys) {
+    const sep = key.indexOf(':')
+    if (sep > 0) pendingSections.add(key.slice(0, sep))
+  }
+  if (!pendingSections.size) return {}
   const full = fromEditableSections(sectionList)
   const out: EditableConfigSnapshot = {}
   for (const sk of Object.keys(full)) {
-    const hasPending = [...pendingFieldKeys].some((k) => k.startsWith(`${sk}:`))
-    if (hasPending) out[sk] = full[sk]
+    if (pendingSections.has(sk)) out[sk] = full[sk]
   }
   return out
 }
@@ -157,23 +162,49 @@ function parseSavedSnapshot(savedSnapshot: string | null | undefined): EditableC
   }
 }
 
+function configValueEquals(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if (a == null || b == null) return false
+  if (typeof a !== 'object' || typeof b !== 'object') return false
+  return JSON.stringify(a) === JSON.stringify(b)
+}
+
+export interface SystemConfigPendingSummary {
+  keys: Set<SystemConfigPendingFieldKey>
+  sectionMap: Record<string, number>
+}
+
+/** 一次解析快照、一次遍历得出 pending 键集合与分区计数（避免重复 JSON.parse/stringify）。 */
+export function getSystemConfigPendingSummary(
+  sectionList: EditableConfigSection[],
+  savedSnapshot: string | null | undefined,
+): SystemConfigPendingSummary {
+  const prev = parseSavedSnapshot(savedSnapshot)
+  if (!prev) return { keys: new Set(), sectionMap: {} }
+  const cur = fromEditableSections(sectionList)
+  const keys = new Set<SystemConfigPendingFieldKey>()
+  const sectionMap: Record<string, number> = {}
+  for (const sk of Object.keys(cur)) {
+    let count = 0
+    for (const fieldKey of Object.keys(cur[sk] || {})) {
+      const currentValue = cur[sk][fieldKey]
+      const previousValue = prev[sk]?.[fieldKey]
+      if (!configValueEquals(currentValue, previousValue)) {
+        keys.add(`${sk}:${fieldKey}`)
+        count++
+      }
+    }
+    if (count) sectionMap[sk] = count
+  }
+  return { keys, sectionMap }
+}
+
 /** 对比当前编辑态与快照，返回 pending 字段键集合（sectionKey:fieldKey） */
 export function getSystemConfigPendingFieldKeys(
   sectionList: EditableConfigSection[],
   savedSnapshot: string | null | undefined,
 ): Set<SystemConfigPendingFieldKey> {
-  const prev = parseSavedSnapshot(savedSnapshot)
-  if (!prev) return new Set()
-  const cur = fromEditableSections(sectionList)
-  const keys = new Set<SystemConfigPendingFieldKey>()
-  for (const sk of Object.keys(cur)) {
-    for (const fieldKey of Object.keys(cur[sk] || {})) {
-      const currentValue = cur[sk][fieldKey]
-      const previousValue = prev[sk]?.[fieldKey]
-      if (JSON.stringify(currentValue) !== JSON.stringify(previousValue)) keys.add(`${sk}:${fieldKey}`)
-    }
-  }
-  return keys
+  return getSystemConfigPendingSummary(sectionList, savedSnapshot).keys
 }
 
 /** 各分区未保存字段数量 */
@@ -181,20 +212,7 @@ export function getSystemConfigSectionPendingMap(
   sectionList: EditableConfigSection[],
   savedSnapshot: string | null | undefined,
 ): Record<string, number> {
-  const prev = parseSavedSnapshot(savedSnapshot)
-  if (!prev) return {}
-  const cur = fromEditableSections(sectionList)
-  const map: Record<string, number> = {}
-  for (const sk of Object.keys(cur)) {
-    let count = 0
-    for (const fieldKey of Object.keys(cur[sk] || {})) {
-      const currentValue = cur[sk][fieldKey]
-      const previousValue = prev[sk]?.[fieldKey]
-      if (JSON.stringify(currentValue) !== JSON.stringify(previousValue)) count++
-    }
-    if (count) map[sk] = count
-  }
-  return map
+  return getSystemConfigPendingSummary(sectionList, savedSnapshot).sectionMap
 }
 
 const PRICING_TIER_ONLY_KEYS = new Set(['tier1Kwh', 'tier1Price', 'tier2Price', 'tier3Price'])
@@ -234,7 +252,7 @@ export function countSystemConfigPendingChanges(
   sectionList: EditableConfigSection[],
   savedSnapshot: string | null | undefined,
 ) {
-  return getSystemConfigPendingFieldKeys(sectionList, savedSnapshot).size
+  return getSystemConfigPendingSummary(sectionList, savedSnapshot).keys.size
 }
 
 /** 将已保存快照写回编辑态（取消修改） */

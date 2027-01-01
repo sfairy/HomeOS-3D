@@ -1,8 +1,7 @@
 <script setup lang="ts">
 /** 提现审核面板。 */
 
-import { computed, ref } from "vue";
-import { useRoute } from "vue-router";
+import { ref } from "vue";
 import PanelHead from "@store/modules/admin/shared/components/PanelHead.vue";
 import DataTable from "@store/modules/admin/shared/components/DataTable.vue";
 import RowMenu from "@store/modules/admin/shared/components/RowMenu.vue";
@@ -12,6 +11,7 @@ import { asListItems, errorMessage } from "@store/core/model/store-types";
 import { useToastStore } from "@store/core/utils/toast";
 import { useConfirmStore } from "@store/core/utils/confirm";
 import { useAdminRefreshStore } from "@store/modules/admin/shared/model/refresh";
+import { useAdminList } from "@store/modules/admin/shared/composables/use-admin-list";
 import { dt } from "@store/modules/admin/shared/model/format";
 
 interface Withdrawal {
@@ -39,30 +39,16 @@ const COLUMNS = [
 const toast = useToastStore();
 const confirm = useConfirmStore();
 const refresh = useAdminRefreshStore();
-const route = useRoute();
 
 const table = ref<InstanceType<typeof DataTable> | null>(null);
-// 概览「待审提现」深链带 status_filter=pending。
-const status = ref(String(route.query.status_filter || ""));
-const keyword = ref("");
-
-const params = computed<Record<string, string>>(() => {
-  const next: Record<string, string> = {};
-  if (status.value) next.status_filter = status.value;
-  if (keyword.value.trim()) next.keyword = keyword.value.trim();
-  return next;
+// 概览「待审提现」深链带 status_filter=pending；查询参数由 useAdminList 统一管理。
+const { keyword, status, params, reload, reset } = useAdminList({
+  table,
+  tabKey: "withdrawals",
+  listLabel: "提现申请列表",
+  formLabel: "",
+  customTabs: false,
 });
-
-function reload() {
-  // 保留当前页：删除 / 保存 / 手动刷新不应把管理员踢回第 1 页（`search()` 会 offset=0）。
-  return table.value?.reload();
-}
-
-function reset() {
-  status.value = "";
-  keyword.value = "";
-  void reload();
-}
 
 function who(item: Withdrawal): string {
   return item.email || item.accountId || item.id;

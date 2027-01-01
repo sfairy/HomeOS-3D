@@ -509,9 +509,39 @@ export function modelAssetIdForStem(stem: string, folder?: ModelAssetFolder): st
   return assetIdByStem.get(stem) || undefined
 }
 
+/** 没有独立减面版本（`-lite.glb` 与完整件逐字节相同）的模型：`lite` 变体直接复用完整件，避免重复发布同内容的静态文件。 */
+const SINGLE_SOURCE_MODEL_IDS: ReadonlySet<string> = new Set([
+  'bookcase',
+  'shower',
+  'kitchenbase',
+  'bar',
+  'kitchensink',
+  'kitchencooktop',
+  'cabinet',
+  'shoecabinet',
+  'rug',
+  'curtain_right',
+  'curtain_split',
+  'curtain_left',
+  'garden-steps',
+  'garden-paving',
+  'garden-deck',
+  'garden-lawn',
+  'garden-grass-low',
+  'garden-retaining-wall',
+  'garden-low-wall',
+  'garden-low-wall-brick',
+  'tv_standard',
+  'tv_tabletop',
+  'tv_mobile',
+  'floorlamp',
+])
+
 /** 拼出模型 GLB 的 URL。未登记的 id 退化成根路径 —— 与迁移前的扁平目录一致，页面不会因为漏登记而白屏，但门禁会把这条当成错误。 */
 export function modelAssetUrl(assetId: string, variant: ModelAssetVariant): string {
   const folder = modelAssetFolder(assetId)
-  const fileName = '/' + modelAssetFileStem(assetId) + (variant === 'lite' ? '-lite.glb' : '.glb')
+  const canonicalId = canonicalAssetId(assetId)
+  const useLite = variant === 'lite' && !SINGLE_SOURCE_MODEL_IDS.has(canonicalId)
+  const fileName = '/' + modelAssetFileStem(assetId) + (useLite ? '-lite.glb' : '.glb')
   return folder ? `${MODELS_ROOT}/${modelAssetFolderPath(folder)}${fileName}` : MODELS_ROOT + fileName
 }

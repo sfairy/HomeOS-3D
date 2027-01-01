@@ -62,7 +62,6 @@ const THREE_ADDONS = [
   ['SkeletonUtils.js', 'utils/SkeletonUtils.js'],
   ['GLTFLoader.js', 'loaders/GLTFLoader.js'],
   ['DRACOLoader.js', 'loaders/DRACOLoader.js'],
-  ['GLTFExporter.js', 'exporters/GLTFExporter.js'],
   // 面光（灯带）的 LTC 查找表；UniformsLib 依赖同目录的 TexturesLib。
   ['RectAreaLightTexturesLib.js', 'lights/RectAreaLightTexturesLib.js'],
   ['RectAreaLightUniformsLib.js', 'lights/RectAreaLightUniformsLib.js'],

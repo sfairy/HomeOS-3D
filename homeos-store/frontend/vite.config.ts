@@ -165,7 +165,7 @@ const SCENE_STYLES = ["fonts.css", "page.css", "scene.css", "panel.css"];
 const ROUTE_STYLES_PLACEHOLDER = "<!--{{ROUTE_STYLES}}-->";
 // : 与 `page_shell.HOME_ROUTE_STYLES` 逐字一致（两段：延迟加载 + 无 JS 兜底）。
 const HOME_ROUTE_STYLES =
-  '<link rel="stylesheet" href="/store-static/store-home.css" media="print" data-defer-style>' +
+  '<link rel="stylesheet" href="/store-static/store-home.css" media="print" data-defer-style data-critical-style>' +
   '<noscript><link rel="stylesheet" href="/store-static/store-home.css"></noscript>';
 
 /** dev 下补首页专属样式注入（生产由后端 page_shell 按路由渲染）。必须用 originalUrl 判断（SPA 回退下 ctx.path 都是 /index.html），就地替换才能落在揭幕脚本之前。 */

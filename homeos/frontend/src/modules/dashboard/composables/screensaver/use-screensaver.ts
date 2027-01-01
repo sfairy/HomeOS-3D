@@ -5,7 +5,11 @@ import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { useEarthquakeStore } from '@/modules/earthquake/model/earthquake.store.ts'
 import { usePerfClock } from '@/modules/layout/composables/use-perf-clock'
 import { createScreensaverLayoutState } from '../../model/screensaver/model'
-import { createScreensaverClockState, createScreensaverWeatherState } from '../../model/screensaver/model'
+import {
+  createScreensaverClockState,
+  createScreensaverDayPeriod,
+  createScreensaverWeatherState,
+} from '../../model/screensaver/model'
 import {
   createScreensaverBurnIn,
   createScreensaverWakeLock,
@@ -31,9 +35,21 @@ export function useScreensaver() {
     now: currentTime,
     start: startClockTimer,
     stop: stopClockTimer,
-  } = usePerfClock({ autoStart: false, forceIntervalMs: 1000 })
+  } = usePerfClock({
+    autoStart: false,
+    // 经典样式关闭秒显示、以及全部样式屏保（只显示时:分）：按分钟刷新即可。
+    forceIntervalMs: () => {
+      const cfg = layout.ssCfg.value
+      const style = String(cfg.style || 'classic')
+        .trim()
+        .toLowerCase()
+      if (style !== 'classic') return 60_000
+      return Boolean(cfg.showSeconds) ? 1000 : 60_000
+    },
+  })
 
   const clock = createScreensaverClockState(layoutStore, currentTime)
+  const dayPeriod = createScreensaverDayPeriod(layoutStore, entitiesStore, currentTime)
   const weather = createScreensaverWeatherState(entitiesStore, layoutStore)
   const burnIn = createScreensaverBurnIn(layout.burnInOffset)
 
@@ -47,6 +63,7 @@ export function useScreensaver() {
     stopBurnInDrift: burnIn.stopBurnInDrift,
     syncWakeLock: () => wakeLock.syncWakeLock(),
     weatherEid: weather.weatherEid,
+    weatherAvailable: weather.weatherAvailable,
     entitiesStore,
   })
   const wakeLock = createScreensaverWakeLock(idle.visible)
@@ -71,6 +88,8 @@ export function useScreensaver() {
     onScalingChange: layout.onScalingChange,
     bumpCfgTick: layout.bumpCfgTick,
     syncEnableFromConfig: idle.syncEnableFromConfig,
+    pauseIdle: idle.pauseIdle,
+    resumeIdle: idle.resumeIdle,
     onUserActivity: idle.onUserActivity,
     onVisibilityForWakeLock: wakeLock.onVisibilityForWakeLock,
     syncWakeLock: wakeLock.syncWakeLock,
@@ -105,10 +124,14 @@ export function useScreensaver() {
     dateYear: clock.dateYear,
     lunarFullLine: clock.lunarFullLine,
     lunarMonthDayLine: clock.lunarMonthDayLine,
+    stylePeriod: dayPeriod,
     weatherIcon: weather.weatherIcon,
     weatherTemp: weather.weatherTemp,
+    weatherUnit: weather.weatherUnit,
+    weatherAvailable: weather.weatherAvailable,
     weatherDesc: weather.weatherDesc,
     weatherExtra: weather.weatherExtra,
+    currentDate: currentTime,
     dismiss: idle.dismiss,
   }
 }

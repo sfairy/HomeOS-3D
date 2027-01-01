@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** 找回本机密码（未登录可访问）：注册邮箱 + 邮箱验证码 + 新密码。 */
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, ref } from 'vue'
 
 import SceneStage from '@/modules/auth/components/SceneStage.vue'
 import PasswordField from '@homeos/shared/components/PasswordField.vue'
@@ -10,6 +10,7 @@ import { useAuthStore } from '../model/store'
 import { useChromeStore } from '../../../core/state/chrome-store'
 import { getApiErrorMessage } from '@/core/base/error-message'
 import { PASSWORD_POLICY_MESSAGE, isPasswordPolicyCompliant } from '@homeos/shared/security/password-policy'
+import { useCodeCooldown } from '@/modules/auth/composables/use-code-cooldown'
 
 const authStore = useAuthStore()
 const chrome = useChromeStore()
@@ -25,19 +26,7 @@ const errorMessage = ref('')
 const mismatch = computed(() => Boolean(passwordConfirmation.value) && password.value !== passwordConfirmation.value)
 
 /** 发码倒计时（秒）；商店会返回 resendAfter，缺省取商店默认冷却 60 秒。 */
-const cooldown = ref(0)
-let cooldownTimer: number | undefined
-
-function startCooldown(seconds: number): void {
-  cooldown.value = Math.max(1, Math.floor(seconds) || 120)
-  window.clearInterval(cooldownTimer)
-  cooldownTimer = window.setInterval(() => {
-    cooldown.value -= 1
-    if (cooldown.value <= 0) window.clearInterval(cooldownTimer)
-  }, 1000)
-}
-
-onBeforeUnmount(() => window.clearInterval(cooldownTimer))
+const { cooldown, startCooldown } = useCodeCooldown(120)
 
 async function onSendCode(): Promise<void> {
   if (sending.value || cooldown.value > 0) return

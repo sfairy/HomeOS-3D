@@ -63,6 +63,14 @@ function formatAttrValue(key: string, rawValue: unknown): string {
   return formatEntityAttrValueText(key, rawValue)
 }
 
+/** 属性白名单值快速比较：原始值用 Object.is，复合值才走 JSON 序列化（避免每次推送对全部触发键 stringify）。 */
+function triggerAttrEquals(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if (a == null || b == null) return false
+  if (typeof a !== 'object' || typeof b !== 'object') return false
+  return JSON.stringify(a) === JSON.stringify(b)
+}
+
 /**
  * 比较新旧属性，返回首个变化的控制属性描述（如"风速 自动 → 高"）。
  *
@@ -90,7 +98,7 @@ export function describeAttrChange(
   const triggers = ATTR_CHANGE_TRIGGERS[domain]
   if (!triggers || !oldAttrs || !newAttrs) return null
   for (const key of triggers) {
-    if (JSON.stringify(oldAttrs[key]) !== JSON.stringify(newAttrs[key])) {
+    if (!triggerAttrEquals(oldAttrs[key], newAttrs[key])) {
       const label = ATTR_CHANGE_LABELS[key] || key
       return `${label} ${formatValue(key, oldAttrs[key], newAttrs)} → ${formatValue(key, newAttrs[key], newAttrs)}`
     }

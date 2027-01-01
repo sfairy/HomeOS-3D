@@ -115,45 +115,6 @@
         </div>
     </dialog>
 
-    <dialog id="screensaver-dialog" class="settings-dialog" aria-labelledby="screensaver-title">
-        <form id="screensaver-form">
-            <div class="dialog-heading">
-                <h2 id="screensaver-title">屏保设置</h2>
-                <button type="button" data-cancel aria-label="关闭">×</button>
-            </div>
-            <div class="screensaver-body">
-                <button type="button" class="day-night-toggle" id="screensaver-enabled" role="switch" aria-checked="false">
-                    <strong>闲置后自动进入屏保</strong><span aria-hidden="true"></span>
-                </button>
-                <p>应用到当前仪表盘的所有页面。轻点屏幕、移动鼠标或按键即可唤醒。</p>
-                <section>
-                    <h3>等待时间</h3>
-                    <div class="day-night-segments" role="group" aria-label="等待时间" data-choices="idleMinutes"></div>
-                </section>
-                <section>
-                    <h3>屏保样式</h3>
-                    <div id="screensaver-styles" role="group" aria-label="屏保样式" data-choices="style"></div>
-                </section>
-                <section id="screensaver-arrival" hidden>
-                    <div class="day-night-setting"><span>归家场景</span>
-                        <div class="day-night-segments" role="group" aria-label="归家场景" data-choices="scene"></div>
-                    </div>
-                    <p>跟随仪表盘日夜切换。未开启日夜切换时，按本机时间早 7 点和晚 7 点切换。</p>
-                </section>
-                <section id="screensaver-silk" hidden>
-                    <div class="day-night-setting"><span>流光配色</span>
-                        <div class="day-night-segments" role="group" aria-label="流光配色" data-choices="palette"></div>
-                    </div>
-                    <div class="day-night-setting"><span>流光效果</span>
-                        <div class="day-night-segments" role="group" aria-label="流光效果" data-choices="motion"></div>
-                    </div>
-                </section>
-                <p id="screensaver-error" role="alert" hidden></p>
-            </div>
-            <div class="dialog-actions"><button type="button" data-cancel>取消</button><button type="submit" class="primary">应用</button></div>
-        </form>
-    </dialog>
-
     <dialog id="day-night-dialog" class="settings-dialog" aria-labelledby="day-night-title">
         <form id="day-night-form">
             <div class="dialog-heading">

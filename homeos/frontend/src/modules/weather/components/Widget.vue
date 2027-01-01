@@ -265,7 +265,6 @@ function listSensorIdsForAqi() {
   return collectSensorEntityIds({
     sensorIndexIds: entitiesStore.sensorIndex.get('sensor'),
     domainSensorIds: entitiesStore.domainEntityIndex.get('sensor'),
-    allEntityIds: Object.keys(entitiesStore.entities),
   })
 }
 
@@ -373,7 +372,11 @@ const weatherData = computed(() => {
   const pressure = attrs.pressure ?? '--'
 
   // AQI：只读 sensor.{城市名}_aqi；禁止 weather.attrs.aqi / PM2.5（tianqi 的 attrs.aqi 常等于 aqi_pm25）
-  const aqi = readAqiNumber((id) => entitiesStore.getEntity(id), eid, listSensorIdsForAqi())
+  const aqi = readAqiNumber(
+    (id) => entitiesStore.getEntity(id),
+    eid,
+    () => listSensorIdsForAqi(),
+  )
 
   // PM2.5 传感器：sensor.{城市名}_pm25（浓度，与 AQI 指数分离）
   const locMatch = eid.match(/^weather\.(.+)$/)

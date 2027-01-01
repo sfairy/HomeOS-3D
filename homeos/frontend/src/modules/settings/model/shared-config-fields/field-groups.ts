@@ -168,7 +168,17 @@ const SECTION_FIELD_GROUPS: Record<string, FieldGroupDef[]> = {
     {
       id: 'behavior',
       label: '行为',
-      match: ['defaultMode', 'enableWeatherMode', 'instant*', 'brightness', 'scale'],
+      match: [
+        'style',
+        'palette',
+        'motion',
+        'scene',
+        'defaultMode',
+        'enableWeatherMode',
+        'instant*',
+        'brightness',
+        'scale',
+      ],
     },
     {
       id: 'visibility',

@@ -19,7 +19,8 @@ import time
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import bindparam, delete, select, update
+from sqlalchemy.orm.attributes import set_committed_value
 
 from .appletv import AppleTvMixin
 from .schema import DeviceProfile, DeviceProfileAudit, DeviceProfileDefault
@@ -55,8 +56,64 @@ _ALLOWED_KINDS = ALLOWED_KINDS
 _INDEX_CACHE_TTL_SECONDS = 15.0
 #: 状态事件合并窗口：场景切换 / 全屋联动会一次推上百条状态，逐条写库会卡顿。
 _SYNC_DEBOUNCE_SECONDS = 3.0
+#: ``last_seen_at`` 降频刷新间隔：只改写真实变化字段，避免每轮全表重写时间戳。
+_LAST_SEEN_REFRESH_SECONDS = 300.0
 #: 审计表保留条数（按实体）：只留最近若干条，避免每次改别名都把库撑大。
 AUDIT_KEEP_PER_ENTITY = 20
+
+_PROFILES: Any = DeviceProfile.__table__
+
+_PROFILE_FULL_UPDATE = (
+    update(_PROFILES)
+    .where(_PROFILES.c.id == bindparam("b_id"))
+    .values(
+        {
+            _PROFILES.c.kind: bindparam("b_kind"),
+            _PROFILES.c.confidence: bindparam("b_confidence"),
+            _PROFILES.c.source: bindparam("b_source"),
+            _PROFILES.c.evidenceJson: bindparam("b_evidence_json"),
+            _PROFILES.c.classifierVersion: bindparam("b_classifier_version"),
+            _PROFILES.c.available: bindparam("b_available"),
+            _PROFILES.c.attributesHash: bindparam("b_attributes_hash"),
+            _PROFILES.c.lastSeenAt: bindparam("b_last_seen_at"),
+            _PROFILES.c.lastClassifiedAt: bindparam("b_last_classified_at"),
+            _PROFILES.c.updatedAt: bindparam("b_updated_at"),
+        }
+    )
+    .execution_options(synchronize_session=False)
+)
+_PROFILE_CONFIRMED_UPDATE = (
+    update(_PROFILES)
+    .where(_PROFILES.c.id == bindparam("b_id"))
+    .values(
+        {
+            _PROFILES.c.available: bindparam("b_available"),
+            _PROFILES.c.attributesHash: bindparam("b_attributes_hash"),
+            _PROFILES.c.lastSeenAt: bindparam("b_last_seen_at"),
+            _PROFILES.c.lastClassifiedAt: bindparam("b_last_classified_at"),
+            _PROFILES.c.updatedAt: bindparam("b_updated_at"),
+        }
+    )
+    .execution_options(synchronize_session=False)
+)
+_PROFILE_AVAIL_UPDATE = (
+    update(_PROFILES)
+    .where(_PROFILES.c.id == bindparam("b_id"))
+    .values({_PROFILES.c.available: bindparam("b_available"), _PROFILES.c.updatedAt: bindparam("b_updated_at")})
+    .execution_options(synchronize_session=False)
+)
+_PROFILE_SEEN_UPDATE = (
+    update(_PROFILES)
+    .where(_PROFILES.c.id == bindparam("b_id"))
+    .values({_PROFILES.c.lastSeenAt: bindparam("b_last_seen_at"), _PROFILES.c.updatedAt: bindparam("b_updated_at")})
+    .execution_options(synchronize_session=False)
+)
+
+def _seconds_since(value: datetime | None, now: datetime) -> float | None:
+    if value is None:
+        return None
+    aware = value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+    return (now - aware).total_seconds()
 
 
 def _iso(value: datetime | None) -> str | None:
@@ -179,53 +236,146 @@ class DeviceProfileService(AppleTvMixin):
         with self._refresh_lock:
             return self._refresh_locked()
 
-    def _refresh_locked(self) -> dict[str, int]:
-        entities = [item for item in self._profiles_entities() if _text(item.get("entity_id"))]
+    def _refresh_locked(
+        self,
+        *,
+        entities: list[dict[str, Any]] | None = None,
+        existing_rows: list[DeviceProfile] | None = None,
+    ) -> dict[str, int]:
+        if entities is None:
+            entities = [item for item in self._profiles_entities() if _text(item.get("entity_id"))]
         created = updated = unchanged = stale = 0
         seen: set[str] = set()
         now = datetime.now(UTC)
+        full_params: list[dict[str, Any]] = []
+        full_rows: list[DeviceProfile] = []
+        confirmed_params: list[dict[str, Any]] = []
+        confirmed_rows: list[DeviceProfile] = []
+        avail_params: list[dict[str, Any]] = []
+        avail_rows: list[DeviceProfile] = []
+        seen_params: list[dict[str, Any]] = []
+        seen_rows: list[DeviceProfile] = []
         with self._session_factory() as session:
-            existing = {row.entity_id: row for row in session.scalars(select(DeviceProfile)).all()}
+            rows_list = existing_rows if existing_rows is not None else list(session.scalars(select(DeviceProfile)).all())
+            existing = {row.entity_id: row for row in rows_list}
             for entity in entities:
                 entity_id = _text(entity.get("entity_id"))
+                if not entity_id:
+                    continue
                 seen.add(entity_id)
                 fingerprint = attributes_hash(entity)
                 row = existing.get(entity_id)
-                if (
-                    row is not None
-                    and not row.confirmed
-                    and row.attributes_hash == fingerprint
-                    and row.classifier_version == CLASSIFIER_VERSION
-                ):
-                    # 属性没变：只刷新可用性与「最近见到」时刻，不重算分类。
-                    row.available = is_reachable(entity)
-                    row.last_seen_at = now
+                reachable = is_reachable(entity)
+                if row is None:
+                    classified = classify(entity)
+                    row = DeviceProfile(
+                        entity_id=entity_id,
+                        domain=entity_id.split(".", 1)[0],
+                        kind=classified["kind"],
+                        confidence=float(classified["confidence"]),
+                        confirmed=False,
+                        source="RULE",
+                        evidence_json=json.dumps(classified["evidence"], ensure_ascii=False),
+                        classifier_version=CLASSIFIER_VERSION,
+                        available=reachable,
+                        attributes_hash=fingerprint,
+                        last_seen_at=now,
+                        last_classified_at=now,
+                    )
+                    session.add(row)
+                    existing[entity_id] = row
+                    if existing_rows is not None:
+                        existing_rows.append(row)
+                    created += 1
+                    continue
+                same_classification = row.attributes_hash == fingerprint and (
+                    bool(row.confirmed) or row.classifier_version == CLASSIFIER_VERSION
+                )
+                if same_classification:
+                    # 属性没变：不重算分类、不整行重写；只在真有变化时更新可用性或降频刷新 lastSeenAt。
                     unchanged += 1
+                    changed_available = bool(row.available) != reachable
+                    elapsed = _seconds_since(row.last_seen_at, now)
+                    refresh_seen = elapsed is None or elapsed >= _LAST_SEEN_REFRESH_SECONDS
+                    if changed_available:
+                        avail_rows.append(row)
+                        avail_params.append(
+                            {"b_id": row.id, "b_available": reachable, "b_updated_at": now}
+                        )
+                        set_committed_value(row, "available", reachable)
+                    if refresh_seen:
+                        seen_rows.append(row)
+                        seen_params.append({"b_id": row.id, "b_last_seen_at": now, "b_updated_at": now})
+                        set_committed_value(row, "last_seen_at", now)
+                    if changed_available or refresh_seen:
+                        set_committed_value(row, "updated_at", now)
                     continue
                 classified = classify(entity)
-                if row is None:
-                    row = DeviceProfile(entity_id=entity_id, domain=entity_id.split(".", 1)[0])
-                    session.add(row)
-                    created += 1
-                elif not row.confirmed:
+                if row.confirmed:
+                    # 用户确认过的画像不会被规则覆盖：只同步指纹 / 可用性 / 时间。
+                    values = {
+                        "b_id": row.id,
+                        "b_available": reachable,
+                        "b_attributes_hash": fingerprint,
+                        "b_last_seen_at": now,
+                        "b_last_classified_at": now,
+                        "b_updated_at": now,
+                    }
+                    confirmed_params.append(values)
+                    confirmed_rows.append(row)
+                    set_committed_value(row, "available", reachable)
+                    set_committed_value(row, "attributes_hash", fingerprint)
+                    set_committed_value(row, "last_seen_at", now)
+                    set_committed_value(row, "last_classified_at", now)
+                    set_committed_value(row, "updated_at", now)
+                else:
                     updated += 1
-                if not row.confirmed:
-                    # 用户确认过的画像不会被规则覆盖：那是一次明确的人工决策。
-                    row.kind = classified["kind"]
-                    row.confidence = float(classified["confidence"])
-                    row.evidence_json = json.dumps(classified["evidence"], ensure_ascii=False)
-                    row.source = "RULE"
-                    row.classifier_version = CLASSIFIER_VERSION
-                row.available = is_reachable(entity)
-                row.attributes_hash = fingerprint
-                row.last_seen_at = now
-                row.last_classified_at = now
+                    kind = classified["kind"]
+                    confidence = float(classified["confidence"])
+                    evidence_json = json.dumps(classified["evidence"], ensure_ascii=False)
+                    values = {
+                        "b_id": row.id,
+                        "b_kind": kind,
+                        "b_confidence": confidence,
+                        "b_source": "RULE",
+                        "b_evidence_json": evidence_json,
+                        "b_classifier_version": CLASSIFIER_VERSION,
+                        "b_available": reachable,
+                        "b_attributes_hash": fingerprint,
+                        "b_last_seen_at": now,
+                        "b_last_classified_at": now,
+                        "b_updated_at": now,
+                    }
+                    full_params.append(values)
+                    full_rows.append(row)
+                    set_committed_value(row, "kind", kind)
+                    set_committed_value(row, "confidence", confidence)
+                    set_committed_value(row, "source", "RULE")
+                    set_committed_value(row, "evidence_json", evidence_json)
+                    set_committed_value(row, "classifier_version", CLASSIFIER_VERSION)
+                    set_committed_value(row, "available", reachable)
+                    set_committed_value(row, "attributes_hash", fingerprint)
+                    set_committed_value(row, "last_seen_at", now)
+                    set_committed_value(row, "last_classified_at", now)
+                    set_committed_value(row, "updated_at", now)
             for entity_id, row in existing.items():
                 if entity_id in seen or not row.available:
                     continue
-                # HA 里已消失的实体：保留确认与别名，但标记不可用，避免管家继续选中它。
-                row.available = False
+                # HA 里已消失的实体：保留确认与别名，但只标记不可用，避免管家继续选中它。
+                avail_rows.append(row)
+                avail_params.append({"b_id": row.id, "b_available": False, "b_updated_at": now})
+                set_committed_value(row, "available", False)
+                set_committed_value(row, "updated_at", now)
                 stale += 1
+            # 同一列集合的更新交给 SQLAlchemy executemany 批量落库，避免逐行 UPDATE 往返。
+            if full_params:
+                session.execute(_PROFILE_FULL_UPDATE, full_params)
+            if confirmed_params:
+                session.execute(_PROFILE_CONFIRMED_UPDATE, confirmed_params)
+            if avail_params:
+                session.execute(_PROFILE_AVAIL_UPDATE, avail_params)
+            if seen_params:
+                session.execute(_PROFILE_SEEN_UPDATE, seen_params)
             session.commit()
         self._invalidate_alias_cache()
         return {
@@ -261,16 +411,21 @@ class DeviceProfileService(AppleTvMixin):
         query: str | None = None,
     ) -> list[dict[str, Any]]:
         """画像列表。``domain`` / ``pending_only`` / ``query`` 在服务端过滤，面板不必全量拉取。"""
-        entities = {_text(item.get("entity_id")): item for item in self._profiles_entities() if isinstance(item, dict)}
+        entity_list = [item for item in self._profiles_entities() if isinstance(item, dict)]
+        entities = {
+            _text(item.get("entity_id")): item for item in entity_list if _text(item.get("entity_id"))
+        }
         rows = self._load_rows()
         if entities and self._needs_refresh(rows, entities):
             # 用非阻塞锁：真正干活的那一方已经在刷，这里直接读当前行，别把读路径挡在锁上。
             if self._refresh_lock.acquire(blocking=False):
                 try:
-                    self._refresh_locked()
+                    refreshed = self._refresh_locked(entities=entity_list, existing_rows=rows)
                 finally:
                     self._refresh_lock.release()
-                rows = self._load_rows()
+                # 新建行提交后可能被会话过期；只有新增行时重新加载，其余复用已读画像对象。
+                if refreshed["created"] > 0:
+                    rows = self._load_rows()
         needle = _normalize_text(query)
         payload = []
         for row in rows:

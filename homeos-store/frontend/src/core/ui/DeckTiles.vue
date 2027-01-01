@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { deckCache, type DeckTile } from "@store/core/utils/deck-cache";
+import { getDeckCache, isDeckCacheFresh, setDeckCache, type DeckTile } from "@store/core/utils/deck-cache";
 
 const props = defineProps<{ page: string }>();
 const emit = defineEmits<{ loaded: [] }>();
@@ -85,9 +85,10 @@ async function load() {
     }
     const data = (await response.json()) as { tiles?: DeckTile[] };
     tiles.value = data.tiles || [];
-    deckCache.set(props.page, tiles.value);
+    setDeckCache(props.page, tiles.value);
   } catch {
-    tiles.value = [];
+    // 刷新失败且没有缓存时保持空态；已有缓存（含过期缓存）继续展示，避免界面闪空。
+    if (!tiles.value.length) tiles.value = [];
   }
   // 甲板是首屏里最晚撑开布局的一块：消费方需要在这一刻重新对齐 hash 锚点。
   emit("loaded");
@@ -105,10 +106,14 @@ onMounted(async () => {
     });
     observer.observe(deckRoot.value);
   }
-  // 同步命中缓存 → 首帧就有读数（重挂载时不再「隐形一拍」）；再在后台刷一次。
-  const cached = deckCache.get(props.page);
+  // 缓存优先：命中即首帧渲染；TTL 内直接短路请求，过期后先用旧值再后台刷新。
+  const cached = getDeckCache(props.page);
   if (cached) tiles.value = cached;
-  await load();
+  if (cached && isDeckCacheFresh(props.page)) {
+    emit("loaded");
+  } else {
+    await load();
+  }
   if (!mounted || !tiles.value.some((tile) => tile.hook)) return;
   tickInterval = calm ? 30_000 : 1_000;
   startTimer();

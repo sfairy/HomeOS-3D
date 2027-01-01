@@ -5,6 +5,8 @@
     role="switch"
     :aria-checked="modelValue"
     :aria-label="ariaLabel || (modelValue ? '关闭' : '开启')"
+    :disabled="disabled"
+    :aria-disabled="disabled || undefined"
     :class="[
       'settings-switch-toggle',
       size === 'sm' && 'settings-switch-toggle--sm',
@@ -23,6 +25,7 @@ defineProps({
   modelValue: { type: Boolean, default: false },
   size: { type: String, default: 'md' },
   ariaLabel: { type: String, default: '' },
+  disabled: { type: Boolean, default: false },
 })
 
 defineEmits(['update:modelValue'])

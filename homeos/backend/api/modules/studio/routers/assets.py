@@ -103,11 +103,12 @@ NORMALIZE_UPLOAD_SUFFIXES = {
     '.heif'}
 MAX_UPLOAD_PIXELS = 10000000
 MAX_UPLOAD_DIMENSION = 8192
-#: 内置素材目录的重扫间隔（秒）：部署方在运行期增删 ``built_in_assets_dir`` 里的文件后，无需重启即可在 ``catalogVersion`` 变化后生效。
-BUILTIN_REFRESH_TTL_SECONDS = 60.0
+#: 内置素材目录的重扫间隔（秒）：优先依赖显式 ``reload_builtin()`` 失效；定时兜底只用于
+#: 部署方在运行期绕过 API 增删 ``built_in_assets_dir`` 文件的场景，避免展示端 60 秒轮询每次都触发全量重扫。
+BUILTIN_REFRESH_TTL_SECONDS = 300.0
 #: 展示端素材复核版本的单槽缓存 TTL（秒）：API 内的素材变更经 ``_touch_user_revision`` 立即失效；
-#: 绕过 API 的磁盘变更最多滞后这个 TTL 被感知（原 1s 会让展示端高频轮询几乎每次都全量扫盘）。
-DISPLAY_REVIEW_TTL_SECONDS = 5.0
+#: 与展示端 60 秒轮询节奏对齐，绕过 API 的磁盘变更最多滞后这个 TTL 被感知。
+DISPLAY_REVIEW_TTL_SECONDS = 60.0
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_UPLOAD_SVG_BYTES = 5000000
 #: 用户素材库总量上限（2 GiB，家用设备 eMMC 通常只有 32 GB）。
@@ -1179,13 +1180,28 @@ def delete_user_asset(asset_id: str, request: Request, database: DatabaseSession
         if path is None:
             raise HTTPException(status_code = 404, detail = '图片不存在。')
         full_asset_id = f'user:{asset_id}'
-        projects = {item.id: item.name for item in database.scalars(select(Project))}
-        usages = []
-        # 逐条枚举已提交引用方；读不出来的草稿直接 409（证明不了安全就不能删）。
-        for project_id, document in saved_project_documents(database):
-            if not document_uses_asset(document, full_asset_id):
-                continue
-            usages.append(projects.get(project_id, project_id))
+        from ..studio3d.draft_refs import project_ids_referencing_assets
+
+        indexed_project_ids = project_ids_referencing_assets(database, {full_asset_id})
+        matched_project_ids: list[str]
+        if indexed_project_ids is not None:
+            matched_project_ids = sorted(indexed_project_ids)
+        else:
+            # 索引不可用/损坏时回退逐条枚举已提交引用方；读不出来的草稿直接 409（证明不了安全就不能删）。
+            matched_project_ids = [
+                str(project_id)
+                for project_id, document in saved_project_documents(database)
+                if document_uses_asset(document, full_asset_id)
+            ]
+        usages: list[str] = []
+        if matched_project_ids:
+            project_names = {
+                item.id: item.name
+                for item in database.scalars(
+                    select(Project).where(Project.id.in_(matched_project_ids))
+                ).all()
+            }
+            usages = [project_names.get(project_id, project_id) for project_id in matched_project_ids]
         if document_uses_asset(
             {'customPopups': global_popups(database, require_readable=True)}, full_asset_id
         ):

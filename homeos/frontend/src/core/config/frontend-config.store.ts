@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { logger } from '@/core/base/logger'
 import { readLocalStorage, writeLocalStorage } from '@/core/base/local-storage'
-import type { ClientPowerWakePublic } from '@homeos/shared/config'
+import { type ClientPowerWakePublic, buildClientPowerWakePublic } from '@homeos/shared/config'
 // 语音告警默认矩阵单点在 ``@homeos/shared``：这里只是「公开配置还没拉到时」的一份兜底，再抄一遍 14 个布尔键就等于让「后端默认值」和「前端兜底值」各走各的（见 voice-alert.ts）。
 import type {
   AppPublicConfig,
@@ -13,7 +13,11 @@ import type {
   WsPushPublicSection,
 } from '@/core/config/frontend-config.types.ts'
 import { FRONTEND_CONFIG_DEFAULTS as defaults } from '@/core/config/frontend-config.defaults.ts'
-import { getFrontendConfig, setFrontendConfigRuntime } from '@/core/config/frontend-config.runtime.ts'
+import {
+  getFrontendConfig,
+  setFrontendConfigRuntime,
+  setFrontendHomeTimezone,
+} from '@/core/config/frontend-config.runtime.ts'
 
 export { getFrontendConfig } from '@/core/config/frontend-config.runtime.ts'
 
@@ -145,6 +149,10 @@ function applyConfig(data: Partial<AppPublicConfig> | null | undefined): void {
     }
     changed.add('roomMeta')
   }
+  if (typeof data?.homeTimezone === 'string') {
+    _app.homeTimezone = data.homeTimezone.trim() || defaults.homeTimezone
+    changed.add('homeTimezone')
+  }
   if (Array.isArray(data?.haAreas)) {
     _app.haAreas = data.haAreas
       .map((area) => ({
@@ -155,21 +163,11 @@ function applyConfig(data: Partial<AppPublicConfig> | null | undefined): void {
     changed.add('haAreas')
   }
   if (data?.clientPowerWake && typeof data.clientPowerWake === 'object') {
-    const incoming = data.clientPowerWake as ClientPowerWakePublic
-    _app.clientPowerWake = {
-      clients: Array.isArray(incoming.clients)
-        ? incoming.clients
-            .map((row) => ({
-              id: String(row?.id || '').trim(),
-              chargerSwitchEntityId: String(row?.chargerSwitchEntityId || '').trim(),
-              presenceWakeEnabled: row?.presenceWakeEnabled !== false,
-            }))
-            .filter((row) => row.id && row.chargerSwitchEntityId && row.presenceWakeEnabled)
-        : [],
-    }
+    _app.clientPowerWake = buildClientPowerWakePublic(data.clientPowerWake as ClientPowerWakePublic)
     changed.add('clientPowerWake')
   }
   setFrontendConfigRuntime(_app.frontend)
+  setFrontendHomeTimezone(_app.homeTimezone)
   if (data?.wsPush && typeof data.wsPush === 'object') {
     _wsPush = { ..._wsPush, ...data.wsPush }
     _app.wsPush = _wsPush

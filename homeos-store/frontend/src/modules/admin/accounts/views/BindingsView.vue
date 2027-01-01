@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** 设备绑定面板。 */
 
-import { computed, ref } from "vue";
+import { ref } from "vue";
 import PanelHead from "@store/modules/admin/shared/components/PanelHead.vue";
 import DataTable from "@store/modules/admin/shared/components/DataTable.vue";
 import RowMenu from "@store/modules/admin/shared/components/RowMenu.vue";
@@ -10,6 +10,7 @@ import { asListItems, errorMessage } from "@store/core/model/store-types";
 import { useToastStore } from "@store/core/utils/toast";
 import { useConfirmStore } from "@store/core/utils/confirm";
 import { useAdminRefreshStore } from "@store/modules/admin/shared/model/refresh";
+import { useAdminList } from "@store/modules/admin/shared/composables/use-admin-list";
 import { dt } from "@store/modules/admin/shared/model/format";
 
 interface Binding {
@@ -36,26 +37,19 @@ const confirm = useConfirmStore();
 const refresh = useAdminRefreshStore();
 
 const table = ref<InstanceType<typeof DataTable> | null>(null);
-const keyword = ref("");
 const activeOnly = ref(false);
-
-const params = computed<Record<string, string>>(() => {
-  const next: Record<string, string> = {};
-  if (activeOnly.value) next.active_only = "true";
-  if (keyword.value.trim()) next.keyword = keyword.value.trim();
-  return next;
+const { keyword, params, reload, reset } = useAdminList({
+  table,
+  tabKey: "bindings",
+  listLabel: "设备绑定列表",
+  formLabel: "",
+  customTabs: false,
+  initialStatusFromRoute: false,
+  extraParams: (): Record<string, string> => (activeOnly.value ? { active_only: "true" } : {}),
+  onReset: () => {
+    activeOnly.value = false;
+  },
 });
-
-function reload() {
-  // 保留当前页：删除 / 保存 / 手动刷新不应把管理员踢回第 1 页（`search()` 会 offset=0）。
-  return table.value?.reload();
-}
-
-function reset() {
-  keyword.value = "";
-  activeOnly.value = false;
-  void reload();
-}
 
 async function release(binding: Binding) {
   const ok = await confirm.confirm({

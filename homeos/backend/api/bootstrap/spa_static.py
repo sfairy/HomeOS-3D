@@ -419,6 +419,12 @@ def _register_spa_fallback(app: FastAPI, settings: Settings, version: str) -> No
             integrity_cache["html"] = stamp_frontend_integrity(html, settings.frontend_dir)
         return integrity_cache["html"] or html
 
+    # 启动预加载：提前读模板并计算/缓存 SRI；运行期请求在内存缓存命中，指纹变化时再异步重算。
+    try:
+        _read_index_with_integrity()
+    except Exception:
+        pass
+
     def _has_login_cookie(request: Request) -> bool:
         """是否携带登录 Cookie（只看存在性；资源门禁仍由 ``signed_in`` 做完整校验）。"""
         cookie_name = getattr(settings, "cookie_name", "") or ""
@@ -463,7 +469,7 @@ def _register_spa_fallback(app: FastAPI, settings: Settings, version: str) -> No
         ``data-license-status="<状态码>"``：前端据此决定是在**原地址**就地渲染授权恢复页
         （等待重连），还是把「未激活」交给路由守卫送去注册 / 登录 / 激活。
         """
-        html = _read_index_with_integrity()
+        html = await asyncio.to_thread(_read_index_with_integrity)
         if html is None:
             raise HTTPException(status_code=404)
         # 登录态提示必须在任何别的 `<html>` 改写**之前**注入：下面授权拦截那条分支也做`<html>` 前缀替换，两者叠在同一处，属性顺序不影响解析。
@@ -481,9 +487,11 @@ def _register_spa_fallback(app: FastAPI, settings: Settings, version: str) -> No
             if not is_auth_page_path(request.url.path):
                 html = strip_auth_scene_assets(html)
             if _has_login_cookie(request):
-                html = _inject_preload_stylesheets(
+                path = request.url.path
+                html = await asyncio.to_thread(
+                    _inject_preload_stylesheets,
                     html,
-                    page_preload_stylesheets(request.url.path),
+                    page_preload_stylesheets(path),
                     request.app.state.settings.frontend_dir,
                 )
         return _spa_shell_response(html, request)

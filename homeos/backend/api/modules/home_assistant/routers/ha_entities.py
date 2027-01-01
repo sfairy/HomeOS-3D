@@ -5,8 +5,6 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import threading
-import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -28,7 +26,7 @@ from ...agent.runtime.attribution import mark_local_control_for_request
 from ...dashboard.panel.action_rules import valid_ha_entity_id
 from ...license import features as feature_codes
 from ...studio.interaction3d.access import require_access
-from ...studio.interaction3d.control_index import control_component
+from ...studio.interaction3d.control_index import control_component, control_revision
 from ....dependencies import (
     DatabaseSession,
     LicensedUser,
@@ -58,12 +56,6 @@ logger = logging.getLogger(__name__)
 from .ha_connection import load_authorized_entity_context, load_translation_context
 
 router = APIRouter()
-
-#: /history 短期结果缓存：图表会被反复打开，15s 吸收"打开→关掉→再打开"不至于停滞。
-HISTORY_CACHE_TTL_SECONDS = 15.0
-HISTORY_CACHE_MAX_ENTRIES = 64
-_history_cache: dict[tuple[str, int, str], tuple[float, list[dict[str, Any]]]] = {}
-_history_cache_lock = threading.Lock()
 
 
 @router.get("/entities")
@@ -140,28 +132,6 @@ def list_entities(
         "limit": limit,
         "offset": offset,
     }
-
-def _history_cache_get(key: tuple[str, int, str]) -> list[dict[str, Any]] | None:
-    with _history_cache_lock:
-        entry = _history_cache.get(key)
-        if entry is None:
-            return None
-        expires_at, points = entry
-        if expires_at <= time.monotonic():
-            _history_cache.pop(key, None)
-            return None
-        return points
-
-def _history_cache_put(key: tuple[str, int, str], points: list[dict[str, Any]]) -> None:
-    with _history_cache_lock:
-        if len(_history_cache) >= HISTORY_CACHE_MAX_ENTRIES and key not in _history_cache:
-            # 简单清理：先摘过期的，仍满就丢最早写入的那一条。
-            now = time.monotonic()
-            for stale_key in [k for k, (exp, _) in _history_cache.items() if exp <= now]:
-                _history_cache.pop(stale_key, None)
-            if len(_history_cache) >= HISTORY_CACHE_MAX_ENTRIES:
-                _history_cache.pop(next(iter(_history_cache)), None)
-        _history_cache[key] = (time.monotonic() + HISTORY_CACHE_TTL_SECONDS, points)
 
 def _live_states(request: Request) -> list[dict[str, Any]] | None:
     store = getattr(getattr(request.app.state, "realtime", None), "state_store", None)
@@ -273,13 +243,28 @@ def _roborock_position_context(
     component_id: str,
     binding_id: str,
     entity_id: str,
+    *,
+    expected_revision: int | None = None,
 ):
-    """校验石头位置查询的访问权与绑定配置，返回已 expunge 的连接快照。"""
+    """校验石头位置查询的访问权与绑定配置，返回 ``(已 expunge 的连接快照, 草稿 revision)``。
+
+    ``expected_revision`` 非空用于位置读取完成后的二次复核：只重新检查权限与草稿修订号，
+    不再解析整份草稿 / 重建控件投影。
+    """
     require_viewer_project(viewer, project_id)
     with request.app.state.database.session_factory() as database:
         require_access(request, database=database)
         require_viewer_entity(database, viewer, entity_id)
-        _, component = control_component(database, project_id, component_id)
+        if expected_revision is not None:
+            revision = control_revision(database, project_id)
+            if revision != expected_revision:
+                raise HTTPException(409, detail="3D 交互配置已更新，请重新发起扫地机位置请求。")
+            connection = active_connection(database)
+            if connection is None:
+                raise HTTPException(409, detail="请先配置 Home Assistant 连接。")
+            database.expunge(connection)
+            return connection, revision
+        revision, component = control_component(database, project_id, component_id)
         binding = component.vacuums.get((binding_id, entity_id)) if component is not None else None
         if (
             binding is None
@@ -305,7 +290,7 @@ def _roborock_position_context(
         if entity is None:
             raise HTTPException(404, detail="石头官方扫地机实体不存在或未启用。")
         database.expunge(connection)
-        return connection
+        return connection, revision
 
 async def _roborock_activity(hub: Any, source: str, epoch: int, entity_id: str):
     """返回正在清扫/回充时的活动标记；连接切换或离线时返回 None。"""
@@ -337,7 +322,7 @@ async def vacuum_position(
     connector = request.app.state.ha_connector
     hub = connector.state_hub
     args = (project_id, component_id, binding_id, entity_id)
-    connection = await asyncio.to_thread(
+    connection, revision = await asyncio.to_thread(
         _roborock_position_context,
         request,
         viewer,
@@ -369,11 +354,12 @@ async def vacuum_position(
     current_viewer = await asyncio.to_thread(revalidate_viewer, request)
     if not await asyncio.to_thread(request.app.state.license_service.allows, feature_codes.FEATURE_API):
         raise HTTPException(403, detail="当前授权状态不允许读取扫地机位置。")
-    current = await asyncio.to_thread(
+    current, _current_revision = await asyncio.to_thread(
         _roborock_position_context,
         request,
         current_viewer,
         *args,
+        expected_revision=revision,
     )
     if (
         runtime_source_identity(current) != source
@@ -484,10 +470,6 @@ async def entity_history(
         raise BusinessException(ErrorCode.CONFLICT, api_error("HA_CONNECTION_REQUIRED"))
     if not entity_exists:
         raise BusinessException(ErrorCode.NOT_FOUND, api_error("HA_ENTITY_UNAVAILABLE"))
-    cache_key = (str(connection.id), int(hours), entity_id)
-    cached = _history_cache_get(cache_key)
-    if cached is not None:
-        return {"entityId": entity_id, "hours": hours, "points": cached}
     start_time = (datetime.now(UTC) - timedelta(hours=hours)).isoformat()
     try:
         history = await request.app.state.studio_ha.fetch_history(connection, entity_id, start_time, hours)
@@ -509,7 +491,6 @@ async def entity_history(
         # 降采样保留首尾点：末点是最新状态，丢掉会让图表停在旧读数上
         step = (len(points) - 1) / 479
         points = [points[round(index * step)] for index in range(480)]
-    _history_cache_put(cache_key, points)
     return {"entityId": entity_id, "hours": hours, "points": points}
 
 def history_state_value(raw_state: Any) -> float | str | None:

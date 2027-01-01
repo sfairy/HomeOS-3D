@@ -25,7 +25,12 @@ from .projects.schema import (
     ProjectDraftSceneRef,
 )
 from ...dashboard.panel.asset_refs import document_asset_ids
-from ....platform.contracts.scene_components import module_components
+from ....platform.contracts.scene_components import (
+    USER_DECORATION_TYPE,
+    module_components,
+    strip_decoration_asset_prefix,
+)
+from ....platform.database.models import RuntimeKv
 from ....platform.entity.refs import document_entity_ids
 
 logger = logging.getLogger("homeos.studio3d.draft_refs")
@@ -60,11 +65,44 @@ def collect_scene_ids(value: Any) -> set[str]:
     return result
 
 
+#: 装饰模型引用索引（``model:<hex>`` 行）的回填标记，存放在既有 ``runtime_kv`` 表中，
+#: 避免为派生索引新增表或列。
+_MODEL_INDEX_MARKER_KEY = "studio_draft_ref_index_models_v1"
+
+
+def collect_model_refs(value: Any) -> set[str]:
+    """递归收集文档里 ``user-decoration`` 物件引用的装饰模型 id（已剥 ``model:`` 前缀）。"""
+    result: set[str] = set()
+    if not isinstance(value, (dict, list)):
+        return result
+
+    def visit(node: Any, depth: int = 0) -> None:
+        if depth > 64:
+            return
+        if isinstance(node, dict):
+            if node.get("type") == USER_DECORATION_TYPE:
+                model_id = strip_decoration_asset_prefix(node.get("assetId") or node.get("modelAssetId"))
+                if model_id:
+                    result.add(model_id)
+            for item in node.values():
+                if isinstance(item, (dict, list)):
+                    visit(item, depth + 1)
+        elif isinstance(node, list):
+            for item in node:
+                if isinstance(item, (dict, list)):
+                    visit(item, depth + 1)
+
+    visit(value)
+    return result
+
+
 def collect_asset_refs(value: Any) -> set[str]:
-    """收集文档引用的全部素材 id（含 ``studio3d:`` / ``user:`` / 字体）。"""
+    """收集文档引用的全部素材 id（含 ``studio3d:`` / ``user:`` / 字体 / 装饰模型）。"""
     if not isinstance(value, (dict, list)):
         return set()
-    return document_asset_ids(value)
+    refs = document_asset_ids(value)
+    refs.update(f"model:{model_id}" for model_id in collect_model_refs(value))
+    return refs
 
 
 def collect_binding_refs(document: Any) -> set[tuple[str, str, str, str]]:
@@ -264,6 +302,71 @@ def project_ids_referencing_assets(database, asset_ids: set[str]) -> set[str] | 
         return None
 
 
+def project_ids_referencing_model(database, asset_id: str) -> list[str] | None:
+    """返回引用了指定装饰模型的项目 id；索引不可用/无法回填时返回 ``None``。"""
+    model_id = strip_decoration_asset_prefix(asset_id)
+    if not model_id:
+        return []
+    if not _ensure_model_reference_index(database):
+        return None
+    try:
+        statement = (
+            select(ProjectDraftAssetRef.project_id)
+            .where(ProjectDraftAssetRef.asset_id == f"model:{model_id}")
+            .distinct()
+            .order_by(ProjectDraftAssetRef.project_id)
+        )
+        return [str(project_id) for project_id in database.scalars(statement).all()]
+    except SQLAlchemyError as error:
+        logger.warning("读取装饰模型引用索引失败，回退全表扫描：%s", error)
+        return None
+
+
+def _ensure_model_reference_index(database) -> bool:
+    """确保既有索引包含装饰模型引用行；老库通过 ``runtime_kv`` 标记做一次增量回填。"""
+    if database is None:
+        return False
+    try:
+        if database.get(RuntimeKv, _MODEL_INDEX_MARKER_KEY) is not None:
+            return True
+    except SQLAlchemyError:
+        return False
+    if not ensure_reference_index(database):
+        return False
+    try:
+        rows = database.execute(select(ProjectDraft.project_id, ProjectDraft.document_json)).all()
+        payload: list[dict[str, str]] = []
+        for project_id, document_json in rows:
+            try:
+                document = json.loads(document_json)
+                if not isinstance(document, dict):
+                    raise ValueError("dashboard document must be an object")
+            except (TypeError, ValueError) as error:  # fmt: skip
+                # 草稿损坏时不写标记，调用方回退原全表检查（保持 fail-closed 语义）。
+                logger.warning("项目草稿 JSON 无法解析，跳过装饰模型引用回填：project=%s（%s）", project_id, error)
+                return False
+            pid = str(project_id)
+            payload.extend(
+                {"project_id": pid, "asset_id": f"model:{model_id}"}
+                for model_id in sorted(collect_model_refs(document))
+            )
+        database.execute(
+            delete(ProjectDraftAssetRef).where(ProjectDraftAssetRef.asset_id.startswith("model:", autoescape=True))
+        )
+        if payload:
+            database.execute(cast(Table, ProjectDraftAssetRef.__table__).insert(), payload)
+        database.add(RuntimeKv(id=_MODEL_INDEX_MARKER_KEY, data="true"))
+        database.commit()
+        return True
+    except SQLAlchemyError as error:
+        logger.warning("回填装饰模型引用索引失败，回退全表扫描：%s", error)
+        try:
+            database.rollback()
+        except SQLAlchemyError:
+            pass
+        return False
+
+
 def project_ids_for_binding_changes(
     database,
     removed: set[tuple[str, str, str]],
@@ -319,11 +422,13 @@ def project_ids_for_binding_changes(
 __all__ = [
     "collect_asset_refs",
     "collect_binding_refs",
+    "collect_model_refs",
     "collect_scene_ids",
     "ensure_reference_index",
     "extract_draft_refs",
     "project_ids_for_binding_changes",
     "project_ids_referencing_assets",
+    "project_ids_referencing_model",
     "project_ids_with_asset_prefix",
     "referenced_scene_ids_from_index",
     "register_draft_ref_extractor",

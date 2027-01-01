@@ -42,7 +42,16 @@ interface UiSection {
 interface ScreensaverSection {
   screensaverEnabled: boolean // 是否启用屏保
   screensaverIdleMs: number // 屏保触发空闲时间（毫秒）
+  style?: string // 样式：classic / simple / silk / flip / arrival
+  palette?: string // 流光配色：dusk / aurora / dawn / moon
+  motion?: boolean // 流光是否开启动效
+  scene?: string // 归家场景：city / cabin
   [key: string]: unknown // 其余视觉参数透传
+}
+
+/** 外部服务公开分区（仅非敏感字段） */
+interface ExternalPublicSection {
+  weatherFallbackEntityId?: string // 天气实体回退：主天气实体不可用时的兜底实体
 }
 
 /** 事件日志分区 */
@@ -109,6 +118,8 @@ export interface AppPublicConfig {
   wsPush?: WsPushPublicSection // WebSocket 推送
   clientPowerWake?: ClientPowerWakePublicSection // 本机充电器开关人来亮屏
   other?: OtherPublicSection // 其它
+  external?: ExternalPublicSection // 外部服务公开字段（天气兜底实体等）
+  homeTimezone?: string // 家庭业务时区（ops.homeTimezone，用于前端时钟 / 日夜判断）
   _version?: number // 配置版本号
 }
 

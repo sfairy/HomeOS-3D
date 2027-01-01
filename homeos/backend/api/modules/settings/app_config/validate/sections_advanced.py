@@ -87,6 +87,9 @@ def _validate_ui(section: str, payload: dict[str, Any], errors: list[FieldError]
 
 
 _SCREENSAVER_MODES = {"clock", "weather", "random"}
+_SCREENSAVER_STYLES = {"classic", "simple", "silk", "flip", "arrival"}
+_SCREENSAVER_PALETTES = {"dusk", "aurora", "dawn", "moon"}
+_SCREENSAVER_SCENES = {"city", "cabin"}
 
 
 def _validate_screensaver(section: str, payload: dict[str, Any], errors: list[FieldError]) -> None:
@@ -94,6 +97,20 @@ def _validate_screensaver(section: str, payload: dict[str, Any], errors: list[Fi
         require_bool(section, "screensaverEnabled", payload["screensaverEnabled"], errors)
     if "screensaverIdleMs" in payload:
         num_in(section, "screensaverIdleMs", payload["screensaverIdleMs"], 10_000, 3_600_000, errors)
+    if "style" in payload:
+        style = payload["style"]
+        if not isinstance(style, str) or style.strip() not in _SCREENSAVER_STYLES:
+            errors.append(
+                {"section": section, "key": "style", "message": "须为 classic / simple / silk / flip / arrival"}
+            )
+    if "palette" in payload:
+        palette = payload["palette"]
+        if not isinstance(palette, str) or palette.strip() not in _SCREENSAVER_PALETTES:
+            errors.append({"section": section, "key": "palette", "message": "须为 dusk / aurora / dawn / moon"})
+    if "scene" in payload:
+        scene = payload["scene"]
+        if not isinstance(scene, str) or scene.strip() not in _SCREENSAVER_SCENES:
+            errors.append({"section": section, "key": "scene", "message": "须为 city / cabin"})
     if "scale" in payload:
         num_in(section, "scale", payload["scale"], 0.5, 5, errors)
     if "defaultMode" in payload:
@@ -102,6 +119,7 @@ def _validate_screensaver(section: str, payload: dict[str, Any], errors: list[Fi
             errors.append({"section": section, "key": "defaultMode", "message": "须为 clock / weather / random"})
     for k in (
         "enableWeatherMode",
+        "motion",
         "instantEnter",
         "instantLeave",
         "showBrand",

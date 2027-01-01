@@ -7,6 +7,7 @@
    解析到不存在的 core/styles/ 下（application/json 404）。nas/climate/cover 面板片段与
    stage-device-visual.css 由 build-static-css 按 manifest 顺序直接内联展开。 */
 @import "/static/modules/interaction3d/natural-theme.css";
+@import "/static/modules/interaction3d/popup-feedback.css";
 
 .interaction3d-stage.is-render-suspended *,
 .interaction3d-stage.is-render-suspended *:before,

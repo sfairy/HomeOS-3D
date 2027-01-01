@@ -9,10 +9,12 @@ import HomePricing from "@store/modules/storefront/home/components/HomePricing.v
 import HomeSetup from "@store/modules/storefront/home/components/HomeSetup.vue";
 import HomeTrust from "@store/modules/storefront/home/components/HomeTrust.vue";
 import { useCatalogStore } from "@store/modules/storefront/catalog/stores/store";
+import { provideHomeView } from "@store/modules/storefront/home/composables/use-home-view";
 import { scrollToHash } from "@store/core/utils/hash-scroll";
 
 const route = useRoute();
 const catalog = useCatalogStore();
+provideHomeView();
 
 watch(
   () => catalog.loaded,

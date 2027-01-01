@@ -260,10 +260,18 @@ export function createCurtainMotion({
     coverStatesByEntityId = new Map(),
     isPoseKeyDirty = true,
     cachedPoseKey = '',
+    cachedPoseEntries: any[] = [],
     previousEntityIdByBindingId = new Map(),
     generationCounter = 1,
     isStructureKeyDirty = true,
-    cachedStructureKey = ''
+    cachedStructureKey = '',
+    cachedStructureEntries: any[] = []
+  const compareRigByBindingId = (leftRig: any, rightRig: any) => {
+      const leftId = String(leftRig.binding.id),
+        rightId = String(rightRig.binding.id)
+      return leftId < rightId ? -1 : leftId > rightId ? 1 : 0
+    },
+    sortedRigsByBindingId = () => [...rigsByBindingId.values()].sort(compareRigByBindingId)
   function markPoseDirty() {
     isPoseKeyDirty = true
     requestRender()
@@ -782,51 +790,41 @@ export function createCurtainMotion({
     return false
   }
   function poseKey() {
-    return (
-      isPoseKeyDirty &&
-        ((cachedPoseKey = JSON.stringify(
-          [...rigsByBindingId.values()]
-            .map((poseRig) => [
-              poseRig.binding.id,
-              poseRig.binding.floorId,
-              poseRig.binding.modelId,
-              poseRig.binding.entityId,
-              poseRig.generation,
-              poseRig.direction,
-              poseRig.basis,
-              poseRig.folds,
-              poseRig.bladePosition,
-              poseRig.position === null
-                ? 'preview-' + resolvePoseFallback(poseRig)
-                : Math.round(poseRig.position * 100) / 100,
-            ])
-            .sort((leftPoseEntry, rightPoseEntry) => leftPoseEntry[0].localeCompare(rightPoseEntry[0])),
-        )),
-        (isPoseKeyDirty = false)),
-      cachedPoseKey
-    )
+    if (isPoseKeyDirty) {
+      cachedPoseEntries = sortedRigsByBindingId().map((poseRig) => [
+        poseRig.binding.id,
+        poseRig.binding.floorId,
+        poseRig.binding.modelId,
+        poseRig.binding.entityId,
+        poseRig.generation,
+        poseRig.direction,
+        poseRig.basis,
+        poseRig.folds,
+        poseRig.bladePosition,
+        poseRig.position === null
+          ? 'preview-' + resolvePoseFallback(poseRig)
+          : Math.round(poseRig.position * 100) / 100,
+      ])
+      cachedPoseKey = JSON.stringify(cachedPoseEntries)
+      isPoseKeyDirty = false
+    }
+    return cachedPoseKey
   }
   function structureKey() {
-    return (
-      isStructureKeyDirty &&
-        ((cachedStructureKey = JSON.stringify(
-          [...rigsByBindingId.values()]
-            .map((structureRig) => [
-              structureRig.binding.id,
-              structureRig.binding.floorId,
-              structureRig.binding.modelId,
-              structureRig.generation,
-              structureRig.direction,
-              structureRig.basis,
-              structureRig.folds,
-            ])
-            .sort((leftStructureEntry, rightStructureEntry) =>
-              leftStructureEntry[0].localeCompare(rightStructureEntry[0]),
-            ),
-        )),
-        (isStructureKeyDirty = false)),
-      cachedStructureKey
-    )
+    if (isStructureKeyDirty) {
+      cachedStructureEntries = sortedRigsByBindingId().map((structureRig) => [
+        structureRig.binding.id,
+        structureRig.binding.floorId,
+        structureRig.binding.modelId,
+        structureRig.generation,
+        structureRig.direction,
+        structureRig.basis,
+        structureRig.folds,
+      ])
+      cachedStructureKey = JSON.stringify(cachedStructureEntries)
+      isStructureKeyDirty = false
+    }
+    return cachedStructureKey
   }
   function dispose() {
     if (!isDisposed) {
@@ -850,6 +848,8 @@ export function createCurtainMotion({
     isMoving: isMoving,
     poseKey: poseKey,
     structureKey: structureKey,
+    poseEntries: () => (isPoseKeyDirty && poseKey(), cachedPoseEntries),
+    structureEntries: () => (isStructureKeyDirty && structureKey(), cachedStructureEntries),
     prepareBounds: prepareBounds,
     hasLocalShadow: hasLocalShadow,
     dispose: dispose,

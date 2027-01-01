@@ -139,7 +139,6 @@ export function unbindDisplayDeviceError(deps: WorkspaceDocumentDeps) {
 export function renderWorkspaceResolution(deps: WorkspaceDocumentDeps) {
   deps.editorCtx.dashboardFontSettings?.sync()
   deps.editorCtx.dayNightEditor?.sync()
-  deps.editorCtx.screensaverEditor?.sync()
   const documentCanvas = deps.editorCtx.activeProject?.document?.canvas,
     canvasWidthValue = Number(documentCanvas?.width),
     canvasHeightValue = Number(documentCanvas?.height),

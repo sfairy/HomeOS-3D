@@ -183,6 +183,8 @@ REGISTRY_REFRESH_DEBOUNCE_SECONDS = 1.5
 STATE_FETCH_RETRY_DELAYS = (0.2, 0.6)
 HISTORY_FETCH_CONCURRENCY = 2
 HISTORY_CACHE_SECONDS = 30
+#: 单条历史缓存允许的最大点数；超长历史不写入缓存（避免驻留体量失控），仍正常返回调用方。
+HISTORY_CACHE_MAX_POINTS = 5000
 #: haConnector / other 高级参数（重连退避、心跳、历史缓存上限）的读取缓存窗口（秒）。
 _HA_TUNING_TTL_SECONDS = 5.0
 #: 实时连接 pong 等待总窗口的下限（秒）。``wsPongTimeoutMs × wsHeartbeatMaxMisses`` 是用户可以调小的配置，但直接拿它当总窗口会让「一次 pong 丢失」拆掉一条仍然健康的连接：HA 侧只是瞬时卡了一下，客户端却要断开并重做一次全量同步（实测 1455 个实体、中位 ~9 秒）。

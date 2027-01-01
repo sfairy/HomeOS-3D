@@ -4,6 +4,7 @@ export const WS_CLIENT_EVENTS = {
   // 语义分组（仅注释，不改顺序）：HA 连接健康 / 实体同步 / 通知语音 / 模式自动化 / 安防 / 人员在场 / 能耗·AI·地震
   HA_STATUS: 'ha_status',
   HA_QUEUE_DROPPED: 'ha_queue_dropped', // [HA连接] 队列丢弃告警
+  APP_CONFIG_UPDATED: 'app_config_updated', // [配置] 应用配置热更新（常亮终端自动重载）
   INITIAL_STATES: 'initial_states', // [实体同步] 初始全量状态
   INITIAL_STATES_BEGIN: 'initial_states_begin', // [实体同步] 全量分片开始
   INITIAL_STATES_CHUNK: 'initial_states_chunk', // [实体同步] 全量分片数据块

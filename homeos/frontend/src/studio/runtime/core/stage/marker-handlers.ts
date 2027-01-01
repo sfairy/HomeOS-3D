@@ -69,6 +69,10 @@ import { type StageHandlersHost } from './host'
 import { markerDomCache, setMarkerAttr, setMarkerStyle, toggleMarkerClass } from './marker-dom-cache'
 import { batteryLevelTone } from '@/core/base/battery-level'
 
+/** 帧循环投影时缓存的标记命中信息：点击拾取不再逐个读取布局/样式。 */
+const markerProjectedPosition = new WeakMap<Element, { x: number; y: number }>()
+const markerProjectedSize = new WeakMap<Element, { width: number; height: number }>()
+
 type LockMarkerDoorState = 'closed' | 'open' | 'ajar' | 'unknown' | 'offline' | 'unbound'
 interface LockMarkerBatteryView {
   name: string
@@ -329,12 +333,11 @@ export function createRenderMarkerPositions(host: StageHandlersHost) {
           layoutMarkerElement.hidden = !isMarkerVisible
           if (isMarkerVisible) {
             const at = (percent: unknown, size: number) =>
-              ((Number.isFinite(Number(percent)) ? Math.max(0, Math.min(100, Number(percent))) : 50) / 100) * size
-            placeMarker(
-              layoutMarkerElement,
-              at(layoutMarkerSnapshot.fixedX, markerViewportWidth),
-              at(layoutMarkerSnapshot.fixedY, markerViewportHeight),
-            )
+                ((Number.isFinite(Number(percent)) ? Math.max(0, Math.min(100, Number(percent))) : 50) / 100) * size,
+              fixedMarkerX = at(layoutMarkerSnapshot.fixedX, markerViewportWidth),
+              fixedMarkerY = at(layoutMarkerSnapshot.fixedY, markerViewportHeight)
+            markerProjectedPosition.set(layoutMarkerElement, { x: fixedMarkerX, y: fixedMarkerY })
+            placeMarker(layoutMarkerElement, fixedMarkerX, fixedMarkerY)
           }
           continue
         }
@@ -382,11 +385,10 @@ export function createRenderMarkerPositions(host: StageHandlersHost) {
           projectedPoint.z > 1 ||
           Math.abs(projectedPoint.x) > 1.05 ||
           Math.abs(projectedPoint.y) > 1.05
-        placeMarker(
-          layoutMarkerElement,
-          ((projectedPoint.x + 1) * markerViewportWidth) / 2,
-          ((1 - projectedPoint.y) * markerViewportHeight) / 2,
-        )
+        const projectedMarkerX = ((projectedPoint.x + 1) * markerViewportWidth) / 2,
+          projectedMarkerY = ((1 - projectedPoint.y) * markerViewportHeight) / 2
+        markerProjectedPosition.set(layoutMarkerElement, { x: projectedMarkerX, y: projectedMarkerY })
+        placeMarker(layoutMarkerElement, projectedMarkerX, projectedMarkerY)
       }
     }
     // 胎压标签自己算投影（锚点来自车模包围盒），每帧都要走，不受上方签名缓存影响。
@@ -403,51 +405,77 @@ export function createPickMarkerAtPoint(host: StageHandlersHost) {
     if (host.isEditing) return fallbackMarkerId
     const pointerX = pickPointerEvent.clientX,
       pointerY = pickPointerEvent.clientY
-    // 读阶段：一次性收集候选矩形，先按包含关系裁剪，避免对全部标记逐个 getComputedStyle。
-    const rectCandidates: Array<{
-      id: any
-      element: any
-      rect: DOMRect
-      offsetWidth: number
-      offsetHeight: number
-    }> = []
+    if (
+      host.markerLayerElement.classList.contains('is-concealed') ||
+      host.markerLayerElement.classList.contains('is-view-editing')
+    )
+      return fallbackMarkerId
+    const stageClientRect = host.element.getBoundingClientRect(),
+      markerViewportWidth =
+        (host.hasStageRect() && host.mediaViewportSize?.width) || (host.containerViewportSize || stageClientRect).width,
+      markerViewportHeight =
+        (host.hasStageRect() && host.mediaViewportSize?.height) ||
+        (host.containerViewportSize || stageClientRect).height,
+      markerScaleX = markerViewportWidth > 0 ? stageClientRect.width / markerViewportWidth : 1,
+      markerScaleY = markerViewportHeight > 0 ? stageClientRect.height / markerViewportHeight : 1
+    if (markerScaleX <= 0 || markerScaleY <= 0) return fallbackMarkerId
+    const hitCandidates: any[] = []
     for (const [candidateMarkerId, candidateMarkerElement] of host.map) {
-      if (candidateMarkerElement.hidden || candidateMarkerElement.disabled || candidateMarkerElement.closest('[inert]'))
-        continue
-      const candidateMarkerRect = candidateMarkerElement.getBoundingClientRect()
-      if (candidateMarkerRect.width <= 0 || candidateMarkerRect.height <= 0) continue
       if (
-        pointerX < candidateMarkerRect.left ||
-        pointerX > candidateMarkerRect.right ||
-        pointerY < candidateMarkerRect.top ||
-        pointerY > candidateMarkerRect.bottom
+        candidateMarkerElement.hidden ||
+        candidateMarkerElement.disabled ||
+        candidateMarkerElement.classList.contains('is-idle-hidden') ||
+        candidateMarkerElement.closest('[inert]')
       )
         continue
-      rectCandidates.push({
-        id: candidateMarkerId,
-        element: candidateMarkerElement,
-        rect: candidateMarkerRect,
-        offsetWidth: candidateMarkerElement.offsetWidth,
-        offsetHeight: candidateMarkerElement.offsetHeight,
-      })
-    }
-    if (!rectCandidates.length) return fallbackMarkerId
-    const hitCandidates: any[] = []
-    for (const candidate of rectCandidates) {
-      const computedStyle2 = window.getComputedStyle(candidate.element)
-      if (computedStyle2.pointerEvents === 'none' || computedStyle2.visibility === 'hidden') continue
-      if (!(candidate.offsetWidth > 0 && candidate.offsetHeight > 0)) continue
-      const candidateMarkerRect = candidate.rect
-      hitCandidates.push({
-        id: candidate.id,
-        rect: candidateMarkerRect,
-        width:
-          ((parseFloat(candidate.element.style.width) || candidate.offsetWidth) * candidateMarkerRect.width) /
-          candidate.offsetWidth,
-        height:
-          ((parseFloat(candidate.element.style.height) || candidate.offsetHeight) * candidateMarkerRect.height) /
-          candidate.offsetHeight,
-      })
+      const markerStyleCache = markerDomCache(candidateMarkerElement)
+      if (
+        markerStyleCache.styles.get('pointerEvents') === 'none' ||
+        candidateMarkerElement.style.pointerEvents === 'none'
+      )
+        continue
+      const cachedPosition = markerProjectedPosition.get(candidateMarkerElement),
+        cachedSize = markerProjectedSize.get(candidateMarkerElement)
+      let rect: { left: number; right: number; top: number; bottom: number }, widthPx: number, heightPx: number
+      if (cachedPosition && cachedSize) {
+        const halfWidth = (cachedSize.width * markerScaleX) / 2,
+          halfHeight = (cachedSize.height * markerScaleY) / 2,
+          centerX = stageClientRect.left + cachedPosition.x * markerScaleX,
+          centerY = stageClientRect.top + cachedPosition.y * markerScaleY
+        if (
+          pointerX < centerX - halfWidth ||
+          pointerX > centerX + halfWidth ||
+          pointerY < centerY - halfHeight ||
+          pointerY > centerY + halfHeight
+        )
+          continue
+        rect = {
+          left: centerX - halfWidth,
+          right: centerX + halfWidth,
+          top: centerY - halfHeight,
+          bottom: centerY + halfHeight,
+        }
+        widthPx = halfWidth * 2
+        heightPx = halfHeight * 2
+      } else {
+        const candidateRect = candidateMarkerElement.getBoundingClientRect()
+        if (candidateRect.width <= 0 || candidateRect.height <= 0) continue
+        if (
+          pointerX < candidateRect.left ||
+          pointerX > candidateRect.right ||
+          pointerY < candidateRect.top ||
+          pointerY > candidateRect.bottom
+        )
+          continue
+        const offsetWidth = candidateMarkerElement.offsetWidth,
+          offsetHeight = candidateMarkerElement.offsetHeight
+        if (!(offsetWidth > 0 && offsetHeight > 0)) continue
+        rect = candidateRect
+        widthPx = ((parseFloat(candidateMarkerElement.style.width) || offsetWidth) * candidateRect.width) / offsetWidth
+        heightPx =
+          ((parseFloat(candidateMarkerElement.style.height) || offsetHeight) * candidateRect.height) / offsetHeight
+      }
+      hitCandidates.push({ id: candidateMarkerId, rect, width: widthPx, height: heightPx })
     }
     return nearestMarkerTarget(hitCandidates, pointerX, pointerY) || fallbackMarkerId
   }
@@ -1309,6 +1337,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
       }
       setMarkerStyle(syncMarkerElement, 'width', finalMarkerWidth + 'px')
       setMarkerStyle(syncMarkerElement, 'height', finalMarkerHeight + 'px')
+      markerProjectedSize.set(syncMarkerElement, { width: finalMarkerWidth, height: finalMarkerHeight })
       setMarkerStyle(syncMarkerElement, '--i3d-marker-size', scaledSizeX + 'px')
       setMarkerStyle(syncMarkerElement, '--i3d-marker-size-y', scaledSizeY + 'px')
       setMarkerStyle(syncMarkerElement, '--i3d-marker-icon-size', scaledIconSizeX + 'px')

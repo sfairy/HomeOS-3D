@@ -1,10 +1,8 @@
 export {
   CLIMATE_KINDS,
-  CLIMATE_RENDER_TYPES,
   CLIMATE_RENDER_TYPE_BY_KIND,
   type ClimateDeviceKind,
   type ClimateRenderType,
-  isClimateDeviceKind,
   climateRenderTypeFromKind,
 } from './device-kind'
 
@@ -80,9 +78,10 @@ export function attrValueEquals(a: unknown, b: unknown): boolean {
   if (typeof a === 'object' && typeof b === 'object') {
     const ao = a as Record<string, unknown>
     const bo = b as Record<string, unknown>
-    const keys = new Set([...Object.keys(ao), ...Object.keys(bo)])
+    const keys = Object.keys(ao)
+    if (keys.length !== Object.keys(bo).length) return false
     for (const k of keys) {
-      if (!attrValueEquals(ao[k], bo[k])) return false
+      if (Object.getOwnPropertyDescriptor(bo, k) === undefined || !attrValueEquals(ao[k], bo[k])) return false
     }
     return true
   }
@@ -118,20 +117,28 @@ type EntityIdLike = { entity_id?: string }
  *
  * 单元素直接返回；一次遍历分流到 hi/lo 再 concat，O(n)；lo 为空直接返回 hi。
  */
+const DEFAULT_CRITICAL_DOMAIN_SET = new Set<string>(DEFAULT_CRITICAL_DOMAINS)
+
 export function sortEntitiesBySyncPriority<T extends EntityIdLike>(
   entities: T[],
   criticalDomains: readonly string[] = DEFAULT_CRITICAL_DOMAINS,
 ): T[] {
   if (!Array.isArray(entities) || entities.length <= 1) return entities || []
-  // 兜底：传入空数组时回退到默认清单
-  const critical = new Set(criticalDomains?.length ? criticalDomains : DEFAULT_CRITICAL_DOMAINS)
+  // 兜底：传入空数组时回退到默认清单；默认清单复用模块级 Set，避免每次排序重新分配。
+  const critical =
+    !criticalDomains?.length || criticalDomains === DEFAULT_CRITICAL_DOMAINS
+      ? DEFAULT_CRITICAL_DOMAIN_SET
+      : new Set(criticalDomains)
   const hi: T[] = []
   const lo: T[] = []
   for (const entity of entities) {
     if (critical.has(getEntityDomain(entity?.entity_id ?? ''))) hi.push(entity)
     else lo.push(entity)
   }
-  return lo.length ? hi.concat(lo) : hi
+  if (lo.length) {
+    for (const entity of lo) hi.push(entity)
+  }
+  return hi
 }
 
 /* ------------------------------------------------------------------

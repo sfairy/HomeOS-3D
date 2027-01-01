@@ -1,4 +1,5 @@
 /** 本地化日期 / 时间 / 数字格式化工具 */
+import { getFrontendHomeTimezone } from '@/core/config/frontend-config.runtime.ts'
 
 type DateInput = Date | string | number | null | undefined
 
@@ -234,9 +235,9 @@ export function formatRelativeSecondsFromNow(
 
 /** 带时区的本地化时间部件提取与格式化 */
 
-/** 获取应用时区：当前返回 undefined，表示使用浏览器 / 系统本地时区 */
-function getAppTimezone() {
-  return undefined
+/** 获取应用时区：取公开配置的 ops.homeTimezone（非法 / 缺失时回退浏览器本地时区） */
+function getAppTimezone(): string | undefined {
+  return getFrontendHomeTimezone()
 }
 
 /**

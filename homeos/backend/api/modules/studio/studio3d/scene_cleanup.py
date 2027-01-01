@@ -11,7 +11,6 @@ from __future__ import annotations
 import json
 import logging
 import re
-import threading
 import time
 from pathlib import Path
 
@@ -70,12 +69,6 @@ def _collect_scene_ids(value, out: set[str], depth: int = 0) -> None:
     elif isinstance(value, list):
         for item in value:
             _collect_scene_ids(item, out, depth + 1)
-
-
-#: 按 ``(引擎绑定 id, project_id)`` 缓存每份草稿的 ``revision -> sceneId 集合``。
-#: 保存单个项目时只重新解析变化的那一份草稿，其余直接复用，避免每次清理扫描并解析全表 JSON。
-_scene_ref_cache: dict[tuple[int, str], tuple[int, frozenset[str]]] = {}
-_scene_ref_cache_lock = threading.Lock()
 
 
 def _scan_referenced_scene_ids(database) -> set[str] | None:

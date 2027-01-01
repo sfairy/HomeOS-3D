@@ -31,8 +31,8 @@ from ...platform.contracts.energy_meter import reading_to_kwh
 from ...platform.contracts.energy_rules import format_short_label as _format_short_label
 from ...platform.contracts.energy_rules import normalize_energy_range
 from ...platform.contracts.energy_rules import round_hundredths as _round_hundredths
+from ...platform.contracts.event_log import SNAPSHOT_METER_HINTS, resolve_ops_timezone_name
 from ...platform.contracts.event_log import report_now as _report_now
-from ...platform.contracts.event_log import resolve_ops_timezone_name
 from ...platform.contracts.event_log import timezone_offset_minutes as _timezone_offset_minutes
 from ...platform.database.models import (
     EnergyCandidateEntity,
@@ -241,8 +241,9 @@ class EnergyReportExtraMixin:
                 empty_cur = _empty_series(periods["current"])
                 empty_prev = _empty_series(periods["previous"])
                 return self._assemble_response("energy", granularity, None, "kWh", periods, empty_cur, empty_prev, [])
-            cur_rows = self._read_energy_deltas(session, periods["current"], ids)
-            prev_rows = self._read_energy_deltas(session, periods["previous"], ids)
+            cur_rows, prev_rows = self._read_energy_deltas_pair(
+                session, periods["current"], periods["previous"], ids
+            )
         cur_series = _to_energy_series(cur_rows, periods["current"])
         prev_series = _to_energy_series(prev_rows, periods["previous"])
         by_entity = _build_energy_by_entity(cur_rows, prev_rows, periods)
@@ -258,8 +259,18 @@ class EnergyReportExtraMixin:
         return response
 
     def _resolve_energy_entity_ids(self, session, entity_ids, restrictions) -> list[str]:
-        ids = [eid for (eid,) in session.execute(select(EnergyCandidateEntity.entity_id)).all()]
-        # 未显式指定时只取主电表（全量求和会重复计费）；未绑定则按账户家族兜底，账单快照实体一律剔除（见 :func:`select_energy_candidates`）。
+        # 查询下推：显式实体白名单与账单快照类实体过滤放进 SQL，避免全表加载后在 Python 里筛。
+        stmt = select(EnergyCandidateEntity.entity_id)
+        if entity_ids:
+            wanted = sorted({str(eid) for eid in entity_ids if str(eid).strip()})
+            if not wanted:
+                return []
+            stmt = stmt.where(EnergyCandidateEntity.entity_id.in_(wanted))
+        lowered = func.lower(EnergyCandidateEntity.entity_id)
+        for hint in SNAPSHOT_METER_HINTS:
+            stmt = stmt.where(~lowered.like(f"%{hint}%"))
+        ids = [eid for (eid,) in session.execute(stmt).all()]
+        # 未显式指定时只取主电表（全量求和会重复计费）；未绑定则按账户家族兜底。
         primary = getattr(self, "_resolve_energy_primary_entities", set)()
         ids = select_energy_candidates(ids, keep=set(entity_ids) if entity_ids else primary)
         if restrictions is not None:
@@ -329,10 +340,8 @@ class EnergyReportExtraMixin:
             direct.add(day_source)
         return direct
 
-    def _read_energy_deltas(self, session, period, ids) -> list[dict[str, Any]]:
-        window_start = period["start"] - timedelta(days=7)
-        timezone_name = resolve_ops_timezone_name(self._ops)
-        rows = session.execute(
+    def _query_energy_rows(self, session, window_start, end, ids):
+        return session.execute(
             select(
                 EventLog.entity_id,
                 EventLog.created_at,
@@ -341,14 +350,22 @@ class EnergyReportExtraMixin:
             )
             .where(
                 EventLog.created_at >= _naive_utc(window_start),
-                EventLog.created_at < _naive_utc(period["end"]),
+                EventLog.created_at < _naive_utc(end),
                 EventLog.entity_id.in_(ids),
                 EventLog.state_diff.is_not(None),
+                # SQL 层提前剔除属性变更与不含读数的行，避免把无关事件全量拉进 Python。
+                EventLog.state_diff.notlike("attr:%"),
+                EventLog.state_diff.like("%→%"),
             )
             .order_by(EventLog.entity_id.asc(), EventLog.created_at.asc())
         ).all()
+
+    def _build_energy_day_deltas(self, rows) -> list[dict[str, Any]]:
+        timezone_name = resolve_ops_timezone_name(self._ops)
         # 取每 (entity, day) 末次读数，再按日序 LAG 差分
         last_by_day: dict[tuple[str, str], float] = {}
+        # 同一实体的单位属性通常恒定：只在 new_state 含单位字段时解析一次并复用，避免逐行 JSON 解析。
+        unit_attrs_cache: dict[str, dict[str, Any] | None] = {}
         for entity_id, created_at, state_diff, new_state in rows:
             if not state_diff or state_diff.startswith("attr:") or "→" not in state_diff:
                 continue
@@ -358,7 +375,14 @@ class EnergyReportExtraMixin:
             except (TypeError, ValueError):  # fmt: skip
                 continue
             # Wh / MWh 口径统一折算成 kWh：否则 Wh 电表在图表里会大 1000 倍，与 agent（读 EnergyUsageDaily，已折算）对不上。
-            value = reading_to_kwh(value, _state_attributes(new_state))
+            attrs: dict[str, Any] | None = None
+            if isinstance(new_state, str) and "unit_of_measurement" in new_state:
+                if entity_id in unit_attrs_cache:
+                    attrs = unit_attrs_cache[entity_id]
+                else:
+                    attrs = _state_attributes(new_state)
+                    unit_attrs_cache[entity_id] = attrs
+            value = reading_to_kwh(value, attrs)
             day = str(day_expr_value(created_at, timezone_name))[:10]
             last_by_day[(entity_id, day)] = value
         grouped: dict[str, list[tuple[str, float]]] = {}
@@ -385,6 +409,30 @@ class EnergyReportExtraMixin:
                 day_deltas.append({"entityId": entity_id, "date": day, "delta": delta})
                 previous = value
         return day_deltas
+
+    def _read_energy_deltas(self, session, period, ids) -> list[dict[str, Any]]:
+        window_start = period["start"] - timedelta(days=7)
+        rows = self._query_energy_rows(session, window_start, period["end"], ids)
+        return self._build_energy_day_deltas(rows)
+
+    def _read_energy_deltas_pair(self, session, current_period, previous_period, ids):
+        """当前/上期共享一次 EventLog 窗口查询与一次差分计算（两周期的回看窗口高度重叠）。"""
+        union_start = min(current_period["start"], previous_period["start"]) - timedelta(days=7)
+        union_end = max(current_period["end"], previous_period["end"])
+        rows = self._query_energy_rows(session, union_start, union_end, ids)
+        all_deltas = self._build_energy_day_deltas(rows)
+        timezone_name = resolve_ops_timezone_name(self._ops)
+
+        def slice_period(period) -> list[dict[str, Any]]:
+            start_day = str(day_expr_value(period["start"] - timedelta(days=7), timezone_name))[:10]
+            end_day = str(day_expr_value(period["end"], timezone_name))[:10]
+            return [
+                row
+                for row in all_deltas
+                if start_day <= row["date"] <= end_day
+            ]
+
+        return slice_period(current_period), slice_period(previous_period)
 
 
 def _state_attributes(raw_state: Any) -> dict[str, Any] | None:

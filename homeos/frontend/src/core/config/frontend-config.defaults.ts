@@ -84,6 +84,10 @@ export const FRONTEND_CONFIG_DEFAULTS: AppPublicConfig = {
   other: {
     advisorTipActionsBound: [],
   },
+  external: {
+    weatherFallbackEntityId: '',
+  },
+  homeTimezone: 'Asia/Shanghai',
   roomMeta: {
     roomLabels: {},
     deviceGroupLabels: { other: '其他' },

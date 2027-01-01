@@ -133,10 +133,23 @@ export function usePausableStateListener(
     }
     const domains = resolveDomains()
     if (domains?.length) {
-      const wanted = new Set(domains)
-      // 仅遍历当前订阅的域，避免全局扇出
-      for (const id of Object.keys(entitiesStore.entities)) {
-        if (wanted.has(getEntityDomain(id))) emitCurrentState(id)
+      // 按域索引遍历（sensor 等大域不必扫描全部实体），并兼容索引尚未建立的极早期状态。
+      const seen = new Set<string>()
+      for (const domain of domains) {
+        const indexed = entitiesStore.domainEntityIndex.get(domain)
+        if (indexed?.size) {
+          for (const id of indexed) {
+            if (seen.has(id)) continue
+            seen.add(id)
+            emitCurrentState(id)
+          }
+          continue
+        }
+        for (const id of Object.keys(entitiesStore.entities)) {
+          if (seen.has(id) || getEntityDomain(id) !== domain) continue
+          seen.add(id)
+          emitCurrentState(id)
+        }
       }
       return
     }

@@ -12,11 +12,9 @@ export {
   isPageBackground,
   normalizePageBackground,
   normalizePageBackgroundOpacity,
-  pageBackgroundCss,
   pageBackgroundPreset,
   pageBackgroundPresetSource,
   readPosition,
-  samePageBackground,
 } from '@/modules/layout/page-background'
 
 export type {

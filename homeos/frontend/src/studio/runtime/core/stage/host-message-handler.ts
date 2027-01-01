@@ -605,7 +605,7 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                                   } else {
                                     if (data.command === 'presence-show-hit-range') {
                                       host.isPresenceEditing = data.value === true
-                                      host.layoutPresenceHitBoxes()
+                                      host.layoutPresenceHitBoxes(true)
                                     } else {
                                       if (data.command === 'edit-follow-camera') {
                                         const followMarkerItem = host.findBindingById(data.id)

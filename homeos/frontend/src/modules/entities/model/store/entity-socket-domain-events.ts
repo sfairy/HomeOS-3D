@@ -4,6 +4,7 @@ import { isEewSimulationEventId } from '@homeos/shared/earthquake'
 import type { EntitySocketHandlerContext, SecurityEntryPendingSocketPayload } from '@/modules/entities/model/entity'
 import { notificationLevelToToastType, shouldSkipNotificationToast } from '@/modules/notifications/model/ws-sync'
 import { refreshEnergyFromSocket } from '@/core/bridge/store-bridge'
+import { reloadFrontendConfig } from '@/core/config/frontend-config.store.ts'
 import { speakLocal } from '@/modules/voice/model/local-speech'
 import { isEarthquakeAlertEnabled } from '@/modules/earthquake/model/layout'
 import { useEarthquakeStore } from '@/modules/earthquake/model/earthquake.store.ts'
@@ -24,6 +25,16 @@ export function bindEntitySocketDomainEvents(socket: Socket, ctx: EntitySocketHa
 
   socket.on(WS_CLIENT_EVENTS.HOME_MODE, (data: unknown) => {
     dispatchToModeListeners(listeners.homeModeListeners, data, 'home_mode')
+  })
+
+  // 配置热更新：管理端保存后，常亮终端 / 展示终端无需手动刷新即可同步屏保等配置。
+  let configReloadTimer: ReturnType<typeof setTimeout> | null = null
+  socket.on(WS_CLIENT_EVENTS.APP_CONFIG_UPDATED, () => {
+    if (configReloadTimer) return
+    configReloadTimer = setTimeout(() => {
+      configReloadTimer = null
+      void reloadFrontendConfig().catch((err) => logger.debug?.('配置热更新重载失败', err))
+    }, 150)
   })
 
   socket.on(WS_CLIENT_EVENTS.NOTIFICATION, (data: Record<string, unknown>) => {

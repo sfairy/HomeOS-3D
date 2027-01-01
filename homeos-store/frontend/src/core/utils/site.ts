@@ -27,10 +27,6 @@ export const useSiteStore = defineStore("site", () => {
     const raw = store.value?.supportEmail;
     return typeof raw === "string" ? raw.trim() : "";
   });
-  const description = computed(() => {
-    const raw = store.value?.description;
-    return typeof raw === "string" ? raw.trim() : "";
-  });
   /** 一键部署命令：站点配置只托管官方 compose 那一条，取第一条即可。 */
   const deployScripts = computed(() => {
     const list = store.value?.deployScripts;
@@ -42,9 +38,6 @@ export const useSiteStore = defineStore("site", () => {
   );
   /** 真正能收款的渠道（凭据齐全 + 站点开启支付）。 */
   const availableChannels = computed(() => paymentChannels.value.filter((channel) => channel.available));
-  const defaultChannel = computed(
-    () => paymentChannels.value.find((channel) => channel.isDefault) || availableChannels.value[0] || null,
-  );
 
   async function loadVersion() {
     // /healthz 不在 /store/v1 之下，单独取一次；版本号只用于展示。失败可降级（不显示版本号），记一条日志即可。
@@ -96,12 +89,10 @@ export const useSiteStore = defineStore("site", () => {
     maintenanceMode,
     maintenanceMessage,
     supportEmail,
-    description,
     deployScripts,
     deployCommand,
     paymentChannels,
     availableChannels,
-    defaultChannel,
     load,
     loadVersion,
   };

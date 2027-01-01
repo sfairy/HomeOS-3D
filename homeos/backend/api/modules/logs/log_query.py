@@ -23,6 +23,7 @@ class GlobalLogQueryMixin:
     retention_days: int = 0
     _pending: Any = None
     _lock: Any = None
+    _scan_stats_cache: dict[tuple[Any, ...], tuple[int, tuple[str, ...]]] | None = None
 
     def _ensure_index_locked(self) -> list[dict[str, Any]]:
         raise NotImplementedError
@@ -108,9 +109,13 @@ class GlobalLogQueryMixin:
                 if self._pending:
                     return None
                 try:
-                    entries = list(self._ensure_index_locked())
+                    entries = self._ensure_index_locked()
                 except OSError:
                     return None
+                # 不复制整份索引：捕获初始长度后按索引反向访问；写线程只会在列表尾部追加，
+                # 既有下标对应的条目不会被改写（重建/清空会换新列表，旧引用仍可安全读完）。
+                entry_count = len(entries)
+                last_entry = entries[entry_count - 1] if entry_count else None
                 try:
                     source = files.enter_context(self.path.open("rb"))
                 except FileNotFoundError:
@@ -120,34 +125,79 @@ class GlobalLogQueryMixin:
                     return None
             cutoff_ts = (_utc_now() - timedelta(days=self.retention_days)).timestamp()
             canonical_category = CATEGORY_NAMES.get(category, category) if category else None
+            # 翻页时 total/categories 与页码无关：按索引版本与保留期分钟桶缓存，命中后
+            # 只需反向扫描到当前页的最后一条即可提前结束。
+            stats_key: tuple[Any, ...] | None = None
+            stats_cache = getattr(self, "_scan_stats_cache", None)
+            if stats_cache is None:
+                stats_cache = {}
+                self._scan_stats_cache = stats_cache
+            if count_all and not cursor_id and stats_cache is not None:
+                version = (
+                    id(entries),
+                    entry_count,
+                    last_entry.get("offset") if last_entry else -1,
+                    last_entry.get("size") if last_entry else -1,
+                )
+                stats_key = (level or "", canonical_category or "", version, int(cutoff_ts // 60))
             selected: list[dict[str, Any]] = []
             total = 0
             categories: set[str] = set()
             seen: set[str] = set()
-            for entry in reversed(entries):
-                if not cursor_matched:
-                    if entry.get("id") == cursor_id and entry.get("timestamp") == cursor_timestamp:
-                        cursor_matched = True
-                    continue
-                identity = entry.get("id") or ""
-                if identity:
-                    if identity in seen:
+            cached_stats = stats_cache.get(stats_key) if (stats_key is not None and stats_cache is not None) else None
+            if cached_stats is not None:
+                total, cached_categories = cached_stats
+                categories.update(cached_categories)
+                matched = 0
+                for index in range(entry_count - 1, -1, -1):
+                    entry = entries[index]
+                    identity = entry.get("id") or ""
+                    if identity:
+                        if identity in seen:
+                            continue
+                        seen.add(identity)
+                    entry_ts = entry.get("ts")
+                    if not isinstance(entry_ts, (int, float)) or entry_ts < cutoff_ts:
                         continue
-                    seen.add(identity)
-                entry_ts = entry.get("ts")
-                if not isinstance(entry_ts, (int, float)) or entry_ts < cutoff_ts:
-                    continue
-                if count_all:
-                    categories.add(str(entry.get("category") or ""))
-                if level and entry.get("level") != level:
-                    continue
-                if canonical_category and entry.get("category") != canonical_category:
-                    continue
-                total += 1
-                if total > offset and (limit is None or len(selected) < limit):
-                    selected.append(entry)
-                if not count_all and limit is not None and len(selected) >= limit:
-                    break
+                    if level and entry.get("level") != level:
+                        continue
+                    if canonical_category and entry.get("category") != canonical_category:
+                        continue
+                    matched += 1
+                    if matched > offset and (limit is None or len(selected) < limit):
+                        selected.append(entry)
+                    if limit is not None and len(selected) >= limit:
+                        break
+            else:
+                for index in range(entry_count - 1, -1, -1):
+                    entry = entries[index]
+                    if not cursor_matched:
+                        if entry.get("id") == cursor_id and entry.get("timestamp") == cursor_timestamp:
+                            cursor_matched = True
+                        continue
+                    identity = entry.get("id") or ""
+                    if identity:
+                        if identity in seen:
+                            continue
+                        seen.add(identity)
+                    entry_ts = entry.get("ts")
+                    if not isinstance(entry_ts, (int, float)) or entry_ts < cutoff_ts:
+                        continue
+                    if count_all:
+                        categories.add(str(entry.get("category") or ""))
+                    if level and entry.get("level") != level:
+                        continue
+                    if canonical_category and entry.get("category") != canonical_category:
+                        continue
+                    total += 1
+                    if total > offset and (limit is None or len(selected) < limit):
+                        selected.append(entry)
+                    if not count_all and limit is not None and len(selected) >= limit:
+                        break
+                if stats_key is not None and stats_cache is not None:
+                    stats_cache[stats_key] = (total, tuple(sorted(categories)))
+                    if len(stats_cache) > 32:
+                        stats_cache.pop(next(iter(stats_cache)), None)
             result: list[dict[str, Any]] = []
             if source is not None:
                 for entry in selected:
@@ -321,10 +371,12 @@ class GlobalLogQueryMixin:
             with self._lock:
                 pending = list(self._pending)
                 try:
-                    entries = list(self._ensure_index_locked())
+                    entries = self._ensure_index_locked()
                 except OSError as error:
                     self._io_failure(error)
                     entries = []
+                entry_count = len(entries)
+                last_entry = entries[entry_count - 1] if entry_count else None
                 try:
                     source = files.enter_context(self.path.open("rb"))
                 except FileNotFoundError:
@@ -335,15 +387,16 @@ class GlobalLogQueryMixin:
             pending_ids = {str(event.get("id")) for event in pending if isinstance(event, dict) and event.get("id")}
             seen: set[str] = set()
             latest: dict[int, dict[str, Any]] = {}
-            for entry in reversed(entries):
+            for index in range(entry_count - 1, -1, -1):
+                entry = entries[index]
                 identity = entry.get("id") or ""
                 if identity:
                     if identity in seen or identity in pending_ids:
                         continue
                     seen.add(identity)
                 latest[entry["offset"]] = entry
-            if source is not None and latest:
-                file_end = entries[-1]["offset"] + entries[-1]["size"]
+            if source is not None and latest and last_entry is not None:
+                file_end = last_entry["offset"] + last_entry["size"]
                 offset = 0
                 for raw in source:
                     size = len(raw)
@@ -399,11 +452,13 @@ class GlobalLogQueryMixin:
         with ExitStack() as files:
             source: BinaryIO | None = None
             entries: list[dict[str, Any]] | None = None
+            entry_count = 0
             position = 0
             with self._lock:
                 pending = tuple(self._pending)
                 try:
-                    entries = list(self._ensure_index_locked())
+                    entries = self._ensure_index_locked()
+                    entry_count = len(entries)
                 except OSError as error:
                     self._io_failure(error)
                     entries = None
@@ -422,7 +477,8 @@ class GlobalLogQueryMixin:
                 return
             if entries is not None:
                 try:
-                    for entry in reversed(entries):
+                    for index in range(entry_count - 1, -1, -1):
+                        entry = entries[index]
                         source.seek(entry["offset"])
                         raw = source.read(entry["size"])
                         try:

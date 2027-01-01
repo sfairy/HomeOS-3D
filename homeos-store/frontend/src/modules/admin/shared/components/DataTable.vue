@@ -90,7 +90,20 @@ const to = computed(() => Math.min(offset.value + props.pageSize, total.value));
 const atLast = computed(() => offset.value + props.pageSize >= total.value);
 const lastOffset = computed(() => Math.max(0, (pages.value - 1) * props.pageSize));
 
+/** 筛选输入防抖窗口：输入过程中不逐字符请求。 */
+const PARAMS_DEBOUNCE_MS = 280;
+let paramsTimer: ReturnType<typeof setTimeout> | undefined;
+let appliedParamsKey = "";
+
+function clearParamsTimer() {
+  if (paramsTimer === undefined) return;
+  clearTimeout(paramsTimer);
+  paramsTimer = undefined;
+}
+
 async function reload(reset = false) {
+  clearParamsTimer();
+  appliedParamsKey = paramsKey.value;
   if (reset) offset.value = 0;
   const current = ++seq;
   loading.value = true;
@@ -124,8 +137,13 @@ const paramsKey = computed(() =>
     .join("&"),
 );
 
-watch(paramsKey, () => {
-  void reload(true);
+watch(paramsKey, (key) => {
+  clearParamsTimer();
+  paramsTimer = setTimeout(() => {
+    paramsTimer = undefined;
+    if (key === appliedParamsKey) return;
+    void reload(true);
+  }, PARAMS_DEBOUNCE_MS);
 });
 
 onMounted(() => {
@@ -139,6 +157,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  clearParamsTimer();
   tableObserver?.disconnect();
   window.removeEventListener("resize", measureOverflow);
 });
@@ -156,9 +175,11 @@ function goto(direction: "first" | "prev" | "next" | "last") {
   void reload();
 }
 
-/** 供父组件在改完筛选后手动重置页码再拉一次。 */
+/** 供父组件在改完筛选后手动重置页码再拉一次。等一帧让父组件的新 params 落到 props 上，并清掉防抖计时，避免重复请求。 */
 async function search(): Promise<void> {
   offset.value = 0;
+  await nextTick();
+  clearParamsTimer();
   await reload();
 }
 

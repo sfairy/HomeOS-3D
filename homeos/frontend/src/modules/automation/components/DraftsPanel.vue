@@ -574,11 +574,7 @@ async function exportToHa(draft) {
   }
 }
 
-function onVisibilityChange() {
-  if (!document.hidden) load({ silent: true })
-}
-
-function stopTimers() {
+function clearTimers() {
   if (pollTimer) {
     clearInterval(pollTimer)
     pollTimer = null
@@ -587,11 +583,25 @@ function stopTimers() {
     clearInterval(tickTimer)
     tickTimer = null
   }
+}
+
+function onVisibilityChange() {
+  if (document.hidden) {
+    clearTimers()
+    return
+  }
+  startTimers()
+  void load({ silent: true })
+}
+
+function stopTimers() {
+  clearTimers()
   document.removeEventListener('visibilitychange', onVisibilityChange)
 }
 
 function startTimers() {
   stopTimers()
+  if (document.hidden) return
   tickTimer = setInterval(() => {
     now.value = Date.now()
   }, 1000)

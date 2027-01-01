@@ -220,6 +220,118 @@ export interface StudioRenderDeps {
   waitForStageReady: () => any
 }
 
+/** 窗帘结构比较：避免帧内 JSON.stringify/parse 做 diff。 */
+function sameCurtainValue(left: any, right: any): boolean {
+  if (Object.is(left, right)) return true
+  if (Array.isArray(left) && Array.isArray(right)) {
+    if (left.length !== right.length) return false
+    for (let index = 0; index < left.length; index++) if (!sameCurtainValue(left[index], right[index])) return false
+    return true
+  }
+  if (left && right && typeof left === 'object' && typeof right === 'object') {
+    const leftKeys = Object.keys(left)
+    if (leftKeys.length !== Object.keys(right).length) return false
+    for (const key of leftKeys) if (!sameCurtainValue(left[key], right[key])) return false
+    return true
+  }
+  return false
+}
+function groupCurtainPanels(entries: any[]): Map<string, any[]> {
+  const panelsByKey = new Map<string, any[]>()
+  for (const curtainEntry of entries) {
+    if (!Array.isArray(curtainEntry)) continue
+    const panelKey = String(curtainEntry[1] ?? '')
+    let panelEntries = panelsByKey.get(panelKey)
+    panelEntries || panelsByKey.set(panelKey, (panelEntries = []))
+    panelEntries.push(curtainEntry)
+  }
+  return panelsByKey
+}
+function mapCurtainPoses(entries: any[]): Map<string, { floorId: string; modelId: string; entry: any }> {
+  const posesByKey = new Map<string, { floorId: string; modelId: string; entry: any }>()
+  for (const curtainEntry of entries) {
+    if (!Array.isArray(curtainEntry) || curtainEntry.length < 3) continue
+    const floorId = String(curtainEntry[1] ?? ''),
+      modelId = String(curtainEntry[2] ?? '')
+    posesByKey.set(floorId + ':' + modelId, { floorId, modelId, entry: curtainEntry })
+  }
+  return posesByKey
+}
+
+const environmentPickModelKey = (floorId: any, modelId: any) => String(floorId) + '\u0000' + String(modelId),
+  environmentPickRaycaster = new THREE.Raycaster(),
+  environmentPickNdc = new THREE.Vector2()
+interface EnvironmentPickMeshRecord {
+  mesh: any
+  key: string
+  curtainPanel: boolean
+  entry: { modelId: any; floorId: any }
+}
+let environmentPickMeshCache: {
+  root: any
+  revision: any
+  curtainKey: any
+  modelRevision: any
+  records: EnvironmentPickMeshRecord[]
+} | null = null
+
+function collectEnvironmentPickMeshRecords(appCtx: StudioAppContext): EnvironmentPickMeshRecord[] {
+  const pickCache = environmentPickMeshCache
+  if (
+    pickCache &&
+    pickCache.root === appCtx.sceneRootNode &&
+    pickCache.revision === appCtx.sceneRevisionCount &&
+    pickCache.curtainKey === appCtx.curtainFrameKey &&
+    pickCache.modelRevision === appCtx.modelRevisionCounter
+  )
+    return pickCache.records
+  const records: EnvironmentPickMeshRecord[] = []
+  appCtx.sceneRootNode?.traverse((pickMesh: any) => {
+    if (!pickMesh.isMesh) return
+    let modelId: any,
+      floorId: any,
+      hasModel = false
+    for (let ancestor = pickMesh; ancestor; ancestor = ancestor.parent) {
+      if (!hasModel && ancestor.userData?.environmentModelId) {
+        modelId = ancestor.userData.environmentModelId
+        floorId = ancestor.userData.environmentFloorId
+        hasModel = true
+      }
+    }
+    if (!hasModel) return
+    records.push({
+      mesh: pickMesh,
+      key: environmentPickModelKey(floorId, modelId),
+      curtainPanel: pickMesh.userData?.curtainMotionPanel === true,
+      entry: { modelId, floorId },
+    })
+  })
+  environmentPickMeshCache = {
+    root: appCtx.sceneRootNode,
+    revision: appCtx.sceneRevisionCount,
+    curtainKey: appCtx.curtainFrameKey,
+    modelRevision: appCtx.modelRevisionCounter,
+    records,
+  }
+  return records
+}
+function environmentPickMeshVisible(mesh: any): boolean {
+  for (let ancestor = mesh; ancestor; ancestor = ancestor.parent)
+    if (!ancestor.visible || ancestor.userData?.environmentEffect) return false
+  return true
+}
+function environmentPickMaterialVisible(mesh: any): boolean {
+  const materialSource = mesh.material
+  if (Array.isArray(materialSource)) {
+    for (let materialIndex = 0; materialIndex < materialSource.length; materialIndex++) {
+      const material = materialSource[materialIndex]
+      if (material && material.visible !== false && material.opacity !== 0) return true
+    }
+    return false
+  }
+  return !!materialSource && materialSource.visible !== false && materialSource.opacity !== 0
+}
+
 export function runStudioRenderLoop(deps: StudioRenderDeps): any {
   const {
     appCtx,
@@ -963,6 +1075,21 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     retainedLayerKeySet,
     computeSceneBounds,
   )
+  /** 上一次解析过的窗帘 pose 载荷：同一份 JSON 字符串只解析一次。 */
+  const curtainPosePayloadCache: { json: string; entries: any[] } = { json: '', entries: [] }
+  const resolveCurtainPoseEntries = (payloadJson: string, structuredEntries?: any[]): any[] => {
+    if (Array.isArray(structuredEntries)) {
+      curtainPosePayloadCache.json = payloadJson
+      curtainPosePayloadCache.entries = structuredEntries
+      return structuredEntries
+    }
+    if (curtainPosePayloadCache.json === payloadJson) return curtainPosePayloadCache.entries
+    const parsedEntries = JSON.parse(payloadJson)
+    if (!Array.isArray(parsedEntries)) throw new Error('invalid curtain pose payload')
+    curtainPosePayloadCache.json = payloadJson
+    curtainPosePayloadCache.entries = parsedEntries
+    return parsedEntries
+  }
   const teardownRenderLoop = createRenderLoopTeardown({
     state: ctx,
     appCtx,
@@ -1076,6 +1203,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     curtainFrame({
       key: curtainKey,
       structure: curtainStructure,
+      poseEntries: structuredPoseEntries,
       floorIds: curtainFloorIds = [],
       moving: runStudioRenderLoopIsCurtainMoving,
       hasLocalShadow: curtainHasLocalShadow = null,
@@ -1089,49 +1217,28 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         !curtainStructureUnchanged ||
         curtainMovingNow !== runStudioRenderLoopIsCurtainMoving
       ) {
-        let changedCurtainEntries: { floorId: string; modelId: string; pose: string }[] = [],
+        let changedCurtainEntries: { floorId: string; modelId: string }[] = [],
           parsedCurtainPoses = false
         if (hasCurtainKeyChanged) {
           try {
-            const parseCurtainFrame = (curtainPayloadJson: any) => {
-                const curtainPanelsByKey = new Map()
-                for (const curtainEntryPair of JSON.parse(curtainPayloadJson)) {
-                  const curtainEntryValue = curtainEntryPair[1]
-                  curtainPanelsByKey.has(curtainEntryValue) || curtainPanelsByKey.set(curtainEntryValue, [])
-                  curtainPanelsByKey.get(curtainEntryValue).push(curtainEntryPair)
-                }
-                return curtainPanelsByKey
-              },
-              previousCurtainPanels = parseCurtainFrame(appCtx.curtainStructureJson),
-              currentCurtainPanels = parseCurtainFrame(curtainKey)
-            groundReflections.changed(
-              [...new Set([...previousCurtainPanels.keys(), ...currentCurtainPanels.keys()])].filter(
-                (curtainPanelKey) =>
-                  JSON.stringify(previousCurtainPanels.get(curtainPanelKey)) !==
-                  JSON.stringify(currentCurtainPanels.get(curtainPanelKey)),
-              ),
-            )
-            const parseCurtainPoses = (curtainPayloadJson: any) => {
-                const posesByKey = new Map<string, { floorId: string; modelId: string; pose: string }>()
-                for (const curtainPoseEntry of JSON.parse(curtainPayloadJson)) {
-                  if (!Array.isArray(curtainPoseEntry) || curtainPoseEntry.length < 3) continue
-                  const floorId = String(curtainPoseEntry[1] ?? ''),
-                    modelId = String(curtainPoseEntry[2] ?? '')
-                  posesByKey.set(floorId + ':' + modelId, {
-                    floorId,
-                    modelId,
-                    pose: JSON.stringify(curtainPoseEntry),
-                  })
-                }
-                return posesByKey
-              },
-              previousPoses = parseCurtainPoses(appCtx.curtainStructureJson),
-              currentPoses = parseCurtainPoses(curtainKey)
-            changedCurtainEntries = [...currentPoses.entries()]
-              .filter(([poseKeyValue, poseEntry]) => previousPoses.get(poseKeyValue)?.pose !== poseEntry.pose)
-              .map(([, poseEntry]) => poseEntry)
+            const previousPoseEntries = resolveCurtainPoseEntries(appCtx.curtainStructureJson),
+              currentPoseEntries = resolveCurtainPoseEntries(curtainKey, structuredPoseEntries),
+              previousCurtainPanels = groupCurtainPanels(previousPoseEntries),
+              currentCurtainPanels = groupCurtainPanels(currentPoseEntries)
+            const changedCurtainPanelKeys: string[] = []
+            const panelKeySet = new Set<string>([...previousCurtainPanels.keys(), ...currentCurtainPanels.keys()])
+            for (const curtainPanelKey of panelKeySet)
+              sameCurtainValue(previousCurtainPanels.get(curtainPanelKey), currentCurtainPanels.get(curtainPanelKey)) ||
+                changedCurtainPanelKeys.push(curtainPanelKey)
+            changedCurtainPanelKeys.length && groundReflections.changed(changedCurtainPanelKeys)
+            const previousPoses = mapCurtainPoses(previousPoseEntries),
+              currentPoses = mapCurtainPoses(currentPoseEntries)
+            for (const [poseKeyValue, poseEntry] of currentPoses)
+              sameCurtainValue(previousPoses.get(poseKeyValue)?.entry, poseEntry.entry) ||
+                changedCurtainEntries.push({ floorId: poseEntry.floorId, modelId: poseEntry.modelId })
             for (const [poseKeyValue, poseEntry] of previousPoses)
-              currentPoses.has(poseKeyValue) || changedCurtainEntries.push(poseEntry)
+              currentPoses.has(poseKeyValue) ||
+                changedCurtainEntries.push({ floorId: poseEntry.floorId, modelId: poseEntry.modelId })
             parsedCurtainPoses = true
           } catch {
             groundReflections.changed(curtainFloorIds)
@@ -1312,79 +1419,56 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       if (!appCtx.sceneRootNode || !pickFloorEntries.length) return null
       const canvasClientRect = appCtx.threeRenderer.domElement.getBoundingClientRect()
       if (!canvasClientRect.width || !canvasClientRect.height) return null
-      // 模型键用拼接而不是每次 JSON.stringify([...])：命中路径上每 mesh 会算 3~4 次，3000+ draw call 的场景里这是纯字符串分配开销。
-      const environmentModelKey = (floorId: any, modelId: any) => `${floorId}\u0000${modelId}`
       const usedModelKeySet = new Set(
-          pickFloorEntries.map((usedModelEntry) => environmentModelKey(usedModelEntry.floorId, usedModelEntry.modelId)),
+          pickFloorEntries.map((usedModelEntry) =>
+            environmentPickModelKey(usedModelEntry.floorId, usedModelEntry.modelId),
+          ),
         ),
-        entriesByMesh = new Map(),
-        pickableMeshes: any = [],
-        visitedModelKeySet = new Set()
+        visitedModelKeySet = new Set<string>(),
+        recordByMesh = new Map<any, EnvironmentPickMeshRecord>(),
+        objectsByMesh = new Map<any, any[]>()
       appCtx.sceneRootNode.updateWorldMatrix(true, true)
       appCtx.threeCamera.updateMatrixWorld()
-      appCtx.sceneRootNode.traverse((pickMesh: any) => {
-        if (!pickMesh.isMesh) return
-        let currentPickEntry: any = null
-        for (let pickAncestorNode = pickMesh; pickAncestorNode; pickAncestorNode = pickAncestorNode.parent) {
-          if (!pickAncestorNode.visible || pickAncestorNode.userData?.environmentEffect) return
-          !currentPickEntry &&
-            pickAncestorNode.userData?.environmentModelId &&
-            (currentPickEntry = {
-              modelId: pickAncestorNode.userData.environmentModelId,
-              floorId: pickAncestorNode.userData.environmentFloorId,
-            })
-        }
-        !currentPickEntry ||
-          !usedModelKeySet.has(environmentModelKey(currentPickEntry.floorId, currentPickEntry.modelId)) ||
-          !(Array.isArray(pickMesh.material) ? pickMesh.material : [pickMesh.material]).some(
-            (renderableNode: any) => renderableNode && renderableNode.visible !== false && renderableNode.opacity !== 0,
-          ) ||
-          (entriesByMesh.set(pickMesh, currentPickEntry),
-          pickableMeshes.push(pickMesh),
-          pickMesh.userData?.curtainMotionPanel &&
-            visitedModelKeySet.add(environmentModelKey(currentPickEntry.floorId, currentPickEntry.modelId)))
-      })
-      const renderedMeshes = pickableMeshes.filter((filterMesh: any) => {
-          const meshEntry = entriesByMesh.get(filterMesh)
-          return (
-            !visitedModelKeySet.has(environmentModelKey(meshEntry.floorId, meshEntry.modelId)) ||
-            filterMesh.userData?.curtainMotionPanel
-          )
-        }),
-        pickRaycaster = new THREE.Raycaster(),
-        clampedSpreadRadius = Math.max(0, Math.min(12, pickSpreadRadius)),
-        sampleOffsets = [
-          [0, 0],
-          ...(clampedSpreadRadius
-            ? [
-                [clampedSpreadRadius, 0],
-                [-clampedSpreadRadius, 0],
-                [0, clampedSpreadRadius],
-                [0, -clampedSpreadRadius],
-                [clampedSpreadRadius * 0.7, clampedSpreadRadius * 0.7],
-                [-clampedSpreadRadius * 0.7, clampedSpreadRadius * 0.7],
-                [clampedSpreadRadius * 0.7, -clampedSpreadRadius * 0.7],
-                [-clampedSpreadRadius * 0.7, -clampedSpreadRadius * 0.7],
-              ]
-            : []),
-        ],
-        objectsByMesh = new Map()
-      for (const raycastMesh of renderedMeshes) {
-        const floorId = entriesByMesh.get(raycastMesh).floorId
-        objectsByMesh.has(floorId) || objectsByMesh.set(floorId, [])
-        objectsByMesh.get(floorId).push(raycastMesh)
+      const pickableRecords: EnvironmentPickMeshRecord[] = []
+      for (const pickRecord of collectEnvironmentPickMeshRecords(appCtx)) {
+        if (!usedModelKeySet.has(pickRecord.key)) continue
+        if (!environmentPickMeshVisible(pickRecord.mesh)) continue
+        if (!environmentPickMaterialVisible(pickRecord.mesh)) continue
+        pickableRecords.push(pickRecord)
+        recordByMesh.set(pickRecord.mesh, pickRecord)
+        pickRecord.curtainPanel && visitedModelKeySet.add(pickRecord.key)
       }
-      for (const [sampleOffsetX, sampleOffsetY] of sampleOffsets) {
-        const sampleNdcPoint = new THREE.Vector2(
+      for (const filterRecord of pickableRecords) {
+        if (visitedModelKeySet.has(filterRecord.key) && !filterRecord.curtainPanel) continue
+        const floorId = filterRecord.entry.floorId
+        let raycastTargets = objectsByMesh.get(floorId)
+        raycastTargets || objectsByMesh.set(floorId, (raycastTargets = []))
+        raycastTargets.push(filterRecord.mesh)
+      }
+      const clampedSpreadRadius = Math.max(0, Math.min(12, pickSpreadRadius)),
+        sampleCount = clampedSpreadRadius ? 9 : 1
+      for (let sampleIndex = 0; sampleIndex < sampleCount; sampleIndex++) {
+        let sampleOffsetX = 0,
+          sampleOffsetY = 0
+        if (sampleIndex === 1) sampleOffsetX = clampedSpreadRadius
+        else if (sampleIndex === 2) sampleOffsetX = -clampedSpreadRadius
+        else if (sampleIndex === 3) sampleOffsetY = clampedSpreadRadius
+        else if (sampleIndex === 4) sampleOffsetY = -clampedSpreadRadius
+        else if (sampleIndex >= 5) {
+          const diagonalOffset = clampedSpreadRadius * 0.7
+          sampleOffsetX = sampleIndex === 5 || sampleIndex === 7 ? diagonalOffset : -diagonalOffset
+          sampleOffsetY = sampleIndex === 5 || sampleIndex === 6 ? diagonalOffset : -diagonalOffset
+        }
+        environmentPickNdc.set(
           ((pointerClientX + sampleOffsetX - canvasClientRect.left) / canvasClientRect.width) * 2 - 1,
           1 - ((pointerClientY + sampleOffsetY - canvasClientRect.top) / canvasClientRect.height) * 2,
         )
         let nearestHit: any = null
         for (const [raycastObject, raycastTargets] of objectsByMesh) {
           appCtx.overviewStackController
-            ? appCtx.overviewStackController.rayForFloor(raycastObject, sampleNdcPoint, pickRaycaster)
-            : pickRaycaster.setFromCamera(sampleNdcPoint, appCtx.threeCamera)
-          for (const rayIntersection of pickRaycaster.intersectObjects(raycastTargets, false)) {
+            ? appCtx.overviewStackController.rayForFloor(raycastObject, environmentPickNdc, environmentPickRaycaster)
+            : environmentPickRaycaster.setFromCamera(environmentPickNdc, appCtx.threeCamera)
+          for (const rayIntersection of environmentPickRaycaster.intersectObjects(raycastTargets, false)) {
             const hitMaterialSource = (rayIntersection.object as THREE.Mesh).material,
               hitMaterial = Array.isArray(hitMaterialSource)
                 ? hitMaterialSource[rayIntersection.face?.materialIndex || 0]
@@ -1395,7 +1479,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
               (nearestHit = rayIntersection)
           }
         }
-        if (nearestHit) return entriesByMesh.get(nearestHit.object)
+        if (nearestHit) return recordByMesh.get(nearestHit.object)?.entry ?? null
       }
       return null
     },

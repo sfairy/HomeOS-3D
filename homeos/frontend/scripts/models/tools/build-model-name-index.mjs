@@ -244,7 +244,7 @@ function renderMarkdown() {
     '',
     '每个 id 通常有两个文件：',
     '',
-    '- `<中文名>-lite.glb`：运行时首选（Draco 压缩；只有 20 款真的降了面，其余与完整件同面数）；',
+    '- `<中文名>-lite.glb`：运行时首选（Draco 压缩；只有 20 款真的降了面，其余没有独立精简版时直接复用完整件）；',
     '- `<中文名>.glb`：完整件，精简版加载失败时兜底，也是导出 / 再编辑的源网格。',
     '',
     `共 ${rows.length} 个 id（磁盘上 ${glbFileCount} 个 GLB），已有中文文件名 ${rows.length - unnamed.length} 个。` +

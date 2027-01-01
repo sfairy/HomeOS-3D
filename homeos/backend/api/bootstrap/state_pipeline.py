@@ -319,7 +319,7 @@ def _fan_out_notifications(notification: Any, entity_id: Any, change: dict[str, 
 async def _run_side_effects(app: FastAPI, entity_id: Any, change: dict[str, Any]) -> None:
     """冷路径副作用扇出：家庭模式 / 安防域 / 通知 / 顾问用量。
 
-    与 L1 写入解耦：对账差异（``_run_reconciled_change_effects``）已经由 ``set_all``
+    与 L1 写入解耦：对账差异（``_run_reconciled_change_effects_batch``）已经由 ``set_all``
     写过 L1，只需要这一半，不能为了复用把 L1 再写一遍（那会往回放缓冲里塞重复记录）。
     """
     home_mode = getattr(app.state, "home_mode", None)
@@ -344,18 +344,6 @@ async def _run_side_effects(app: FastAPI, entity_id: Any, change: dict[str, Any]
             advisor_usage.track_usage(change)
         except Exception:  # 用量统计属旁路观测，失败不得阻断状态广播
             logger.debug("顾问用量统计失败: entity=%s", entity_id, exc_info=True)
-
-
-async def _run_reconciled_change_effects(app: FastAPI, change: dict[str, Any]) -> None:
-    """对账快照算出的差异：L1 已由 ``set_all`` 写入，这里只补副作用。
-
-    删除不参与：``_apply_entity_removal`` 的语义是「从 L1 摘掉 + 广播」，而差异里的
-    删除已经不在 L1 里了，也不该拿「消失」去喂边沿判定（见该函数 docstring）。
-    """
-    entity_id = change.get("entity_id")
-    if not entity_id or change.get("removed"):
-        return
-    await _run_side_effects(app, entity_id, change)
 
 
 async def _run_side_effects_batch(

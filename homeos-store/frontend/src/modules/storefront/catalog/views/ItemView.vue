@@ -47,6 +47,16 @@ watch(
   },
 );
 
+// 首屏会话探针只确认身份与 flags；商品详情要展示可升级授权 / 已有权益，按需补拉完整 /account（并发复用）。
+watch(
+  () => Boolean(session.account),
+  (authenticated) => {
+    if (!authenticated) return;
+    void session.load().catch((error) => reportBestEffort("商品详情按需加载账号数据", error));
+  },
+  { immediate: true },
+);
+
 /** 超时后重试：清掉超时标记并重新拉一次目录（失败只记录，仍由超时分支兜底） */
 async function retryCatalogLoad() {
   catalogTimedOut.value = false;

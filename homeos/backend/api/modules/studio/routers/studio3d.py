@@ -433,12 +433,25 @@ def studio_model_usages(database: Session, asset_id: str) -> list[str]:
     try:
         from sqlalchemy import select
 
+        from ..studio3d.draft_refs import project_ids_referencing_model
         from ..studio3d.projects.schema import Project
 
-        project_names = {project.id: project.name for project in database.scalars(select(Project)).all()}
-        for project_id, document in saved_project_documents(database):
-            if _document_references_model(document, asset_id):
-                usages.append(project_names.get(project_id, project_id))
+        indexed_project_ids = project_ids_referencing_model(database, asset_id)
+        if indexed_project_ids is not None:
+            matched_ids = indexed_project_ids
+        else:
+            # 索引不可用/损坏时回退全表扫描原项目草稿；读不出来的按原语义跳过该引用面。
+            matched_ids = [
+                str(project_id)
+                for project_id, document in saved_project_documents(database)
+                if _document_references_model(document, asset_id)
+            ]
+        if matched_ids:
+            project_names = {
+                project.id: project.name
+                for project in database.scalars(select(Project).where(Project.id.in_(matched_ids))).all()
+            }
+            usages.extend(project_names.get(project_id, project_id) for project_id in matched_ids)
     except Exception:
         # 不 `return []`：早退会把下面的户型草稿 / 删除归档两个面一起跳掉，「读不出项目面」于是连带让「户型图绘制」也不再受保护。继续扫剩下的面。
         _logger.warning("读取项目引用面失败，跳过该引用面", exc_info=True)

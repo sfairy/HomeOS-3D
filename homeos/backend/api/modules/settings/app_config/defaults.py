@@ -310,10 +310,14 @@ def _default_energy_and_frontend_sections() -> dict[str, Any]:
 
 
 def _screensaver_defaults() -> dict[str, Any]:
-    """屏保：启用开关、空闲超时与各元素字号（按视口宽度 vw 缩放，屏越小字越小）。"""
+    """屏保：启用开关、空闲超时、样式与各元素字号（按视口宽度 vw 缩放，屏越小字越小）。"""
     return {
         "screensaverEnabled": True,
         "screensaverIdleMs": 120000,
+        "style": "classic",
+        "palette": "dusk",
+        "motion": True,
+        "scene": "city",
         "scale": 1.35,
         "defaultMode": "random",
         "enableWeatherMode": False,

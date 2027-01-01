@@ -106,10 +106,15 @@
     transform: none;
   }
 
+  .ss-overlay:focus {
+    outline: none;
+  }
+
+  /* 亮度遮罩独立于经典 / 样式渲染层，叠在最上层且不参与命中测试。 */
   .ss-dim {
     position: absolute;
     inset: 0;
-    z-index: 0;
+    z-index: 5;
     background: var(--wk-bg-deep, #0a0f14);
     opacity: var(--ss-dim-opacity, 0);
     pointer-events: none;
@@ -614,5 +619,12 @@
       opacity: 1;
       animation: none;
     }
+  }
+
+  html[data-hb-screensaver="true"] :is(#display-root, #editor-canvas.dashboard-preview),
+  html[data-hb-screensaver="true"] :is(#display-root, #editor-canvas.dashboard-preview) *,
+  html[data-hb-screensaver="true"] :is(#display-root, #editor-canvas.dashboard-preview) *:before,
+  html[data-hb-screensaver="true"] :is(#display-root, #editor-canvas.dashboard-preview) *:after {
+    animation-play-state: paused !important;
   }
 }

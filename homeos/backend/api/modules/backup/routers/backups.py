@@ -112,7 +112,7 @@ async def backup_stats(request: Request, _owner: Any = Depends(owner_only_user))
     layouts = 0
     try:
         ui_config = getattr(request.app.state, "ui_config", None)
-        profiles = ui_config.list_profiles() if ui_config is not None else None
+        profiles = await asyncio.to_thread(ui_config.list_profiles) if ui_config is not None else None
         layouts = len(profiles) if isinstance(profiles, list) else 0
     except Exception as exc:  # 概况失败不该让整个面板报错
         logger.debug("统计方案数量失败: %s", exc)

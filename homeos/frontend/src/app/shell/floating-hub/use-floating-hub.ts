@@ -154,14 +154,14 @@ export function useFloatingHub(rootRef: Ref<HTMLElement | null>) {
     const weatherEid = String(layoutStore.layoutConfig.haConfig?.weatherEntityId || '').trim()
     const loc = weatherEid.match(/^weather\.(.+)$/)
     if (loc) void entitiesStore.ensureEntity(`sensor.${loc[1]}_aqi`)
-    const sensorIds = collectSensorEntityIds({
-      sensorIndexIds: entitiesStore.sensorIndex.get('sensor'),
-      domainSensorIds: entitiesStore.domainEntityIndex.get('sensor'),
-      allEntityIds: Object.keys(entitiesStore.entities),
-    })
+    const getSensorIds = () =>
+      collectSensorEntityIds({
+        sensorIndexIds: entitiesStore.sensorIndex.get('sensor'),
+        domainSensorIds: entitiesStore.domainEntityIndex.get('sensor'),
+      })
     const resolved =
-      resolveAqiSensorId((id) => entitiesStore.getEntity(id), weatherEid, sensorIds) ||
-      resolveAqiSensorId((id) => entitiesStore.getEntity(id), '', sensorIds)
+      resolveAqiSensorId((id) => entitiesStore.getEntity(id), weatherEid, getSensorIds) ||
+      resolveAqiSensorId((id) => entitiesStore.getEntity(id), '', getSensorIds)
     if (!resolved) return '--'
     const state = entitiesStore.getEntity(resolved)?.state
     return state && state !== 'unknown' && state !== 'unavailable' ? String(state) : '--'

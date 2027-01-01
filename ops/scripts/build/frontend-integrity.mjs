@@ -94,17 +94,18 @@ function check(frontendDir) {
     return 1
   }
   const expected = buildManifest(frontendDir)
+  const existingFiles = existing.files || {}
   const missing = []
   const changed = []
-  for (const [relPath, digest] of Object.entries(existing.files || {})) {
-    const absolute = path.join(frontendDir, relPath)
-    if (!fs.existsSync(absolute)) {
-      missing.push(relPath)
-      continue
-    }
-    if (hashFile(absolute, 'sha256', 'hex') !== digest) changed.push(relPath)
+  const added = []
+  // expected 已对磁盘逐文件算过一遍哈希：直接与清单比较，不再对每个文件二次 hashFile。
+  for (const [relPath, digest] of Object.entries(expected.files)) {
+    if (!(relPath in existingFiles)) added.push(relPath)
+    else if (digest !== existingFiles[relPath]) changed.push(relPath)
   }
-  const added = Object.keys(expected.files).filter((relPath) => !(relPath in (existing.files || {})))
+  for (const relPath of Object.keys(existingFiles)) {
+    if (!(relPath in expected.files)) missing.push(relPath)
+  }
   if (missing.length || changed.length || added.length) {
     process.stderr.write(
       `前端完整性清单与磁盘不一致：缺失 ${missing.length}，内容变化 ${changed.length}，未登记 ${added.length}\n`,

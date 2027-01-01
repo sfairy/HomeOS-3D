@@ -191,10 +191,18 @@ def revert_license_change(session: Session, *, order: Order, license: License) -
         setattr(license, field, value)
 
     restored = session.get(Product, license.product_id) if license.product_id else None
-    if restored is not None and restored.id != order.product_id and bundled_feature_codes(session, restored):
-        customer = session.get(Customer, license.customer_id) if license.customer_id else None
-        if customer is not None:
-            grant_bundled_entitlements(session, license=license, product=restored, customer=customer)
+    if restored is not None and restored.id != order.product_id:
+        restored_bundled = bundled_feature_codes(session, restored)
+        if restored_bundled:
+            customer = session.get(Customer, license.customer_id) if license.customer_id else None
+            if customer is not None:
+                grant_bundled_entitlements(
+                    session,
+                    license=license,
+                    product=restored,
+                    customer=customer,
+                    bundled_codes=restored_bundled,
+                )
 
     logger.warning(
         "订单 %s 退款：已把授权 %s 还原为升级前的状态（%s）",
@@ -260,10 +268,14 @@ def bundled_feature_codes(session: Session, product: Product) -> list[str]:
     return codes
 
 
-def _product_grants_features(session: Session, product: Product) -> bool:
+def _product_grants_features(
+    session: Session, product: Product, *, bundled_codes: list[str] | None = None
+) -> bool:
     """这个商品签出来的授权能不能拿到至少一个能力码（判据必须与 licensing/service.py 的 features_for 一致）。"""
     if json_list(product.feature_codes_json):
         return True
+    if bundled_codes is not None:
+        return bool(bundled_codes)
     return bool(bundled_feature_codes(session, product))
 
 
@@ -407,15 +419,17 @@ def grant_bundled_entitlements(
     product: Product,
     customer: Customer,
     now: datetime | None = None,
+    bundled_codes: list[str] | None = None,
 ) -> int:
     """把套餐包含商品的功能码写成该授权上的权益，返回新增条数。"""
     moment = now or utcnow()
+    codes = list(bundled_codes) if bundled_codes is not None else list(bundled_feature_codes(session, product))
     return _upsert_entitlements(
         session,
         customer=customer,
         license=license,
         product=product,
-        feature_codes=list(bundled_feature_codes(session, product)),
+        feature_codes=codes,
         starts_at=moment,
         expires_at=license.access_expires_at,
     )
@@ -429,6 +443,7 @@ def upgrade_license_in_place(
     license: License,
     customer: Customer,
     now: datetime | None = None,
+    bundled_codes: list[str] | None = None,
 ) -> License:
     """把一张授权就地升级为订单上的商品。
 
@@ -437,6 +452,9 @@ def upgrade_license_in_place(
     """
     moment = now or utcnow()
     validity_days = product.validity_days
+    resolved_bundled = (
+        list(bundled_codes) if bundled_codes is not None else bundled_feature_codes(session, product)
+    )
     _capture_license_state(session, order, license)
     previous_type = str(license.product_type or "").strip().lower()
     previous_codes = {str(code) for code in json_list(license.feature_codes_json)}
@@ -460,9 +478,16 @@ def upgrade_license_in_place(
     # 功能码快照必须跟着新商品走：features_for 只在快照为空时才回填，升级后不重写快照用户拿不到新商品自带的能力码。
     license.feature_codes_json = list_json(json_list(product.feature_codes_json))
     order.license_id = license.id
-    grant_bundled_entitlements(session, license=license, product=product, customer=customer, now=moment)
+    grant_bundled_entitlements(
+        session,
+        license=license,
+        product=product,
+        customer=customer,
+        now=moment,
+        bundled_codes=resolved_bundled,
+    )
     new_codes = {str(code) for code in json_list(product.feature_codes_json)}
-    new_codes.update(bundled_feature_codes(session, product))
+    new_codes.update(resolved_bundled)
     stale = previous_codes - new_codes
     if stale:
         for entry in session.scalars(
@@ -487,6 +512,7 @@ def create_license_for_order(
     product: Product,
     customer: Customer,
     now: datetime | None = None,
+    bundled_codes: list[str] | None = None,
 ) -> License:
     moment = now or utcnow()
     validity_days = product.validity_days
@@ -513,7 +539,14 @@ def create_license_for_order(
 
     license = insert_license_with_unique_code(session, build)
     order.license_id = license.id
-    grant_bundled_entitlements(session, license=license, product=product, customer=customer, now=moment)
+    grant_bundled_entitlements(
+        session,
+        license=license,
+        product=product,
+        customer=customer,
+        now=moment,
+        bundled_codes=bundled_codes,
+    )
     kind = str(product.product_type or "").strip().lower()
     if kind in {"trial", "试用"} and order.account_id:
         account = session.get(Account, order.account_id)
@@ -530,6 +563,7 @@ def apply_addon_to_license(
     license: License,
     customer: Customer,
     now: datetime | None = None,
+    bundled_codes: list[str] | None = None,
 ) -> int:
     """把增量包的功能码写成该授权上的权益，返回新增/更新的权益条数。"""
     moment = now or utcnow()
@@ -538,7 +572,10 @@ def apply_addon_to_license(
     created = 0
     _capture_license_state(session, order, license)
     own_codes = [str(code) for code in json_list(product.feature_codes_json)]
-    codes = own_codes + [code for code in bundled_feature_codes(session, product) if code not in own_codes]
+    resolved_bundled = (
+        list(bundled_codes) if bundled_codes is not None else bundled_feature_codes(session, product)
+    )
+    codes = own_codes + [code for code in resolved_bundled if code not in own_codes]
     _upsert_entitlements(
         session,
         customer=customer,
@@ -767,6 +804,7 @@ def _apply_license_action(
     product: Product,
     customer: Customer,
     moment: datetime,
+    bundled_codes: list[str] | None = None,
 ) -> None:
     if order.license_action == "patch":
         license = session.get(License, order.target_license_id) if order.target_license_id else None
@@ -774,16 +812,39 @@ def _apply_license_action(
             raise RuntimeError(f"订单 {order.order_no} 缺少可追加的目标授权。")
         if not license.active:
             raise RuntimeError(f"订单 {order.order_no} 的目标授权已作废，不能追加权益。")
-        apply_addon_to_license(session, order=order, product=product, license=license, customer=customer, now=moment)
+        apply_addon_to_license(
+            session,
+            order=order,
+            product=product,
+            license=license,
+            customer=customer,
+            now=moment,
+            bundled_codes=bundled_codes,
+        )
     elif order.license_action == "upgrade":
         license = session.get(License, order.target_license_id) if order.target_license_id else None
         if license is None:
             raise RuntimeError(f"订单 {order.order_no} 缺少可升级的目标授权。")
         if not license.active:
             raise RuntimeError(f"订单 {order.order_no} 的目标授权已作废，不能升级。")
-        upgrade_license_in_place(session, order=order, product=product, license=license, customer=customer, now=moment)
+        upgrade_license_in_place(
+            session,
+            order=order,
+            product=product,
+            license=license,
+            customer=customer,
+            now=moment,
+            bundled_codes=bundled_codes,
+        )
     else:
-        create_license_for_order(session, order=order, product=product, customer=customer, now=moment)
+        create_license_for_order(
+            session,
+            order=order,
+            product=product,
+            customer=customer,
+            now=moment,
+            bundled_codes=bundled_codes,
+        )
 
 
 def _grant_referral_reward(session: Session, order: Order, setting: StoreSetting) -> int:
@@ -832,13 +893,23 @@ def fulfill_order(
     if customer is None:
         raise RuntimeError(f"订单 {order.order_no} 对应的客户不存在。")
 
-    if order.license_action in {"issue", "patch", "upgrade"} and not _product_grants_features(session, product):
+    needs_features = order.license_action in {"issue", "patch", "upgrade"}
+    # 履约上下文内只解析一次套餐附带功能码，供校验与发放路径复用，避免同一订单重复查询与 JSON 解析。
+    bundled_codes = bundled_feature_codes(session, product) if needs_features else []
+    if needs_features and not _product_grants_features(session, product, bundled_codes=bundled_codes):
         raise RuntimeError(
             f"商品「{product.name}」没有配置任何功能码，履约后无法开通任何能力。"
             "请先在后台给商品勾选功能码（或把它下架）后再履约。"
         )
 
-    _apply_license_action(session, order=order, product=product, customer=customer, moment=moment)
+    _apply_license_action(
+        session,
+        order=order,
+        product=product,
+        customer=customer,
+        moment=moment,
+        bundled_codes=bundled_codes,
+    )
 
     if order.license_action in {"issue", "patch", "upgrade"}:
         session.flush()

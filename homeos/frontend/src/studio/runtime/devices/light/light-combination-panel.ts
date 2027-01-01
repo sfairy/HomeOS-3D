@@ -1,6 +1,7 @@
 /** 灯光组合面板 v2（上游 `light-combination-panel.js` 移植）：整组开关/亮度/色温统一调节、长按进入单灯卡片、2/3 列成员网格、并发队列与失败计数。 */
 
-import { lampColor, lightHeading, lightSlider, paintLamp } from './light-card'
+import { createStageLightCard, lampColor, lightHeading, lightSlider, paintLamp } from './light-card'
+export { createStageLightCard }
 
 /** 成员按钮里的灯泡图标（上游 `Fd`）。 */
 export const lightCombinationBulbIcon =
@@ -39,6 +40,7 @@ interface CombinationRangeInfo {
 interface CombinationPanelOptions {
   panel: HTMLElement
   element: (tag: string, className?: string, text?: string) => HTMLElement
+  root?: HTMLElement
   makeCard: (slotElement: HTMLElement, getItem: () => any, onControl: (service: string, value: unknown) => void) => any
   lightPanelState: (item: any) => any
   /** 第四个参数 `queued`：批量队列下发时跳过逐条 3D 预览刷新。 */
@@ -109,6 +111,7 @@ function combinationRange(
 export function createCombinationPanel({
   panel,
   element: create,
+  root: rootElement,
   makeCard,
   lightPanelState,
   control,
@@ -120,7 +123,7 @@ export function createCombinationPanel({
   preview,
   discardQueuedLightControl,
 }: CombinationPanelOptions) {
-  const root = create('div', 'i3d-combination'),
+  const root = rootElement || create('div', 'i3d-combination'),
     queued = new Map<string, QueuedLightControl>(),
     failures = new Map<string, string>()
   let activeCombination: any = null,

@@ -2,6 +2,7 @@
 
 import { createAnimationCadence } from '../core/animation-work'
 import { rangehoodState } from './rangehood-state'
+import { isVisibleInSceneHierarchy, sceneModelKey } from './scene-model-key'
 
 /** 单台油烟机的吸风飘带。 */
 function createRangehoodSuction(THREE: any) {
@@ -118,12 +119,6 @@ function createRangehoodSuction(THREE: any) {
     },
   }
 }
-
-const sceneModelKey = (binding: any) => JSON.stringify([binding.floorId, binding.modelId]),
-  isVisibleInSceneHierarchy = (sceneNode: any) => {
-    for (let ancestor = sceneNode; ancestor; ancestor = ancestor.parent) if (ancestor.visible === false) return false
-    return true
-  }
 
 type RangehoodAirflowController = {
   sync: (payload: { root: any; revision: any; bindings?: any[]; states?: any; enabled?: boolean }) => void
@@ -291,6 +286,7 @@ export function createRangehoodAirflow({
       isDisposed = true
       reducedMotionQuery?.removeEventListener?.('change', handleMotionPreferenceChange)
       for (const entryRecord of effectsByKey.values()) entryRecord.effect.dispose()
+      effectsByKey.clear()
       modelsByKey.clear()
       rootObject = null
       lastTickMs = null

@@ -27,7 +27,7 @@ import {
 } from '@/core/config/frontend-config.store.ts'
 import { computeScreensaverLayout, readViewportBox } from '@/core/ui/use-scaling'
 import { resolveDesignMetrics } from '@/modules/layout'
-import { screensaverBackgroundIdle, setScreensaverVisible } from '@/core/ui/screensaver-background-idle'
+import { setScreensaverVisible } from '@/core/ui/screensaver-background-idle'
 import { useRouter } from 'vue-router'
 import { schedulePoll } from '@/core/base/poll-scheduler'
 import { useWakeWord } from '@/modules/voice/index'
@@ -52,7 +52,9 @@ type LayoutStore = ReturnType<typeof useLayoutStore>
 /** 屏保时钟 / 日期 / 农历派生 */
 export function createScreensaverClockState(layoutStore: LayoutStore, currentTime: Ref<Date>) {
   const siteTitle = computed(() => layoutStore.layoutConfig.siteTitle || 'HomeOS')
-  const zonedClock = computed(() => getZonedParts(currentTime.value))
+  const zonedClock = computed(() =>
+    getZonedParts(currentTime.value, { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+  )
   const timeHour = computed(() => zonedClock.value.hour)
   const timeMin = computed(() => zonedClock.value.minute)
   const timeSec = computed(() => zonedClock.value.second)
@@ -89,39 +91,108 @@ export function createScreensaverClockState(layoutStore: LayoutStore, currentTim
   }
 }
 
+/** 屏保昼夜时段：优先取日夜文档配置 / sun.sun 状态，回退应用时区 07:00–19:00。 */
+const DAY_NIGHT_TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/
+
+function resolveScreensaverDayPeriod(
+  config: unknown,
+  sunState: string | null | undefined,
+  clock: string,
+): 'day' | 'night' | null {
+  if (!config || typeof config !== 'object') return null
+  const source = config as Record<string, unknown>
+  if (source.schemaVersion !== 1 || source.enabled !== true) return null
+  if ((source.mode ?? 'sun') === 'sun') {
+    if (sunState === 'above_horizon') return 'day'
+    if (sunState === 'below_horizon') return 'night'
+  }
+  const dayStart = String(source.dayStart || '')
+  const nightStart = String(source.nightStart || '')
+  const valid = DAY_NIGHT_TIME.test(dayStart) && DAY_NIGHT_TIME.test(nightStart) && dayStart !== nightStart
+  const start = valid ? dayStart : '07:00'
+  const end = valid ? nightStart : '19:00'
+  return (start < end ? clock >= start && clock < end : clock >= start || clock < end) ? 'day' : 'night'
+}
+
+export function createScreensaverDayPeriod(
+  layoutStore: LayoutStore,
+  entitiesStore: EntitiesStore,
+  currentTime: Ref<Date>,
+) {
+  return computed(() => {
+    void configEpoch.value
+    void entitiesStore.derivedEpoch
+    const doc = layoutStore.layoutConfig as unknown as { dayNight?: unknown }
+    const sunState = entitiesStore.entities['sun.sun']?.state ?? null
+    const zoned = getZonedParts(currentTime.value, { hour12: false, hour: '2-digit', minute: '2-digit' })
+    const clock = `${zoned.hour || '00'}:${zoned.minute || '00'}`
+    const configured = resolveScreensaverDayPeriod(doc?.dayNight, sunState, clock)
+    if (configured) return configured
+    return clock >= '07:00' && clock < '19:00' ? 'day' : 'night'
+  })
+}
+
 /** 屏保天气实体与展示派生 */
 export function createScreensaverWeatherState(entitiesStore: EntitiesStore, layoutStore: LayoutStore) {
-  const weatherEntity = computed(() => {
+  const weatherCandidates = computed(() => {
+    void configEpoch.value
     void entitiesStore.derivedEpoch
     void entitiesStore.getDomainEpoch('weather')
-    const eid = layoutStore.layoutConfig.haConfig?.weatherEntityId
-    if (eid) return entitiesStore.entities[eid]
+    const ids: string[] = []
+    const configured = String(layoutStore.layoutConfig.haConfig?.weatherEntityId || '').trim()
+    if (configured) ids.push(configured)
+    const external = (getConfigSection('external') || {}) as { weatherFallbackEntityId?: string }
+    const fallback = String(external.weatherFallbackEntityId || '').trim()
+    if (fallback && !ids.includes(fallback)) ids.push(fallback)
     const weatherIds = domainIndexToArray(entitiesStore.domainEntityIndex.get('weather'))
-    const firstId = weatherIds[0]
-    return firstId ? entitiesStore.entities[firstId] : null
+    for (const id of weatherIds) {
+      if (id && !ids.includes(id)) ids.push(id)
+    }
+    return ids
   })
 
-  const weatherEid = computed(() => {
-    const ent = weatherEntity.value
-    return ent?.entity_id || ''
+  const weatherEntity = computed(() => {
+    const candidates = weatherCandidates.value
+    let firstExisting: (typeof entitiesStore.entities)[string] | null = null
+    for (const id of candidates) {
+      const ent = entitiesStore.entities[id]
+      if (!ent) continue
+      if (isUsableWeatherEntity(ent)) return ent
+      if (!firstExisting) firstExisting = ent
+    }
+    return firstExisting
   })
+
+  const weatherEid = computed(() => weatherEntity.value?.entity_id || weatherCandidates.value[0] || '')
+  const weatherAvailable = computed(() => isUsableWeatherEntity(weatherEntity.value))
 
   const weatherTemp = computed(() => {
+    if (!weatherAvailable.value) return '--'
     const t = weatherEntity.value?.attributes?.temperature as number | undefined
-    return t != null ? Math.round(t) : '--'
+    return t != null && Number.isFinite(Number(t)) ? Math.round(Number(t)) : '--'
+  })
+  const weatherUnit = computed(() => {
+    const raw = String(weatherEntity.value?.attributes?.temperature_unit || '').trim()
+    if (!raw) return '°'
+    if (raw.startsWith('°')) return raw
+    if (/^[cf]$/i.test(raw)) return `°${raw.toUpperCase()}`
+    return raw
   })
   const weatherDesc = computed(() => {
-    const s = weatherEntity.value?.state ?? '--'
-    return s !== '--' ? weatherStateLabel(s) : '--'
+    if (!weatherAvailable.value) return '--'
+    const s = String(weatherEntity.value?.state ?? '').trim()
+    return s ? weatherStateLabel(s) : '--'
   })
 
   const weatherExtra = computed(() => {
+    if (!weatherAvailable.value) return null
     const attrs = weatherEntity.value?.attributes as Record<string, unknown> | undefined
     if (!attrs) return null
     return buildWeatherExtraItems(entitiesStore, attrs, weatherEid.value)
   })
 
   const weatherIcon = computed(() => {
+    if (!weatherAvailable.value) return '🌤'
     const s = (weatherEntity.value?.state || '').toLowerCase()
     const exact = (WEATHER_ICON_EMOJI as Record<string, string>)[s]
     if (exact) return exact
@@ -137,7 +208,24 @@ export function createScreensaverWeatherState(entitiesStore: EntitiesStore, layo
     return '🌤'
   })
 
-  return { weatherEntity, weatherEid, weatherTemp, weatherDesc, weatherExtra, weatherIcon }
+  return {
+    weatherEntity,
+    weatherEid,
+    weatherAvailable,
+    weatherTemp,
+    weatherUnit,
+    weatherDesc,
+    weatherExtra,
+    weatherIcon,
+  }
+}
+
+function isUsableWeatherEntity(entity: { state?: unknown } | null | undefined): boolean {
+  if (!entity) return false
+  const state = String(entity.state ?? '')
+    .trim()
+    .toLowerCase()
+  return state !== '' && state !== 'unavailable' && state !== 'unknown'
 }
 
 function buildWeatherExtraItems(entitiesStore: EntitiesStore, attrs: Record<string, unknown>, weatherEid: string) {
@@ -167,11 +255,11 @@ function buildWeatherExtraItems(entitiesStore: EntitiesStore, attrs: Record<stri
   const aqi = readAqiNumber(
     (id) => entitiesStore.getEntity(id),
     weatherEid,
-    collectSensorEntityIds({
-      sensorIndexIds: entitiesStore.sensorIndex.get('sensor'),
-      domainSensorIds: entitiesStore.domainEntityIndex.get('sensor'),
-      allEntityIds: Object.keys(entitiesStore.entities),
-    }),
+    () =>
+      collectSensorEntityIds({
+        sensorIndexIds: entitiesStore.sensorIndex.get('sensor'),
+        domainSensorIds: entitiesStore.domainEntityIndex.get('sensor'),
+      }),
   )
   if (aqi != null) items.push({ icon: '😷', val: `AQI ${aqi}` })
   return items.length ? items : null
@@ -279,9 +367,9 @@ function createOverlayShellStyles(
     }
   })
   const overlayDimStyle = computed(() => {
-    void screensaverBackgroundIdle.value
+    // 亮度调暗在首帧立即生效，不等待背景空闲（此前等 2 个 rAF 会造成进入瞬间闪亮）。
     const b = Number(ssCfg.value.brightness)
-    if (screensaverBackgroundIdle.value && b > 0 && b < 1) {
+    if (Number.isFinite(b) && b > 0 && b < 1) {
       return { '--ss-dim-opacity': String(Math.min(1, Math.max(0, 1 - b))) }
     }
     return { '--ss-dim-opacity': '0' }
@@ -497,9 +585,14 @@ function createWeatherRefresh(weatherEid: ComputedRef<string>, entitiesStore: En
   return { startWeatherRefresh, stopWeatherRefresh }
 }
 
-function pickScreensaverMode(ssCfg: SsCfg) {
+function pickScreensaverMode(ssCfg: SsCfg, weatherAvailable: boolean) {
   const c = ssCfg.value
-  if (!c.enableWeatherMode) return 'clock'
+  // 样式屏保只有时钟模式；不能退化成经典样式代码路径，也不能落到天气面板。
+  const style = String(c.style || 'classic')
+    .trim()
+    .toLowerCase()
+  if (style !== 'classic') return 'clock'
+  if (!c.enableWeatherMode || !weatherAvailable) return 'clock'
   const pref = String(c.defaultMode || 'random').toLowerCase()
   if (pref === 'clock') return 'clock'
   if (pref === 'weather') return 'weather'
@@ -516,6 +609,7 @@ export function createScreensaverIdleController(opts: {
   stopBurnInDrift: () => void
   syncWakeLock: () => void
   weatherEid: ComputedRef<string>
+  weatherAvailable: ComputedRef<boolean>
   entitiesStore: EntitiesStore
 }) {
   const {
@@ -527,6 +621,7 @@ export function createScreensaverIdleController(opts: {
     stopBurnInDrift,
     syncWakeLock,
     weatherEid,
+    weatherAvailable,
     entitiesStore,
   } = opts
 
@@ -534,8 +629,22 @@ export function createScreensaverIdleController(opts: {
   const mode = ref('clock')
   let idleTimer: ReturnType<typeof setTimeout> | null = null
   let activityThrottle: ReturnType<typeof setTimeout> | null = null
+  let activityPending = false
+  let lastTouchAt = 0
+  const ACTIVITY_THROTTLE_MS = 500
   const IDLE_TIMEOUT = () => ssPowerCfg().idleMs
   const isScreensaverEnabled = () => ssPowerCfg().enabled !== false
+  const isDocumentHidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden'
+
+  function armIdle() {
+    if (idleTimer) clearTimeout(idleTimer)
+    idleTimer = null
+    if (!isScreensaverEnabled() || isDocumentHidden()) return
+    idleTimer = setTimeout(() => {
+      idleTimer = null
+      showScreensaver()
+    }, IDLE_TIMEOUT())
+  }
   const { startWeatherRefresh, stopWeatherRefresh } = createWeatherRefresh(weatherEid, entitiesStore)
 
   let ssWakeStart: (() => void) | null = null
@@ -550,8 +659,8 @@ export function createScreensaverIdleController(opts: {
   }
 
   function showScreensaver() {
-    if (earthquakeStore.showOverlay) return
-    mode.value = pickScreensaverMode(ssCfg)
+    if (earthquakeStore.showOverlay || isDocumentHidden()) return
+    mode.value = pickScreensaverMode(ssCfg, weatherAvailable.value)
     startClockTimer()
     visible.value = true
     setScreensaverVisible(true)
@@ -575,34 +684,56 @@ export function createScreensaverIdleController(opts: {
     if (idleTimer) clearTimeout(idleTimer)
     idleTimer = null
     if (visible.value) hideScreensaver()
-    if (!isScreensaverEnabled()) return
-    idleTimer = setTimeout(() => {
-      showScreensaver()
-    }, IDLE_TIMEOUT())
+    armIdle()
+  }
+
+  function pauseIdle() {
+    if (idleTimer) clearTimeout(idleTimer)
+    idleTimer = null
+  }
+
+  function resumeIdle() {
+    if (!visible.value) armIdle()
   }
 
   function syncEnableFromConfig() {
     if (!isScreensaverEnabled()) {
-      if (idleTimer) {
-        clearTimeout(idleTimer)
-        idleTimer = null
-      }
+      pauseIdle()
       if (visible.value) hideScreensaver()
       return
     }
-    if (!visible.value) {
-      if (idleTimer) clearTimeout(idleTimer)
-      idleTimer = setTimeout(() => {
-        showScreensaver()
-      }, IDLE_TIMEOUT())
-    }
+    if (!visible.value) armIdle()
   }
 
-  function onUserActivity() {
-    if (activityThrottle) return
+  function onUserActivity(event?: Event) {
+    const type = event?.type || ''
+    // 触摸设备会同时派发 pointer / 合成 mouse 事件：忽略重复合成事件，避免重复刷新空闲计时。
+    if (type === 'touchstart' || type === 'touchmove') {
+      lastTouchAt = Date.now()
+    }
+    if (type.startsWith('pointer')) {
+      const pointerType = (event as PointerEvent | undefined)?.pointerType
+      if (pointerType === 'touch') return
+    }
+    if (type === 'mousemove' || type === 'pointermove') {
+      const sourceCapabilities = (event as Event & { sourceCapabilities?: { firesTouchEvents?: boolean } })
+        .sourceCapabilities
+      if (sourceCapabilities?.firesTouchEvents || Date.now() - lastTouchAt < 800) return
+    }
+    const trailing = () => {
+      if (activityPending) {
+        activityPending = false
+        resetIdle()
+      }
+    }
+    if (activityThrottle) {
+      activityPending = true
+      return
+    }
     activityThrottle = setTimeout(() => {
       activityThrottle = null
-    }, 600)
+      trailing()
+    }, ACTIVITY_THROTTLE_MS)
     resetIdle()
   }
 
@@ -618,6 +749,20 @@ export function createScreensaverIdleController(opts: {
     activityThrottle = null
   }
 
+  // 样式 / 天气开关变化时，正在显示的天气模式立即回落时钟，避免样式屏保下露出经典天气面板。
+  watch(
+    () => [String(ssCfg.value.style || 'classic'), !!ssCfg.value.enableWeatherMode, weatherAvailable.value],
+    () => {
+      if (!visible.value) return
+      const style = String(ssCfg.value.style || 'classic')
+        .trim()
+        .toLowerCase()
+      if (!weatherAvailable.value || style !== 'classic' || !ssCfg.value.enableWeatherMode) {
+        if (mode.value === 'weather') mode.value = 'clock'
+      }
+    },
+  )
+
   return {
     visible,
     mode,
@@ -625,6 +770,8 @@ export function createScreensaverIdleController(opts: {
     hideScreensaver,
     resetIdle,
     syncEnableFromConfig,
+    pauseIdle,
+    resumeIdle,
     onUserActivity,
     dismiss,
     ssWakeEnabled,
@@ -755,7 +902,9 @@ export function bindScreensaverLifecycle(opts: {
   onScalingChange: () => void
   bumpCfgTick: () => void
   syncEnableFromConfig: () => void
-  onUserActivity: () => void
+  pauseIdle: () => void
+  resumeIdle: () => void
+  onUserActivity: (event?: Event) => void
   onVisibilityForWakeLock: () => void
   syncWakeLock: () => void
   resetIdle: () => void
@@ -770,6 +919,25 @@ export function bindScreensaverLifecycle(opts: {
   hideScreensaver: () => void
 }) {
   let cfgUnsub: (() => void) | null = null
+  const activityEvents: Array<[string, AddEventListenerOptions | undefined]> = [
+    ['pointerdown', { passive: true }],
+    ['pointermove', { passive: true }],
+    ['wheel', { passive: true }],
+    ['keydown', undefined],
+    ['touchstart', { passive: true }],
+    ['touchmove', { passive: true }],
+    ['scroll', { passive: true, capture: true }],
+  ]
+  const onActivity = (event: Event) => opts.onUserActivity(event)
+  const onVisibilityChange = () => {
+    opts.onVisibilityForWakeLock()
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+      opts.pauseIdle()
+      if (opts.visible.value) opts.hideScreensaver()
+    } else {
+      opts.resumeIdle()
+    }
+  }
 
   onMounted(() => {
     opts.onViewportResize()
@@ -792,10 +960,10 @@ export function bindScreensaverLifecycle(opts: {
         opts.syncEnableFromConfig()
       }
     })
-    window.addEventListener('mousemove', opts.onUserActivity, { passive: true })
-    window.addEventListener('touchstart', opts.onUserActivity, { passive: true })
-    window.addEventListener('keydown', opts.onUserActivity)
-    document.addEventListener('visibilitychange', opts.onVisibilityForWakeLock)
+    for (const [eventName, options] of activityEvents) {
+      window.addEventListener(eventName, onActivity, options)
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
     opts.syncWakeLock()
     opts.resetIdle()
   })
@@ -803,7 +971,13 @@ export function bindScreensaverLifecycle(opts: {
   watch(
     () => opts.earthquakeStore.showOverlay,
     (on) => {
-      if (on && opts.visible.value) opts.hideScreensaver()
+      if (on) {
+        if (opts.visible.value) opts.hideScreensaver()
+        // 地震浮层期间不触发屏保；关闭后重新开始空闲计时。
+        opts.pauseIdle()
+      } else {
+        opts.resetIdle()
+      }
     },
   )
 
@@ -819,9 +993,9 @@ export function bindScreensaverLifecycle(opts: {
     window.removeEventListener('resize', opts.onViewportResize)
     window.removeEventListener('orientationchange', opts.onViewportResize)
     window.removeEventListener('homeos-scaling-change', opts.onScalingChange)
-    window.removeEventListener('mousemove', opts.onUserActivity)
-    window.removeEventListener('touchstart', opts.onUserActivity)
-    window.removeEventListener('keydown', opts.onUserActivity)
-    document.removeEventListener('visibilitychange', opts.onVisibilityForWakeLock)
+    for (const [eventName, options] of activityEvents) {
+      window.removeEventListener(eventName, onActivity, options)
+    }
+    document.removeEventListener('visibilitychange', onVisibilityChange)
   })
 }

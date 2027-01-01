@@ -258,14 +258,15 @@ const tsLineComment = /(^|\n)[ \t]*\/\/[^\n]*/g
 /** 已核验的 deep: true 侦听（必须说明为什么不会在每帧/每次轮询里遍历整棵树）。键是仓库相对路径，值是期望命中次数 + 证据，改了写法或新增第二处时会重新报出来。 */
 const DEEP_WATCH_VERIFIED = new Map([
   [
-    'homeos/frontend/src/modules/dashboard/model/layout/pending.ts',
+    'homeos/frontend/src/modules/layout/pending.ts',
     {
       count: 1,
-      reason: '编辑变更 200ms 防抖（scheduleRecompute）后才整树 diff，作用域销毁时清定时器',
+      reason:
+        '编辑变更 200ms 防抖（scheduleRecompute）后才整树 diff；keep-alive 停用期间卸掉侦听，作用域销毁时清定时器',
     },
   ],
   [
-    'homeos/frontend/src/modules/dashboard/model/layout/create-layout-dirty-tracking.ts',
+    'homeos/frontend/src/modules/layout/create-layout-dirty-tracking.ts',
     {
       count: 1,
       reason: '首次脏变更后立即 disarm() 卸载深侦听，仅在保存/加载复位重新挂载',

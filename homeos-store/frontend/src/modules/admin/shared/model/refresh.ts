@@ -3,6 +3,7 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import { watch } from "vue";
+import { clearDeckCache } from "@store/core/utils/deck-cache";
 
 type AdminRefreshKey =
   | "overview"
@@ -25,6 +26,8 @@ export const useAdminRefreshStore = defineStore("adminRefresh", () => {
 
   function bump(...keys: AdminRefreshKey[]) {
     for (const key of keys) versions.value[key] = (versions.value[key] || 0) + 1;
+    // 后台数据变更后站点外壳读数（待审订单/异常等等）可能同步变化：清掉甲板缓存，下次挂载重取。
+    clearDeckCache();
   }
 
   function version(key: AdminRefreshKey) {

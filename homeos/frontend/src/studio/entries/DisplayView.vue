@@ -1,12 +1,26 @@
 <script setup lang="ts">
 /** 展示页视图（`/`、`/display/:projectId`、`/homeos/:name`）。 */
-import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  nextTick,
+  onActivated,
+  onBeforeUnmount,
+  onDeactivated,
+  onMounted,
+  ref,
+  watch,
+} from 'vue'
 import { useRoute } from 'vue-router'
 import { isDynamicImportFailure, reloadOnceForStaleChunk, STALE_CHUNK_HINT } from '@/core/base/lazy-component'
 import { createBootController } from '@/studio/platform/boot-controller'
 import '@/studio/shared/styles/theme.css'
 
 const route = useRoute()
+
+/** 独立整屏路由（不在 MainLayout 内）需要在这里挂全局锁屏屏保；`dashboard` 由 MainLayout 统一挂载。 */
+const Screensaver = defineAsyncComponent(() => import('@/modules/dashboard/components/screensaver/Screensaver.vue'))
+const showStandaloneScreensaver = computed(() => route.name === 'display' || route.name === 'homeos')
 
 /** 本视图负责的路由；keep-alive 失活后 `useRoute()` 会变成别的页，不能跟着改 DOM。 */
 const DISPLAY_ROUTE_NAMES = new Set(['dashboard', 'display', 'homeos'])
@@ -303,5 +317,6 @@ watch(bootKey, async () => {
         </div>
         <div class="display-splash-footer" aria-hidden="true">让家，触手可及</div>
     </section>
+    <Screensaver v-if="showStandaloneScreensaver" />
   </div>
 </template>

@@ -21,6 +21,16 @@ interface AdminListOptions {
   listLabel: string;
   /** 编辑分区标题。 */
   formLabel: string;
+  /** 是否读取 `route.query.status_filter` 作为初始状态（默认 true）。 */
+  initialStatusFromRoute?: boolean;
+  /** 关键字初始值（默认空；订单页会读 route.query.keyword）。 */
+  initialKeyword?: string;
+  /** 各面板特有的筛选参数（日期区间、reviewOnly、expiring_days 等）。 */
+  extraParams?: () => Record<string, string>;
+  /** 重置时清理面板特有筛选 refs（随后统一调一次 search）。 */
+  onReset?: () => void;
+  /** 自定义 tabs（如列表 + 手动签发 + 修正授权）；不传用默认列表/表单两段；传 false 表示无 tabs。 */
+  customTabs?: (() => AdminTabItem[]) | false;
 }
 
 interface AdminList {
@@ -46,9 +56,8 @@ interface AdminList {
 export function useAdminList(options: AdminListOptions): AdminList {
   const { table } = options;
   const route = useRoute();
-  // 概览待办 jump() 会带 status_filter；与 OrdersView 对齐，初始化时读入。
-  const keyword = ref("");
-  const status = ref(String(route.query.status_filter || ""));
+  const keyword = ref(options.initialKeyword ?? "");
+  const status = ref(options.initialStatusFromRoute === false ? "" : String(route.query.status_filter || ""));
   const editorOpen = ref(false);
   const saving = ref(false);
 
@@ -56,15 +65,27 @@ export function useAdminList(options: AdminListOptions): AdminList {
     const next: Record<string, string> = {};
     if (keyword.value.trim()) next.keyword = keyword.value.trim();
     if (status.value) next.status_filter = status.value;
+    if (options.extraParams) Object.assign(next, options.extraParams());
     return next;
   });
 
-  const tabs = computed<AdminTabItem[]>(() => [
-    { key: "list", label: options.listLabel },
-    { key: "form", label: options.formLabel, hidden: !editorOpen.value },
-  ]);
+  const tabs = computed<AdminTabItem[]>(() => {
+    if (typeof options.customTabs === "function") return options.customTabs();
+    if (options.customTabs === false) return [];
+    return [
+      { key: "list", label: options.listLabel },
+      { key: "form", label: options.formLabel, hidden: !editorOpen.value },
+    ];
+  });
 
-  const { active, pick, reveal } = useAdminTabs(options.tabKey, tabs);
+  const tabsState =
+    options.customTabs === false
+      ? {
+          active: ref("list"),
+          pick: (_key: string) => {},
+          reveal: (_key: string) => {},
+        }
+      : useAdminTabs(options.tabKey, tabs);
 
   /** 刷新当前页：保留 offset。 */
   const reload = () => table.value?.reload();
@@ -72,6 +93,7 @@ export function useAdminList(options: AdminListOptions): AdminList {
   function reset() {
     keyword.value = "";
     status.value = "";
+    options.onReset?.();
     void table.value?.search();
   }
 
@@ -81,7 +103,7 @@ export function useAdminList(options: AdminListOptions): AdminList {
 
   function beginEdit() {
     editorOpen.value = true;
-    reveal("form");
+    tabsState.reveal("form");
   }
 
   return {
@@ -95,8 +117,8 @@ export function useAdminList(options: AdminListOptions): AdminList {
     closeEditor,
     beginEdit,
     tabs,
-    active,
-    pick,
-    reveal,
+    active: tabsState.active,
+    pick: tabsState.pick,
+    reveal: tabsState.reveal,
   };
 }

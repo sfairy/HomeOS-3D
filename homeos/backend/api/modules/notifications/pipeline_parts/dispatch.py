@@ -122,7 +122,7 @@ class NotificationDispatchHelper:
 
         # 第 2、3 层抑制：24h 幂等（显式键 / 主动外呼）+ 10s 内容去重。放在免打扰之前：同一事件在静音时段被重复投递同样没有意义。
         raw_prompt = opts.get("actionPrompt")
-        if self._is_duplicate(
+        if await self._is_duplicate(
             source=source,
             entity_id=entity_id,
             message=message,
@@ -222,12 +222,14 @@ class NotificationDispatchHelper:
                 item.get("notification_id"),
                 item.get("target_user_ids"),
             )
+            raw_opts = item.get("opts")
+            deferred_opts: dict[str, Any] = raw_opts if isinstance(raw_opts, dict) else {}
             await self._announce(
                 cfg,
                 str(item.get("level") or "info"),
                 str(item.get("message") or ""),
                 str(item.get("source") or "system"),
-                item.get("opts") if isinstance(item.get("opts"), dict) else {},
+                deferred_opts,
             )
             flushed += 1
         return flushed
@@ -329,7 +331,7 @@ class NotificationDispatchHelper:
             notification["deferred"] = True
         return notification
 
-    def _is_duplicate(
+    async def _is_duplicate(
         self,
         *,
         source: str,
@@ -343,7 +345,7 @@ class NotificationDispatchHelper:
         """去重判定（独立成方法：``notify`` 的分支数已接近复杂度上限）。"""
         if opts.get("skipDedupe"):
             return False
-        return self._dedupe.should_suppress(
+        return await self._dedupe.should_suppress_async(
             source=source,
             entity_id=entity_id,
             message=message,

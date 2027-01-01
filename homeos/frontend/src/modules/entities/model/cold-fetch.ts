@@ -10,6 +10,21 @@ const batchInflight = new Map<string, Promise<Map<string, HaEntityState>>>()
 const missingUntil = new Map<string, number>()
 /** 负缓存时长（毫秒） */
 const MISSING_TTL_MS = 5 * 60 * 1000
+/** 负缓存容量上限：布局陈旧引用长期累积时淘汰最旧条目 */
+const MISSING_MAX_ENTRIES = 512
+
+function pruneMissing(): void {
+  if (missingUntil.size < MISSING_MAX_ENTRIES) return
+  const now = Date.now()
+  for (const [id, until] of missingUntil) {
+    if (until <= now) missingUntil.delete(id)
+  }
+  while (missingUntil.size >= MISSING_MAX_ENTRIES) {
+    const oldest = missingUntil.keys().next().value
+    if (oldest === undefined) break
+    missingUntil.delete(oldest)
+  }
+}
 
 /** 是否处于 404 负缓存窗口（布局陈旧引用可据此跳过 ensure） */
 export function isColdFetchMissing(entityId: string): boolean {
@@ -27,6 +42,7 @@ function isMissingCached(entityId: string): boolean {
 }
 
 function markMissing(entityId: string): void {
+  pruneMissing()
   missingUntil.set(entityId, Date.now() + MISSING_TTL_MS)
 }
 

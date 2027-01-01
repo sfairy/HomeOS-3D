@@ -351,10 +351,11 @@ const totalCards = computed<StatCard[]>(() => {
 
 const stamp = computed(() => `数据时间 ${dt(data.value.serverTime)}`);
 
-async function load() {
+async function load(force = false) {
   loading.value = true;
   try {
-    data.value = (await adminApi("/overview")) as OverviewPayload;
+    // 首次进入复用 admin store 里 resolveSession 探针刚拿到的 /overview；手动刷新或写操作后强制重取。
+    data.value = (await admin.fetchOverview(force)) as OverviewPayload;
     admin.setNavBadge("orders", data.value.pendingOrders);
     admin.setNavBadge("withdrawals", data.value.pendingWithdrawals);
   } catch (error) {
@@ -387,7 +388,7 @@ async function toggleMaintenance() {
     if (!ok) return;
     await adminApi("/settings", { method: "PUT", body: JSON.stringify({ maintenanceMode: next }) });
     toast.push(next ? "已开启维护模式" : "已关闭维护模式");
-    await load();
+    await load(true);
   } catch (error) {
     toast.push(errorMessage(error, "操作失败"), "danger");
   }
@@ -411,7 +412,7 @@ async function recomputeStock() {
       result.updated ? `已修正 ${result.updated} 个商品的预留数：${result.detail}` : "库存预留本来就是准的，无需修正",
       result.updated ? "success" : "warning",
     );
-    await load();
+    await load(true);
   } catch (error) {
     toast.push(errorMessage(error, "操作失败"), "danger");
   }
@@ -435,7 +436,7 @@ async function recomputeCoupons() {
       result.updated ? `已修正 ${result.updated} 个优惠码的核销数：${result.detail}` : "核销数本来就是准的，无需修正",
       result.updated ? "success" : "warning",
     );
-    await load();
+    await load(true);
   } catch (error) {
     toast.push(errorMessage(error, "操作失败"), "danger");
   }
@@ -467,14 +468,14 @@ async function ackIncidents() {
   }
 }
 
-onMounted(load);
+onMounted(() => void load());
 </script>
 
 <template>
   <section class="admin-panel active" data-domain="operations">
     <PanelHead title="运营概览" desc="营收、订单漏斗、待办与风险项目的经营看板" domain="运营">
       <span class="overview-stamp">{{ stamp }}</span>
-      <button type="button" class="hb-button hb-button--secondary hb-button--sm" :disabled="loading" @click="load">刷新</button>
+      <button type="button" class="hb-button hb-button--secondary hb-button--sm" :disabled="loading" @click="load(true)">刷新</button>
     </PanelHead>
 
     <AdminTabs

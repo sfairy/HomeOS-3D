@@ -111,9 +111,23 @@ def _baseline(target: AppTarget) -> tuple[int, str, str]:
 
 
 def _db_schema(connection: sqlite3.Connection) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
-    from shared_py.persistence.sqlite_schema import table_columns, table_indexes
-
-    return table_columns(connection), table_indexes(connection)
+    """读取库内表结构与索引（原 shared_py.persistence.sqlite_schema 的本地实现）。"""
+    tables = [
+        str(row[0])
+        for row in connection.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+        )
+    ]
+    columns = {
+        name: {str(row[1]) for row in connection.execute(f'PRAGMA table_info("{name}")')} for name in tables
+    }
+    index_rows = connection.execute(
+        "SELECT tbl_name, name FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_autoindex_%'"
+    ).fetchall()
+    indexes: dict[str, set[str]] = {}
+    for table, name in index_rows:
+        indexes.setdefault(str(table), set()).add(str(name))
+    return columns, indexes
 
 
 def compare(target: AppTarget, db: Path) -> tuple[list[str], list[str]]:

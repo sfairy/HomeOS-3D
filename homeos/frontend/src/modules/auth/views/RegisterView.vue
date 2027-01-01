@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** 注册页（首次部署唯一账号）：账号 + 密码 + 确认密码 + 邮箱 + 邮箱验证码。 */
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, ref } from 'vue'
 
 import SceneStage from '@/modules/auth/components/SceneStage.vue'
 import AuthShell from '@/modules/auth/components/AuthShell.vue'
@@ -13,6 +13,7 @@ import { PASSWORD_POLICY_MESSAGE, isPasswordPolicyCompliant } from '@homeos/shar
 import { AUTH_FLOW_SETUP, renderAuthSteps } from '@/modules/auth/model/auth'
 import { rememberActivationEmail } from '@/modules/auth/model/auth'
 import { resolveStoreLinks } from '@/modules/auth/model/store-links'
+import { useCodeCooldown } from '@/modules/auth/composables/use-code-cooldown'
 
 const authStore = useAuthStore()
 const chrome = useChromeStore()
@@ -56,19 +57,7 @@ void getLicenseAvailability()
   })
 
 /** 发码倒计时（秒）；商店会返回 resendAfter，缺省取商店默认冷却 60 秒。 */
-const cooldown = ref(0)
-let cooldownTimer: number | undefined
-
-function startCooldown(seconds: number): void {
-  cooldown.value = Math.max(1, Math.floor(seconds) || 120)
-  window.clearInterval(cooldownTimer)
-  cooldownTimer = window.setInterval(() => {
-    cooldown.value -= 1
-    if (cooldown.value <= 0) window.clearInterval(cooldownTimer)
-  }, 1000)
-}
-
-onBeforeUnmount(() => window.clearInterval(cooldownTimer))
+const { cooldown, startCooldown } = useCodeCooldown(120)
 
 async function onSendCode(): Promise<void> {
   if (sending.value || cooldown.value > 0) return

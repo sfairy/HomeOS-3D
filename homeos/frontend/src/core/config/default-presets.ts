@@ -19,6 +19,10 @@ export const AGENT_QUICK_PROMPTS: readonly AgentQuickPromptPreset[] = [
 
 /** 屏保默认配置（与配置文件合并使用） */
 export const SS_DEFAULTS = {
+  style: 'classic',
+  palette: 'dusk',
+  motion: true,
+  scene: 'city',
   scale: 1.35,
   defaultMode: 'random',
   enableWeatherMode: false,

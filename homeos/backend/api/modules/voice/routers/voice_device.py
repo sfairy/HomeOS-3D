@@ -97,16 +97,18 @@ def _bearer(request: Request) -> str:
 def _rate_limit_voice_chat(grant_id: str) -> None:
     """按授权 id 的滑动窗口；超限回 429（与登录限流同一语义，只是键不同）。"""
     now = time.monotonic()
-    hits = [ts for ts in _voice_chat_hits.get(grant_id, []) if now - ts < _VOICE_CHAT_WINDOW_SECONDS]
+    hits = [ts for ts in _voice_chat_hits.pop(grant_id, []) if now - ts < _VOICE_CHAT_WINDOW_SECONDS]
     if len(hits) >= _VOICE_CHAT_LIMIT:
+        _voice_chat_hits[grant_id] = hits
         raise BusinessException(ErrorCode.VALIDATION_FAILED, "语音请求过于频繁，请稍后再试。", 429)
     hits.append(now)
+    # 重新插入到字典末尾：字典顺序即最近活跃顺序，超限时淘汰最旧的任意键。
     _voice_chat_hits[grant_id] = hits
-    # 桶只保留最近活跃的一批：离线的音箱授权行不会永久占内存。
-    if len(_voice_chat_hits) > 256:
-        for key in list(_voice_chat_hits)[:64]:
-            if key != grant_id and not _voice_chat_hits[key]:
-                _voice_chat_hits.pop(key, None)
+    while len(_voice_chat_hits) > 256:
+        oldest_key = next(iter(_voice_chat_hits))
+        if oldest_key == grant_id:
+            break
+        _voice_chat_hits.pop(oldest_key, None)
 
 
 class PairingRequest(BaseModel):

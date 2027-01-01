@@ -16,11 +16,12 @@ import asyncio
 import hashlib
 import json
 import logging
+import time
 from datetime import datetime, timedelta
 from typing import Any
 
 import httpx
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 
 from shared_py.runtime.clock import naive_utc, naive_utc_now
 
@@ -46,6 +47,13 @@ ARRIVAL_KEEP_ROWS = 1000
 ARRIVAL_KEEP_DAYS = 180
 #: 清理最短间隔：轮询很密时不必每轮都扫一遍表
 ARRIVAL_PRUNE_INTERVAL = timedelta(hours=1)
+#: 单次通知轮询最多读取的待通知行数，避免失败/积压时一次物化整表。
+ARRIVAL_NOTIFY_BATCH_ROWS = 100
+#: 通知失败行的内存退避（秒）：首次 60s，指数增长到 15 分钟，到期后再重试。
+ARRIVAL_NOTIFY_RETRY_BASE_SECONDS = 60.0
+ARRIVAL_NOTIFY_RETRY_MAX_SECONDS = 15 * 60.0
+#: 失败退避表条目上限，防止大量不同失败行长期占内存。
+ARRIVAL_NOTIFY_FAILURE_MAX_ENTRIES = 2048
 #: Music Assistant 单次搜索上限
 MAX_SEARCH_LIMIT = 20
 #: MA 调用失败时统一给前端的提示（区分「没配」「配错」「服务挂了」的入口在 test-connection）
@@ -83,6 +91,9 @@ class MediaService:
         # 后台轮询与「立即轮询」共用同一份游标：并发跑会把同一页写两遍、并抢着推进游标。
         self._poll_lock = asyncio.Lock()
         self._last_prune: datetime | None = None
+        #: 通知失败的入库行退避（id → 下次可重试 monotonic 时间）与连续失败次数。
+        self._arrival_failure_until: dict[str, float] = {}
+        self._arrival_failure_counts: dict[str, int] = {}
 
     def bind_notification(self, notification: Any) -> None:
         """装配顺序：媒体服务先建、通知服务后建，这里后置注入。"""
@@ -563,17 +574,48 @@ class MediaService:
                 for row in rows
             ]
 
+    def _prune_arrival_failures(self, now: float) -> None:
+        expired = [row_id for row_id, until in self._arrival_failure_until.items() if until <= now]
+        for row_id in expired:
+            self._arrival_failure_until.pop(row_id, None)
+            self._arrival_failure_counts.pop(row_id, None)
+        overflow = len(self._arrival_failure_until) - ARRIVAL_NOTIFY_FAILURE_MAX_ENTRIES
+        if overflow > 0:
+            for row_id in list(self._arrival_failure_until)[:overflow]:
+                self._arrival_failure_until.pop(row_id, None)
+                self._arrival_failure_counts.pop(row_id, None)
+
+    def _record_arrival_failure(self, item_ids: list[str]) -> None:
+        now = time.monotonic()
+        self._prune_arrival_failures(now)
+        for row_id in item_ids:
+            count = self._arrival_failure_counts.get(row_id, 0) + 1
+            self._arrival_failure_counts[row_id] = count
+            delay = min(
+                ARRIVAL_NOTIFY_RETRY_MAX_SECONDS,
+                ARRIVAL_NOTIFY_RETRY_BASE_SECONDS * (2 ** min(count - 1, 5)),
+            )
+            self._arrival_failure_until[row_id] = now + delay
+
+    def _clear_arrival_failure(self, item_ids: list[str]) -> None:
+        for row_id in item_ids:
+            self._arrival_failure_until.pop(row_id, None)
+            self._arrival_failure_counts.pop(row_id, None)
+
     async def notify_pending_arrivals(self) -> int:
         """通知「到达超过 2 分钟且未通知」的入库记录；按 ``tmdbId:season`` 分组。"""
         if self._notification is None:
             return 0
-        groups = await asyncio.to_thread(self._pending_groups)
+        self._prune_arrival_failures(time.monotonic())
+        skip_ids = list(self._arrival_failure_until)
+        groups = await asyncio.to_thread(self._pending_groups, skip_ids)
         if not groups:
             return 0
         notified_ids: list[str] = []
         for key, items in groups.items():
             digest = hashlib.sha256(",".join(sorted(item["remoteId"] for item in items)).encode()).hexdigest()[:16]
             title = _arrival_title(items[0])
+            item_ids = [item["id"] for item in items]
             try:
                 result = await self._notification.notify(
                     "info",
@@ -588,19 +630,30 @@ class MediaService:
                 )
             except Exception as exc:
                 logger.debug("入库通知失败 %s: %s", key, exc)
+                self._record_arrival_failure(item_ids)
                 continue
             if result is not None:
-                notified_ids.extend(item["id"] for item in items)
+                notified_ids.extend(item_ids)
+                self._clear_arrival_failure(item_ids)
+            else:
+                self._record_arrival_failure(item_ids)
         if notified_ids:
             await asyncio.to_thread(self._mark_notified, notified_ids)
         return len(notified_ids)
 
-    def _pending_groups(self) -> dict[str, list[dict[str, Any]]]:
+    def _pending_groups(self, skip_ids: list[str] | None = None) -> dict[str, list[dict[str, Any]]]:
         cutoff = naive_utc_now() - ARRIVAL_NOTIFY_DELAY
+        statement = select(MediaArrival).where(
+            MediaArrival.notified_at.is_(None),
+            MediaArrival.arrived_at <= cutoff,
+        )
+        if skip_ids:
+            statement = statement.where(MediaArrival.id.not_in(skip_ids))
+        statement = statement.order_by(MediaArrival.arrived_at.asc(), MediaArrival.id.asc()).limit(
+            ARRIVAL_NOTIFY_BATCH_ROWS
+        )
         with self._session_factory() as session:
-            rows = session.scalars(
-                select(MediaArrival).where(MediaArrival.notified_at.is_(None), MediaArrival.arrived_at <= cutoff)
-            ).all()
+            rows = session.scalars(statement).all()
             groups: dict[str, list[dict[str, Any]]] = {}
             for row in rows:
                 key = f"{row.tmdb_id or row.remote_id}:{row.season or ''}"
@@ -618,8 +671,11 @@ class MediaService:
     def _mark_notified(self, ids: list[str]) -> None:
         now = naive_utc_now()
         with self._session_factory() as session:
-            for row in session.scalars(select(MediaArrival).where(MediaArrival.id.in_(ids))).all():
-                row.notified_at = now
+            for offset in range(0, len(ids), 500):
+                chunk = ids[offset : offset + 500]
+                session.execute(
+                    update(MediaArrival).where(MediaArrival.id.in_(chunk)).values(notified_at=now)
+                )
             session.commit()
 
 

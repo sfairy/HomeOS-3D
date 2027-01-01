@@ -12,7 +12,6 @@ import {
   publishSharedSidebarBackground,
 } from '../../modules/dashboard/model/sidebar-background'
 import { createDisplayRecovery } from './recovery'
-import { mountScreensaver, type ScreensaverHandle } from '../renderer/screensaver/engine'
 
 /** iPhone 主屏 PWA 的画布高度校正。仅在 iPhone standalone、visualViewport 无偏移、横竖屏与 screen 一致、焦点非输入框、screen.height - 视口高度 === 底部安全区 或 clientHeight === screen.height 时生效。 */
 function iphoneStandaloneDisplayHeight(
@@ -165,27 +164,6 @@ export function bootDisplay(): void {
     lastRevision: any = null,
     lastGlobalPopupRevision: any = null,
     panelRenderer: any = null
-  let displayScreensaver: ScreensaverHandle | null = null
-  const syncDisplayScreensaver = () => {
-    displayScreensaver?.destroy()
-    displayScreensaver = null
-    const config = panelRenderer?.document?.screensaver
-    if (!panelRenderer || !displayShellElement || !config?.enabled) return
-    displayScreensaver = mountScreensaver(
-      displayShellElement,
-      {
-        container: displayShellElement,
-        mount: displayShellElement,
-        states: panelRenderer.states,
-        dayNight: {
-          desired: () => panelRenderer?.dayNightRuntime?.desired?.() ?? null,
-          config: () => panelRenderer?.dayNightRuntime?.config,
-          sun: () => panelRenderer?.dayNightRuntime?.sun ?? null,
-        },
-      },
-      config,
-    )
-  }
   let embeddedResizeObserver: ResizeObserver | null = null,
     refreshPromise: any = null,
     loadedAssetsVersion: any = null,
@@ -581,7 +559,6 @@ export function bootDisplay(): void {
           // 只下载这份草稿真正用到的组件族：全量的 8 个族里有 7 个在多数项目上都是白下载。
           await ensureRegistryComponents(componentFamiliesForDocument(displayDocument))
           panelRenderer.setDocument(displayDocument, currentPagePath, { dayNightHint: displayDocument.dayNightHint })
-          syncDisplayScreensaver()
           displayDocument.dayNightHint?.sunState &&
             panelRenderer.dayNightRuntime?.updateSun?.({ state: displayDocument.dayNightHint.sunState })
           window.HomeOSDisplayBoot?.ready!(displayRootElement!)!
@@ -641,8 +618,6 @@ export function bootDisplay(): void {
       return
     }
     if ((window.HomeOSDisplayBoot?.fail!(displayError), displayError?.code !== 'UI_PACK_RESTRICTED')) return
-    displayScreensaver?.destroy()
-    displayScreensaver = null
     panelRenderer?.destroy()
     panelRenderer = null
     lastRevision = null
@@ -803,8 +778,6 @@ export function bootDisplay(): void {
     window.removeEventListener('pagehide', handleViewportPageHide)
     window.removeEventListener('pageshow', handleViewportPageShow)
     // 渲染器：释放 3D 运行时、WebSocket 与画布
-    displayScreensaver?.destroy()
-    displayScreensaver = null
     panelRenderer?.destroy()
     panelRenderer = null
     restoreIpadPwaDisplay?.()

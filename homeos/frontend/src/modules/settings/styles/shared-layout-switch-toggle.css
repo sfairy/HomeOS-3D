@@ -15,6 +15,11 @@
     box-shadow 0.22s ease;
 }
 
+.settings-switch-toggle:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .settings-switch-toggle--sm {
   width: var(--hos-switch-w-sm);
   height: var(--hos-switch-h-sm);

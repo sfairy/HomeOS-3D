@@ -1,4 +1,3 @@
-import { RectAreaLightUniformsLib } from '/static/vendor/three/0.188.0/RectAreaLightUniformsLib.js'
 import * as THREE from '/static/vendor/three/0.188.0/three.module.min.js'
 import { clamp } from '../plan/geometry'
 import { finite, normalizeFullRotation } from '../loaders/number'
@@ -26,20 +25,56 @@ import {
 
 type LtcThree = { UniformsLib: Record<string, unknown> }
 type LtcRenderer = { extensions?: { has?(name: string): boolean } }
+type LtcTextureState = { ltc1: unknown; ltc2: unknown }
 
-let initialized = false
+let ltcInitialized = false
+let ltcReady = false
+let ltcPromise: Promise<void> | null = null
+const pendingLtcStates = new Set<{ state: LtcTextureState; three: LtcThree; floatLinear: boolean }>()
 
-export function stripLightLtcTextures(THREE: LtcThree, renderer: LtcRenderer | null | undefined) {
-  if (!initialized) {
-    RectAreaLightUniformsLib.init()
-    initialized = true
+function fillLtcState(state: LtcTextureState, three: LtcThree, floatLinear: boolean) {
+  const library = three.UniformsLib
+  state.ltc1 = floatLinear ? library.LTC_FLOAT_1 : library.LTC_HALF_1
+  state.ltc2 = floatLinear ? library.LTC_FLOAT_2 : library.LTC_HALF_2
+}
+
+/** 是否已经准备好 LTC 纹理（灯带渲染前需要）。 */
+export function isStripLightLtcReady(): boolean {
+  return ltcReady
+}
+
+/**
+ * 按需加载 LTC 纹理库（307 KB）：只有场景真正创建了灯带面光时才触发，
+ * 无灯带场景不会下载 RectAreaLightUniformsLib / RectAreaLightTexturesLib。
+ */
+export function ensureStripLightLtc(): Promise<void> {
+  if (ltcReady) return Promise.resolve()
+  if (!ltcPromise) {
+    ltcPromise = import('/static/vendor/three/0.188.0/RectAreaLightUniformsLib.js')
+      .then(({ RectAreaLightUniformsLib }) => {
+        if (!ltcInitialized) {
+          RectAreaLightUniformsLib.init()
+          ltcInitialized = true
+        }
+        ltcReady = true
+        for (const entry of pendingLtcStates) fillLtcState(entry.state, entry.three, entry.floatLinear)
+        pendingLtcStates.clear()
+      })
+      .catch((error) => {
+        ltcPromise = null
+        throw error
+      })
+    void ltcPromise.catch(() => {})
   }
-  const floatLinear = renderer?.extensions?.has?.('OES_texture_float_linear') === true,
-    library = THREE.UniformsLib
-  return {
-    ltc1: floatLinear ? library.LTC_FLOAT_1 : library.LTC_HALF_1,
-    ltc2: floatLinear ? library.LTC_FLOAT_2 : library.LTC_HALF_2,
-  }
+  return ltcPromise
+}
+
+export function stripLightLtcTextures(THREE: LtcThree, renderer: LtcRenderer | null | undefined): LtcTextureState {
+  const floatLinear = renderer?.extensions?.has?.('OES_texture_float_linear') === true
+  const state: LtcTextureState = { ltc1: null, ltc2: null }
+  if (ltcReady) fillLtcState(state, THREE, floatLinear)
+  else pendingLtcStates.add({ state, three: THREE, floatLinear })
+  return state
 }
 
 /**
@@ -114,8 +149,9 @@ export function applyLightOnState(
   light: Parameters<typeof syncStripFixture>[0] & { intensity: number; visible?: boolean },
   isOn: boolean,
 ) {
+  if (light.userData) light.userData.stripLightOn = isOn
   light.intensity = isOn ? Number(light.userData?.lightOnIntensity) || 0 : 0
-  light.visible = isOn
+  light.visible = isOn && light.userData?.stripLtcPending !== true
   syncStripFixture(light)
 }
 
@@ -125,6 +161,8 @@ interface StripLightBuildContext {
   isEmbedStage: boolean
   floorId: string
   groupId: string
+  /** LTC 纹理按需加载完成后唤醒渲染帧。 */
+  onLtcReady?: () => void
 }
 
 /** 建面光（不含发光本体）；返回面光对象，调用方挂到物件组上。 */
@@ -133,7 +171,8 @@ export function createStripRectAreaLight(item: StripLightLike & { id: string }, 
     onIntensity = stripLightIntensity(item, context.isEmbedStage),
     light = new THREE.RectAreaLight(context.colorHex, context.isOn ? onIntensity : 0, emitLength, emitWidth)
   applyStripPose(light, item)
-  light.visible = context.isOn
+  const ltcPending = !isStripLightLtcReady()
+  light.visible = context.isOn && !ltcPending
   light.userData.lightItemId = item.id
   light.userData.lightGroupId = context.groupId
   light.userData.lightFloorId = context.floorId
@@ -142,6 +181,23 @@ export function createStripRectAreaLight(item: StripLightLike & { id: string }, 
   light.userData.lightOnIntensity = onIntensity
   light.userData.stripFullIntensity = stripLuminance(item)
   light.userData.stripInfluenceRadius = stripInfluenceRadius(item)
+  light.userData.stripLightOn = context.isOn
+  if (ltcPending) {
+    light.userData.stripLtcPending = true
+    void ensureStripLightLtc()
+      .then(() => {
+        if (light.userData.lightType !== 'striplight') return
+        light.userData.stripLtcPending = false
+        light.visible = light.userData.stripLightOn === true
+        context.onLtcReady?.()
+      })
+      .catch(() => {
+        // 加载失败时仍允许按原状态显示，交由上层错误兜底
+        light.userData.stripLtcPending = false
+        light.visible = light.userData.stripLightOn === true
+        context.onLtcReady?.()
+      })
+  }
   context.isEmbedStage && (light.userData.regionFullIntensity = stripLuminance(item))
   return light
 }
@@ -862,8 +918,22 @@ export function createStripWallVisibility(
   return {
     /** 面光要用的全部 uniform：LTC 查找表 + 遮挡距离图集。 */
     uniforms: {
-      userLtc1: { value: ltc.ltc1 },
-      userLtc2: { value: ltc.ltc2 },
+      userLtc1: {
+        get value() {
+          return ltc.ltc1
+        },
+        set value(next: unknown) {
+          ltc.ltc1 = next
+        },
+      },
+      userLtc2: {
+        get value() {
+          return ltc.ltc2
+        },
+        set value(next: unknown) {
+          ltc.ltc2 = next
+        },
+      },
       userStripVisibility: atlas.texture,
       userStripVisibilityLayout: atlas.layout,
     },

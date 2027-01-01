@@ -25,6 +25,8 @@ import hashlib
 import json
 import logging
 import re
+import threading
+import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -129,6 +131,11 @@ class FrontendIntegrity:
 _integrity_cache: RevisionCache[Any, Any] = RevisionCache(limit=8)
 #: `(绝对路径, mtime_ns, size) -> sha384-base64`：给任意静态资源现算 SRI 用。
 _sha384_cache: RevisionCache[Any, str] = RevisionCache(limit=64)
+#: 运行期内存缓存 TTL（秒）：异步路由/外壳请求在窗口内只读内存，不再逐请求 stat/读盘。
+_RESOURCE_LOOKUP_TTL_SECONDS = 5.0
+_integrity_memo: dict[str, tuple[float, FrontendIntegrity | None]] = {}
+_sri_memo: dict[tuple[str, str], tuple[float, str | None]] = {}
+_memo_lock = threading.Lock()
 
 
 def _sha384_base64(path: Path, identity: tuple[int, int]) -> str:
@@ -141,17 +148,31 @@ def _sha384_base64(path: Path, identity: tuple[int, int]) -> str:
 
 
 def read_frontend_integrity(frontend_dir: Path) -> FrontendIntegrity | None:
-    """读并校验完整性清单；清单不存在时返回 ``None``（开发态降级）。"""
+    """读并校验完整性清单；清单不存在时返回 ``None``（开发态降级）。
+
+    运行期优先命中 TTL 内存缓存，避免异步外壳/舞台路由每个请求都 stat 清单文件。
+    """
     manifest_path = Path(frontend_dir) / FRONTEND_INTEGRITY_FILE
+    memo_key = str(manifest_path)
+    now = time.monotonic()
+    with _memo_lock:
+        memo = _integrity_memo.get(memo_key)
+    if memo is not None and now - memo[0] < _RESOURCE_LOOKUP_TTL_SECONDS:
+        return memo[1]
     try:
         stat = manifest_path.stat()
     except FileNotFoundError:
+        with _memo_lock:
+            _integrity_memo[memo_key] = (now, None)
         return None
-    cache_key = (str(manifest_path), stat.st_mtime_ns, stat.st_size)
+    cache_key = (memo_key, stat.st_mtime_ns, stat.st_size)
     cached = _integrity_cache.get(cache_key)
     if cached is not None:
         # `False` 是「清单存在过但读不到」的负缓存；正常值是 `FrontendIntegrity`。
-        return cached or None
+        result = cached or None
+        with _memo_lock:
+            _integrity_memo[memo_key] = (now, result)
+        return result
     payload = json.loads(manifest_path.read_text(encoding="utf-8"))
     files = payload.get("files")
     if not isinstance(files, dict):
@@ -170,7 +191,10 @@ def read_frontend_integrity(frontend_dir: Path) -> FrontendIntegrity | None:
             if isinstance(name, str) and isinstance(value, str) and _SRI_PATTERN.fullmatch(value):
                 normalized_sri[name] = value
     integrity = FrontendIntegrity(files=normalized_files, sri=normalized_sri)
-    return _integrity_cache.put(cache_key, integrity)
+    result = _integrity_cache.put(cache_key, integrity)
+    with _memo_lock:
+        _integrity_memo[memo_key] = (now, result)
+    return result
 
 
 def frontend_integrity_for(frontend_dir: Path, url_path: str) -> str | None:
@@ -197,14 +221,25 @@ def frontend_integrity_for(frontend_dir: Path, url_path: str) -> str | None:
     if relative not in integrity.files:
         return None
     absolute = Path(frontend_dir) / relative
+    memo_key = (str(frontend_dir), relative)
+    now = time.monotonic()
+    with _memo_lock:
+        memo = _sri_memo.get(memo_key)
+    if memo is not None and now - memo[0] < _RESOURCE_LOOKUP_TTL_SECONDS:
+        return memo[1]
+    result: str | None
     try:
         stat = absolute.stat()
     except OSError:
-        return None
-    try:
-        return _sha384_base64(absolute, (stat.st_mtime_ns, stat.st_size))
-    except OSError:
-        return None
+        result = None
+    else:
+        try:
+            result = _sha384_base64(absolute, (stat.st_mtime_ns, stat.st_size))
+        except OSError:
+            result = None
+    with _memo_lock:
+        _sri_memo[memo_key] = (now, result)
+    return result
 
 
 #: 外壳 HTML 里带 `src` / `href` 且指向 `/static/**` 的标签。

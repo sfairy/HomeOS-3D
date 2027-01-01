@@ -8,7 +8,7 @@ ROUTE_STYLES_PLACEHOLDER = '<!--{{ROUTE_STYLES}}-->'
 
 #: 首页需要的那张表：延迟加载形态 + 无 JS 时的同步兜底。`<noscript>` 必须跟着一起输出 —— 没有 JS 时没人把 `media` 切回 `all`，只留 `media="print"` 那张等于「首页完全无样式」。
 HOME_ROUTE_STYLES = (
-    '<link rel="stylesheet" href="/store-static/store-home.css" media="print" data-defer-style>'
+    '<link rel="stylesheet" href="/store-static/store-home.css" media="print" data-defer-style data-critical-style>'
     '<noscript><link rel="stylesheet" href="/store-static/store-home.css"></noscript>'
 )
 

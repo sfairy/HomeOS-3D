@@ -214,7 +214,7 @@ async def seed(request: Request, user: dict[str, Any] = Depends(require_user)):
 
 @router.get("/{mode_id}")
 async def find_one(mode_id: str, request: Request, user: dict[str, Any] = Depends(require_user)):
-    return _service(request).find_one(mode_id)
+    return await _service(request).find_one_async(mode_id)
 
 
 @router.post("")

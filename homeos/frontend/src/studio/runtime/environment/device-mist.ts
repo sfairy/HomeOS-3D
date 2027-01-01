@@ -1,6 +1,7 @@
 /** 加湿器 / 香氛机的喷雾效果（`device-mist`）。只有 `animationEntityId` 是开关类实体、并且已作为附加控件暴露时，喷雾才会跟随实体开关；否则保持静止并给出提示文案。 */
 import { isWarmSceneStyle } from '@/studio/shared/scene-styles'
 import { isPrimaryExtra } from '@/studio/shared/extra-sources'
+import { isVisibleInSceneHierarchy, sceneModelKey } from './scene-model-key'
 
 /** 可作为喷雾开关的实体 id（域 + object_id）。 */
 export const isDeviceMistSource = (entityId: any) =>
@@ -142,12 +143,6 @@ function createMistPlume(THREE: any) {
     },
   }
 }
-
-const sceneModelKey = (binding: any) => JSON.stringify([binding.floorId, binding.modelId]),
-  isVisibleInSceneHierarchy = (sceneNode: any) => {
-    for (let ancestor = sceneNode; ancestor; ancestor = ancestor.parent) if (ancestor.visible === false) return false
-    return true
-  }
 
 type DeviceMistController = {
   sync: (payload: {

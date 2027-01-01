@@ -1990,9 +1990,9 @@
       "diskId": "bar",
       "itemType": "bar",
       "family": "woodwork",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/家居/厨房家具/吧台-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/家居/厨房家具/吧台.glb"
       },
       "expectedSlotCount": 6,
@@ -3488,9 +3488,9 @@
       "diskId": "bookcase",
       "itemType": "bookcase",
       "family": "joinery",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/家居/书房家具/书架-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/家居/书房家具/书架.glb"
       },
       "expectedSlotCount": 17,
@@ -4555,9 +4555,9 @@
       "diskId": "cabinet",
       "itemType": "cabinet",
       "family": "joinery",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/家居/柜架收纳/储物柜-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/家居/柜架收纳/储物柜.glb"
       },
       "expectedSlotCount": 3,
@@ -7132,9 +7132,9 @@
       "diskId": "curtain_left",
       "itemType": "curtain_left",
       "family": "curtain",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/窗帘（左片）-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/家居/生活装饰/窗帘（左片）.glb"
       },
       "expectedSlotCount": 6,
@@ -7320,9 +7320,9 @@
       "diskId": "curtain_right",
       "itemType": "curtain_right",
       "family": "curtain",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/窗帘（右片）-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/家居/生活装饰/窗帘（右片）.glb"
       },
       "expectedSlotCount": 6,
@@ -7508,9 +7508,9 @@
       "diskId": "curtain_split",
       "itemType": "curtain_split",
       "family": "curtain",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/窗帘（对开）-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/家居/生活装饰/窗帘（对开）.glb"
       },
       "expectedSlotCount": 6,
@@ -14383,9 +14383,9 @@
       "diskId": "floorlamp",
       "itemType": "floorlamp",
       "family": "lamp",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/电器/装饰灯具/落地灯-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/电器/装饰灯具/落地灯.glb"
       },
       "expectedSlotCount": 5,
@@ -19581,9 +19581,9 @@
       "diskId": "garden-deck",
       "itemType": "garden-deck",
       "family": "garden",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/木平台-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/木平台.glb"
       },
       "expectedSlotCount": 6,
@@ -22830,9 +22830,9 @@
       "diskId": "garden-grass-low",
       "itemType": "garden-grass-low",
       "family": "garden",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/庭院/植物/低矮草-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/庭院/植物/低矮草.glb"
       },
       "expectedSlotCount": 6,
@@ -24371,9 +24371,9 @@
       "diskId": "garden-lawn",
       "itemType": "garden-lawn",
       "family": "garden",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/草坪-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/草坪.glb"
       },
       "expectedSlotCount": 6,
@@ -24732,9 +24732,9 @@
       "diskId": "garden-low-wall",
       "itemType": "garden-low-wall",
       "family": "garden",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/庭院/设施/矮墙-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/庭院/设施/矮墙.glb"
       },
       "expectedSlotCount": 6,
@@ -24968,9 +24968,9 @@
       "diskId": "garden-low-wall-brick",
       "itemType": "garden-low-wall-brick",
       "family": "garden",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/庭院/设施/砖砌矮墙-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/庭院/设施/砖砌矮墙.glb"
       },
       "expectedSlotCount": 6,
@@ -25963,9 +25963,9 @@
       "diskId": "garden-paving",
       "itemType": "garden-paving",
       "family": "garden",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/地面铺装-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/地面铺装.glb"
       },
       "expectedSlotCount": 6,
@@ -27731,9 +27731,9 @@
       "diskId": "garden-retaining-wall",
       "itemType": "garden-retaining-wall",
       "family": "garden",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/庭院/设施/挡土墙-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/庭院/设施/挡土墙.glb"
       },
       "expectedSlotCount": 6,
@@ -29855,9 +29855,9 @@
       "diskId": "garden-steps",
       "itemType": "garden-steps",
       "family": "garden",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/庭院/家具与铺装/台阶-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/庭院/家具与铺装/台阶.glb"
       },
       "expectedSlotCount": 6,
@@ -36156,9 +36156,9 @@
       "diskId": "kitchenbase",
       "itemType": "kitchenbase",
       "family": "joinery",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/家居/厨房家具/厨房地柜-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/家居/厨房家具/厨房地柜.glb"
       },
       "expectedSlotCount": 5,
@@ -36315,9 +36315,9 @@
       "diskId": "kitchencooktop",
       "itemType": "kitchencooktop",
       "family": "joinery",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/家居/厨房家具/地柜带燃气灶-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/家居/厨房家具/地柜带燃气灶.glb"
       },
       "expectedSlotCount": 8,
@@ -36797,9 +36797,9 @@
       "diskId": "kitchensink",
       "itemType": "kitchensink",
       "family": "joinery",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/家居/厨房家具/地柜带水盆-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/家居/厨房家具/地柜带水盆.glb"
       },
       "expectedSlotCount": 8,
@@ -47186,9 +47186,9 @@
       "diskId": "rug",
       "itemType": "rug",
       "family": "rug",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/家居/生活装饰/地毯-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/家居/生活装饰/地毯.glb"
       },
       "expectedSlotCount": 2,
@@ -48011,9 +48011,9 @@
       "diskId": "shoecabinet",
       "itemType": "shoecabinet",
       "family": "joinery",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/家居/玄关用品/鞋柜-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/家居/玄关用品/鞋柜.glb"
       },
       "expectedSlotCount": 5,
@@ -48170,9 +48170,9 @@
       "diskId": "shower",
       "itemType": "shower",
       "family": "ceramic",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/家居/卫浴用品/花洒-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/家居/卫浴用品/花洒.glb"
       },
       "expectedSlotCount": 3,
@@ -56575,9 +56575,9 @@
       "diskId": "tv_mobile",
       "itemType": "tv_mobile",
       "family": "device",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/电器/影音设备/移动电视-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/电器/影音设备/移动电视.glb"
       },
       "expectedSlotCount": 6,
@@ -56763,9 +56763,9 @@
       "diskId": "tv_standard",
       "itemType": "tv_standard",
       "family": "device",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/电器/影音设备/标准电视-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/电器/影音设备/标准电视.glb"
       },
       "expectedSlotCount": 1,
@@ -56806,9 +56806,9 @@
       "diskId": "tv_tabletop",
       "itemType": "tv_tabletop",
       "family": "device",
-      "source": "lite",
+      "source": "full",
       "variants": {
-        "lite": "homeos/frontend/public/static/models/library/电器/影音设备/桌面电视-lite.glb",
+        "lite": null,
         "full": "homeos/frontend/public/static/models/library/电器/影音设备/桌面电视.glb"
       },
       "expectedSlotCount": 4,

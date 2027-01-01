@@ -778,6 +778,13 @@ type CarTireRecord = {
   textSignature?: string
   metrics?: { w: number; h: number } | null
   viewportWidth?: number
+  visibleState?: boolean
+  transformX?: number
+  transformY?: number
+  lineX1?: number
+  lineY1?: number
+  lineX2?: number
+  lineY2?: number
 }
 
 export function createCarTires({ THREE, container }: { THREE: any; container: any }) {
@@ -790,7 +797,21 @@ export function createCarTires({ THREE, container }: { THREE: any; container: an
   let rootNode: any,
     sceneRevision: any,
     isDisposed = false,
-    isPending = false
+    isPending = false,
+    layoutRevision = 1,
+    lastViewBoxWidth = -1,
+    lastViewBoxHeight = -1
+  const projectionAnchor = new THREE.Vector3(),
+    projectionOutside = new THREE.Vector3(),
+    projectionEntries: any[] = [],
+    projectedEntries: any[] = [],
+    placedEntries: any[] = [],
+    projectionGate: { width: number; height: number; revision: number; values: number[] } = {
+      width: -1,
+      height: -1,
+      revision: -1,
+      values: [],
+    }
   const recordKey = (bindingEntry: any) => JSON.stringify([bindingEntry.id, bindingEntry.floorId, bindingEntry.modelId])
 
   const removeRecord = (record: CarTireRecord) => {
@@ -863,7 +884,18 @@ export function createCarTires({ THREE, container }: { THREE: any; container: an
   const updateRecordText = (record: CarTireRecord, states: any, formats: any) => {
     const tireConfig = record.item.tirePressure,
       reading = carTireReading(record.entityId, states, formats),
-      textSignature = JSON.stringify([tireConfig.mode, tireConfig.fontSize, tireConfig.opacity, reading])
+      textSignature =
+        tireConfig.mode +
+        '\u0000' +
+        tireConfig.fontSize +
+        '\u0000' +
+        tireConfig.opacity +
+        '\u0000' +
+        (reading.available ? '1' : '0') +
+        '\u0000' +
+        reading.text +
+        '\u0000' +
+        reading.unit
     if (textSignature === record.textSignature) return false
     record.textSignature = textSignature
     record.label.replaceChildren()
@@ -956,31 +988,84 @@ export function createCarTires({ THREE, container }: { THREE: any; container: an
       rootElement.hidden = records.size === 0
       if (rootElement.hidden) rootElement.remove()
       else if (rootElement.parentElement !== container) container.append(rootElement)
+      ;(hasChange || hasRootOrRevisionChange) && (layoutRevision += 1)
       return hasChange
     },
     project({ width, height, camera }: { width: number; height: number; camera: any }) {
       if (isDisposed || rootElement.hidden || !width || !height) return
-      isPending && resolveModels()
-      const layoutEntries: any[] = [],
-        placedEntries: any[] = []
-      lineCanvas.setAttribute('viewBox', '0 0 ' + width + ' ' + height)
+      const wasPending = isPending
+      wasPending && resolveModels()
+      projectionEntries.length = 0
+      projectedEntries.length = 0
+      placedEntries.length = 0
+      let gateIndex = 0,
+        gateChanged =
+          wasPending ||
+          projectionGate.width !== width ||
+          projectionGate.height !== height ||
+          projectionGate.revision !== layoutRevision
+      const checkGate = (gateValue: number) => {
+        if (projectionGate.values[gateIndex] !== gateValue) gateChanged = true
+        projectionGate.values[gateIndex] = gateValue
+        gateIndex += 1
+      }
       for (const layoutRecord of records.values()) {
         let isVisible = !!layoutRecord.model && ensureBounds(layoutRecord)
         for (let parentNode = layoutRecord.model; parentNode; parentNode = parentNode.parent)
           parentNode.visible === false && (isVisible = false)
         const layoutCamera = typeof camera === 'function' ? camera(layoutRecord.model) : camera
         layoutCamera || (isVisible = false)
-        let anchorNdc: any, outsideNdc: any
+        checkGate(isVisible ? 1 : 0)
         if (isVisible) {
           layoutCamera.updateMatrixWorld()
-          anchorNdc = layoutRecord.model.localToWorld(layoutRecord.anchor.clone()).project(layoutCamera)
-          outsideNdc = layoutRecord.model.localToWorld(layoutRecord.outside.clone()).project(layoutCamera)
-          isVisible =
-            anchorNdc.z >= -1 && anchorNdc.z <= 1 && Math.abs(anchorNdc.x) <= 1.05 && Math.abs(anchorNdc.y) <= 1.05
+          layoutRecord.model.updateWorldMatrix(true, false)
+          const cameraWorld = layoutCamera.matrixWorld.elements,
+            cameraProjection = layoutCamera.projectionMatrix.elements,
+            modelWorld = layoutRecord.model.matrixWorld.elements
+          for (let matrixIndex = 0; matrixIndex < 16; matrixIndex++) {
+            checkGate(cameraWorld[matrixIndex])
+            checkGate(cameraProjection[matrixIndex])
+            checkGate(modelWorld[matrixIndex])
+          }
         }
-        layoutRecord.label.hidden = !isVisible
-        layoutRecord.line.style.display = isVisible ? '' : 'none'
+        projectionEntries.push({ record: layoutRecord, camera: layoutCamera, visible: isVisible })
+      }
+      if (!gateChanged) return
+      projectionGate.width = width
+      projectionGate.height = height
+      projectionGate.revision = layoutRevision
+      projectionGate.values.length = gateIndex
+      if (lastViewBoxWidth !== width || lastViewBoxHeight !== height) {
+        lastViewBoxWidth = width
+        lastViewBoxHeight = height
+        lineCanvas.setAttribute('viewBox', '0 0 ' + width + ' ' + height)
+      }
+      for (const entry of projectionEntries) {
+        const layoutRecord = entry.record as CarTireRecord,
+          isVisible = entry.visible as boolean,
+          layoutCamera = entry.camera
+        if (layoutRecord.visibleState !== isVisible) {
+          layoutRecord.visibleState = isVisible
+          layoutRecord.label.hidden = !isVisible
+          layoutRecord.line.style.display = isVisible ? '' : 'none'
+        }
         if (!isVisible) continue
+        const anchorNdc = projectionAnchor
+            .copy(layoutRecord.anchor)
+            .applyMatrix4(layoutRecord.model.matrixWorld)
+            .project(layoutCamera),
+          outsideNdc = projectionOutside
+            .copy(layoutRecord.outside)
+            .applyMatrix4(layoutRecord.model.matrixWorld)
+            .project(layoutCamera)
+        const anchorVisible =
+          anchorNdc.z >= -1 && anchorNdc.z <= 1 && Math.abs(anchorNdc.x) <= 1.05 && Math.abs(anchorNdc.y) <= 1.05
+        if (layoutRecord.visibleState !== anchorVisible) {
+          layoutRecord.visibleState = anchorVisible
+          layoutRecord.label.hidden = !anchorVisible
+          layoutRecord.line.style.display = anchorVisible ? '' : 'none'
+        }
+        if (!anchorVisible) continue
         const anchorX = ((anchorNdc.x + 1) * width) / 2,
           anchorY = ((1 - anchorNdc.y) * height) / 2,
           outsideX = ((outsideNdc.x + 1) * width) / 2,
@@ -996,7 +1081,7 @@ export function createCarTires({ THREE, container }: { THREE: any; container: an
           w: layoutRecord.label.offsetWidth,
           h: layoutRecord.label.offsetHeight,
         }
-        layoutEntries.push({
+        projectedEntries.push({
           record: layoutRecord,
           px: anchorX,
           py: anchorY,
@@ -1005,10 +1090,10 @@ export function createCarTires({ THREE, container }: { THREE: any; container: an
           ...layoutRecord.metrics,
         })
       }
-      layoutEntries.sort(
+      projectedEntries.sort(
         (firstEntry: any, secondEntry: any) => firstEntry.y - secondEntry.y || firstEntry.x - secondEntry.x,
       )
-      for (const layoutEntry of layoutEntries) {
+      for (const layoutEntry of projectedEntries) {
         const { record: placedRecord, w: layoutWidth, h: layoutHeight } = layoutEntry
         layoutEntry.x = Math.max(layoutWidth / 2 + 5, Math.min(width - layoutWidth / 2 - 5, layoutEntry.x))
         layoutEntry.y = Math.max(layoutHeight / 2 + 5, Math.min(height - layoutHeight / 2 - 5, layoutEntry.y))
@@ -1024,15 +1109,28 @@ export function createCarTires({ THREE, container }: { THREE: any; container: an
         }
         layoutEntry.y = Math.min(height - layoutHeight / 2 - 5, layoutEntry.y)
         placedEntries.push(layoutEntry)
-        placedRecord.label.style.transform =
-          'translate3d(' + layoutEntry.x + 'px,' + layoutEntry.y + 'px,0) translate(-50%,-50%)'
-        for (const [attributeName, attributeValue] of Object.entries({
-          x1: layoutEntry.px,
-          y1: layoutEntry.py,
-          x2: layoutEntry.x,
-          y2: layoutEntry.y,
-        }))
-          placedRecord.line.setAttribute(attributeName, String(attributeValue))
+        if (placedRecord.transformX !== layoutEntry.x || placedRecord.transformY !== layoutEntry.y) {
+          placedRecord.transformX = layoutEntry.x
+          placedRecord.transformY = layoutEntry.y
+          placedRecord.label.style.transform =
+            'translate3d(' + layoutEntry.x + 'px,' + layoutEntry.y + 'px,0) translate(-50%,-50%)'
+        }
+        if (placedRecord.lineX1 !== layoutEntry.px) {
+          placedRecord.lineX1 = layoutEntry.px
+          placedRecord.line.setAttribute('x1', String(layoutEntry.px))
+        }
+        if (placedRecord.lineY1 !== layoutEntry.py) {
+          placedRecord.lineY1 = layoutEntry.py
+          placedRecord.line.setAttribute('y1', String(layoutEntry.py))
+        }
+        if (placedRecord.lineX2 !== layoutEntry.x) {
+          placedRecord.lineX2 = layoutEntry.x
+          placedRecord.line.setAttribute('x2', String(layoutEntry.x))
+        }
+        if (placedRecord.lineY2 !== layoutEntry.y) {
+          placedRecord.lineY2 = layoutEntry.y
+          placedRecord.line.setAttribute('y2', String(layoutEntry.y))
+        }
       }
     },
     dispose() {

@@ -4,7 +4,7 @@ import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import type { UILayoutConfig } from '@/modules/layout/layout-config'
 import { countJsonLeafDiff, countObjectFieldDiff } from '@/core/base/count-json-leaf-diff'
 import type { MaybeRefOrGetter, Ref } from 'vue'
-import { computed, onMounted, onScopeDispose, reactive, ref, unref, watch } from 'vue'
+import { computed, onActivated, onDeactivated, onMounted, onScopeDispose, reactive, ref, unref, watch } from 'vue'
 
 type UiConfirmNotify = Pick<ReturnType<typeof useChromeStore>, 'confirm' | 'notify'>
 
@@ -381,21 +381,36 @@ export function useSettingsPendingChanges(options: SettingsHubPendingOptions) {
       recompute()
     }, 200)
   }
+  // keep-alive 停用期间不挂深 watch，也不在恢复前累积防抖定时器；重新激活时补算一次。
+  let deactivated = false
   // 仅在「已暂停结束、数据就绪且已有基线」时挂深 watch：初始化/批量覆盖/未就绪阶段
   // 不再为每次响应式写入遍历整份配置树；其余场景保留深 watch 兜底 v-model 的嵌套写入。
   let stopCurrentWatch: (() => void) | null = null
   const syncCurrentWatch = () => {
-    const shouldWatch = !paused.value && ready() && snapshot.value != null && snapshot.value !== ''
+    const shouldWatch = !paused.value && !deactivated && ready() && snapshot.value != null && snapshot.value !== ''
     if (shouldWatch && !stopCurrentWatch) {
       stopCurrentWatch = watch(() => current(), scheduleRecompute, { deep: true, flush: 'post' })
     } else if (!shouldWatch && stopCurrentWatch) {
       stopCurrentWatch()
       stopCurrentWatch = null
     }
+    if (!shouldWatch && recomputeTimer !== null) {
+      clearTimeout(recomputeTimer)
+      recomputeTimer = null
+    }
   }
   watch([paused, ready, snapshot], syncCurrentWatch, { flush: 'sync' })
   syncCurrentWatch()
   watch(() => (typeof ready === 'function' ? ready() : true), recompute)
+  onDeactivated(() => {
+    deactivated = true
+    syncCurrentWatch()
+  })
+  onActivated(() => {
+    deactivated = false
+    syncCurrentWatch()
+    scheduleRecompute()
+  })
 
   const pendingLabel = computed(() => label.replace('{n}', String(pendingCount.value)))
 

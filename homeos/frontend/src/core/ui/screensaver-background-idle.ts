@@ -34,9 +34,19 @@ export function onScreensaverBackgroundIdle(cb: (idle: boolean) => void): () => 
   return () => idleListeners.delete(cb)
 }
 
+function syncDocumentScreensaverFlag(visible: boolean) {
+  if (typeof document === 'undefined') return
+  const root = document.documentElement
+  if (!root) return
+  if (visible) root.dataset.hbScreensaver = 'true'
+  else delete root.dataset.hbScreensaver
+  root.dispatchEvent(new Event('hb-screensaver-change', { bubbles: true }))
+}
+
 export function setScreensaverVisible(visible: boolean): void {
   if (screensaverVisible.value === visible) return
   screensaverVisible.value = visible
+  syncDocumentScreensaverFlag(visible)
 
   if (idleRaf1) cancelAnimationFrame(idleRaf1)
   if (idleRaf2) cancelAnimationFrame(idleRaf2)
@@ -60,6 +70,9 @@ export function setScreensaverVisible(visible: boolean): void {
   }
 
   notifyIdle(false)
+  if (typeof document !== 'undefined') {
+    document.documentElement?.dispatchEvent(new Event('hb-screensaver-reveal', { bubbles: true }))
+  }
   if (typeof window !== 'undefined' && typeof requestAnimationFrame === 'function') {
     requestAnimationFrame(() => {
       window.dispatchEvent(new Event('resize'))

@@ -1,6 +1,6 @@
 /** 首页的数据聚合层。 */
 
-import { computed } from "vue";
+import { computed, inject, provide, type InjectionKey } from "vue";
 import {
   ASSURANCES,
   CAPABILITY_DOMAINS,
@@ -103,7 +103,7 @@ function productHref(product: StoreProduct) {
   return `/item/${encodeURIComponent(product.id)}`;
 }
 
-export function useHomeView() {
+function createHomeView() {
   const catalog = useCatalogStore();
   const session = useSessionStore();
   const site = useSiteStore();
@@ -356,4 +356,18 @@ export function useHomeView() {
     loaded: computed(() => catalog.loaded),
     showCatalogEmpty,
   };
+}
+
+type HomeView = ReturnType<typeof createHomeView>;
+const HOME_VIEW_KEY: InjectionKey<HomeView> = Symbol("home-view");
+
+/** 由 HomeView 顶层调用一次：所有子区块 inject 同一份视图模型，避免 8 份 computed 重复聚合。 */
+export function provideHomeView(): HomeView {
+  const view = createHomeView();
+  provide(HOME_VIEW_KEY, view);
+  return view;
+}
+
+export function useHomeView(): HomeView {
+  return inject(HOME_VIEW_KEY) ?? createHomeView();
 }

@@ -1415,7 +1415,6 @@ export function createSecurityAlarmOverlay(hostElement: HTMLElement, { onDismiss
       if (documentNode.fullscreenElement) return true
       const dialogs = documentNode.querySelectorAll('dialog[open]')
       for (const dialog of dialogs) {
-        if (dialog.id === 'hb-screensaver') continue
         try {
           if (dialog.matches(':modal')) return true
         } catch {

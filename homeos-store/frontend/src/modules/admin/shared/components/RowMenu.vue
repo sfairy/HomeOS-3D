@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref } from "vue";
-import { nextRowMenuId, registerRowMenu } from "../composables/use-row-menu";
+import { nextRowMenuId, registerRowMenu, setRowMenuVisible, type RowMenuHandle } from "../composables/use-row-menu";
 import { hidePopoverIfOpen, placePopover, showPopoverIfPossible } from "@store/modules/admin/shared/model/popover";
 
 withDefaults(defineProps<{ title?: string }>(), { title: "更多操作" });
@@ -37,6 +37,7 @@ function open() {
   if (!pop || !toggle) return;
   pop.hidden = false;
   visible.value = true;
+  setRowMenuVisible(handle, true);
   showPopoverIfPossible(pop);
   void nextTick(() => {
     if (!popEl.value || !toggleEl.value) return;
@@ -50,6 +51,7 @@ function open() {
 function close(options: { restoreFocus?: boolean } = {}) {
   if (!visible.value) return;
   visible.value = false;
+  setRowMenuVisible(handle, false);
   const pop = popEl.value;
   if (pop) {
     hidePopoverIfOpen(pop);
@@ -89,14 +91,15 @@ function onFocusOut(event: FocusEvent) {
   close();
 }
 
-const unregister = registerRowMenu({
+const handle: RowMenuHandle = {
   get root() {
     return root.value as HTMLElement;
   },
   isOpen,
   open,
   close,
-});
+};
+const unregister = registerRowMenu(handle);
 
 onBeforeUnmount(() => {
   close();

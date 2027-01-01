@@ -1,6 +1,7 @@
 // @ts-nocheck
 // Ported from upstream 1.0.2 screensaver-faces.js.
 import { drawArrival as R } from './arrival'
+import { getZonedParts } from '@/core/format/text'
 const V = (t) => String(t).padStart(2, '0'),
   q = [
     'M42 0C15 0 0 23 0 61V71C0 109 15 132 42 132S84 109 84 71V61C84 23 69 0 42 0Z',
@@ -14,7 +15,7 @@ const V = (t) => String(t).padStart(2, '0'),
     'M42 61C20 61 6 48 6 31C6 13 21 0 42 0S78 13 78 31C78 48 64 61 42 61C17 61 0 75 0 96C0 117 17 132 42 132S84 117 84 96C84 75 67 61 42 61Z',
     'M4 103C8 121 21 132 41 132C72 132 86 106 86 60C86 21 70 0 42 0C18 0 0 18 0 43C0 67 17 84 41 84C64 84 83 66 83 44',
   ]
-function _(t, r) {
+function _(t, r, uid) {
   const s = r === 'silk',
     e = { simple: 5.6, silk: 21, arrival: 5.85 }[r],
     c = e + (s ? 14 : 19)
@@ -34,9 +35,9 @@ function _(t, r) {
     }
   const p = a - c + 1 + e / 2,
     u = Math.max(p, s ? 432 : 390),
-    $ = s ? 'url(#hbss-glass)' : 'currentColor',
+    $ = s ? `url(#${uid}-glass)` : 'currentColor',
     m = s
-      ? `<defs><linearGradient id="hbss-glass" x1="0" y1="0" x2=".17" y2="1" gradientUnits="objectBoundingBox">
+      ? `<defs><linearGradient id="${uid}-glass" x1="0" y1="0" x2=".17" y2="1" gradientUnits="objectBoundingBox">
      <stop stop-color="#fff"/><stop offset=".52" stop-color="#fff" stop-opacity=".94"/><stop offset="1" stop-color="#f2edff" stop-opacity=".71"/></linearGradient></defs>`
       : ''
   return `<svg role="img" aria-label="${t}" viewBox="${(p - u) / 2} ${-e / 2 - 1} ${u} ${134 + e}" preserveAspectRatio="none">
@@ -90,15 +91,15 @@ const A = [
   ['\u6668\u66E6', '#140717', '#451231', '#93339b', '#fa86bb', '#f36a64', '#ffb14d', '#fff1c9'],
   ['\u6708\u534E', '#020513', '#101539', '#2951a1', '#509aea', '#7e91ff', '#cfb7ff', '#ddeaff'],
 ]
-function U(t, r) {
+function U(t, r, uid) {
   const s = (o, d) => Array.from({ length: o }, (h, k) => d(k)).join(''),
     [, e, c, a, l, p, u, $] = A[r],
     m = [a, l, p, $, u, p, l],
     i = (o) => o.map((d, h) => `<stop offset="${h / (o.length - 1)}" stop-color="${d}"/>`).join(''),
     n = (o, d) =>
-      `<linearGradient id="hbss-${o}" gradientUnits="userSpaceOnUse" x1="-90" x2="1690" y1="0" y2="0">${i(d)}</linearGradient>`,
+      `<linearGradient id="${uid}-${o}" gradientUnits="userSpaceOnUse" x1="-90" x2="1690" y1="0" y2="0">${i(d)}</linearGradient>`,
     g = (o, d) =>
-      `<radialGradient id="hbss-${o}"><stop stop-color="${d}" stop-opacity=".84"/><stop offset=".48" stop-color="${d}" stop-opacity=".32"/><stop offset="1" stop-color="${d}" stop-opacity="0"/></radialGradient>`
+      `<radialGradient id="${uid}-${o}"><stop stop-color="${d}" stop-opacity=".84"/><stop offset=".48" stop-color="${d}" stop-opacity=".32"/><stop offset="1" stop-color="${d}" stop-opacity="0"/></radialGradient>`
   function v(o, d, h, k, E) {
     const B = (C) => o.map((f, L) => +(f + (d[L] - f) * C).toFixed(1)),
       G = (C) => {
@@ -106,9 +107,9 @@ function U(t, r) {
         return `M${f.slice(0, 2)}C${f.slice(2)}`
       },
       b = (C, f, L, j = '') => `<path d="${G(C)}" stroke-width="${f}" opacity="${L}" ${j}/>`
-    let x = `<g fill="none" stroke="url(#hbss-${h})" opacity="${k}">`
+    let x = `<g fill="none" stroke="url(#${uid}-${h})" opacity="${k}">`
     return (
-      (x += b(0.06, 124, 0.49, `filter="url(#hbss-${E})"`) + b(0.02, 25, 0.71, 'filter="url(#hbss-mist)"')),
+      (x += b(0.06, 124, 0.49, `filter="url(#${uid}-${E})"`) + b(0.02, 25, 0.71, `filter="url(#${uid}-mist)"`)),
       (x += s(78, (C) => {
         const f = C / 77
         return b(f * f, 3.3 + 3 * f, (0.064 * (1 - f) ** 1.25 + 0.034 * (1 - f)).toFixed(3))
@@ -142,17 +143,24 @@ function U(t, r) {
     ${n('top', [u, $, p, l, a, e])}
     ${n('front', m)}${n('back', [a, l, p, a, l, u])}
     ${g('inkBlue', a)}${g('pearl', p)}${g('apricot', u)}
-    <filter id="hbss-fog" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="72"/></filter>
-    <filter id="hbss-mist" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="17"/></filter>
-    <radialGradient id="hbss-night">${i([c, e])}</radialGradient>
-    </defs><rect width="1600" height="1000" fill="url(#hbss-night)"/>
-    <ellipse cx="620" cy="20" rx="793" ry="381" fill="url(#hbss-inkBlue)"/>
-    <ellipse cx="1354" cy="751" rx="550" ry="429" fill="url(#hbss-pearl)" opacity=".64"/>
-    <ellipse cx="146" cy="794" rx="597" ry="448" fill="url(#hbss-inkBlue)" opacity=".67"/>
+    <filter id="${uid}-fog" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="72"/></filter>
+    <filter id="${uid}-mist" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="17"/></filter>
+    <radialGradient id="${uid}-night">${i([c, e])}</radialGradient>
+    </defs><rect width="1600" height="1000" fill="url(#${uid}-night)"/>
+    <ellipse cx="620" cy="20" rx="793" ry="381" fill="url(#${uid}-inkBlue)"/>
+    <ellipse cx="1354" cy="751" rx="550" ry="429" fill="url(#${uid}-pearl)" opacity=".64"/>
+    <ellipse cx="146" cy="794" rx="597" ry="448" fill="url(#${uid}-inkBlue)" opacity=".67"/>
     <g class="wave">${H}${S}</g>
-    <g class="wave near"><ellipse cx="942" cy="890" rx="642" ry="189" fill="url(#hbss-apricot)" opacity=".48"/>${y}</g>
+    <g class="wave near"><ellipse cx="942" cy="890" rx="642" ry="189" fill="url(#${uid}-apricot)" opacity=".48"/>${y}</g>
   </svg>`
 }
+const PALETTE_KEYS = ['dusk', 'aurora', 'dawn', 'moon']
+export const SAVER_PALETTE_SWATCHES = new Map(
+  PALETTE_KEYS.map((key, index) => {
+    const row = A[index]
+    return [key, `linear-gradient(135deg, ${row[7]} 0%, ${row[5]} 48%, ${row[3]} 100%)`]
+  }),
+)
 export const SAVER_STYLES = new Map([
   ['simple', '\u6781\u7B80\u65F6\u949F'],
   ['silk', '\u6D41\u5149\u65F6\u949F'],
@@ -170,7 +178,9 @@ export const SAVER_DEFAULTS = Object.freeze({
   palette: 'dusk',
   motion: !0,
 })
+let faceSeq = 0
 export function createSaverFace(t, r) {
+  const uid = `hbss-${++faceSeq}`
   const s = r.style,
     e = document.createElement('div')
   ;(e.className = 'hbss-face'), (e.dataset.face = s)
@@ -181,7 +191,7 @@ export function createSaverFace(t, r) {
   else if (s === 'silk') {
     e.innerHTML = `<div class="ribbons" aria-hidden="true"></div><div class="silk-type">${c}</div>`
     const i = e.firstElementChild
-    U(i, Math.max(0, [...SAVER_PALETTES.keys()].indexOf(r.palette))), r.motion === !1 && i.classList.add('still')
+    U(i, Math.max(0, PALETTE_KEYS.indexOf(r.palette)), uid), r.motion === !1 && i.classList.add('still')
   } else
     e.innerHTML = `<div class="dial"><svg class="ticks" viewBox="-310 -310 620 620" aria-hidden="true"></svg>${c}</div>`
   t.replaceChildren(e)
@@ -189,8 +199,18 @@ export function createSaverFace(t, r) {
     l = e.querySelector('.neighbourhood')
   let p, u, $
   function m(i: Date, n: string, g: string | null = null) {
-    const v = V(i.getHours()),
-      H = V(i.getMinutes()),
+    // 与经典屏保一致：按应用时区拆解时间 / 日期，避免主机时区与服务端配置不一致。
+    const zoned = getZonedParts(i, {
+      hour12: false,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+    })
+    const v = V(Number(zoned.hour) || 0),
+      H = V(Number(zoned.minute) || 0),
       y = `${v}:${H}`
     if (s === 'flip') {
       Z(a[0], v, !0), Z(a[1], H, !0), e.setAttribute('aria-label', y)
@@ -201,20 +221,25 @@ export function createSaverFace(t, r) {
         d = e.clientHeight,
         h = d && o ? o / d : 1.6
       ;(!p || u !== h || e.dataset.period !== n) &&
-        ((e.dataset.period = n), (u = h), (p = R(l, Math.max(240, 900 * h), r.scene === 'cabin', n === 'day')))
+        ((e.dataset.period = n), (u = h), (p = R(l, Math.max(240, 900 * h), r.scene === 'cabin', n === 'day', uid)))
     }
     y !== $ &&
-      ((e.querySelector('.digits').innerHTML = _(y, s)),
-      s === 'simple' && (e.querySelector('.ticks').innerHTML = D(i.getMinutes())),
+      ((e.querySelector('.digits').innerHTML = _(y, s, uid)),
+      s === 'simple' && (e.querySelector('.ticks').innerHTML = D(Number(zoned.minute) || 0)),
       ($ = y))
+    const month = Number(zoned.month) || i.getMonth() + 1,
+      day = Number(zoned.day) || i.getDate(),
+      year = Number(zoned.year) || i.getFullYear(),
+      weekday = new Date(year, month - 1, day).getDay()
     const S = e.querySelector('.details')
     if (
-      ((S.innerHTML = `<span class="date"><span>${i.getMonth() + 1}\u6708${i.getDate()}\u65E5</span><span>\u661F\u671F${'\u65E5\u4E00\u4E8C\u4E09\u56DB\u4E94\u516D'[i.getDay()]}</span></span>`),
+      ((S.innerHTML = `<span class="date"><span>${month}\u6708${day}\u65E5</span><span>\u661F\u671F${'\u65E5\u4E00\u4E8C\u4E09\u56DB\u4E94\u516D'[weekday]}</span></span>`),
       g && !l)
     ) {
       const o = document.createElement('span')
       ;(o.className = 'weather'), (o.innerHTML = F(n === 'night')), o.append(g), S.append(o)
     }
+    e.setAttribute('aria-label', `${y} ${month}\u6708${day}\u65E5`)
   }
   return {
     update: m,

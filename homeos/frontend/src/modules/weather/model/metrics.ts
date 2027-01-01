@@ -430,11 +430,13 @@ function isAqiIndexSensor(eid: string, entity?: { attributes?: Record<string, un
   return false
 }
 
+type SensorIdSource = Iterable<string> | (() => Iterable<string>)
+
 /** 室外 AQI：只认 `sensor.{城市名}_aqi`（及同类指数实体）。明确排除 PM2.5 浓度与 weather.attributes.aqi（tianqi 等集成里该属性常与 aqi_pm25 同值）。 */
 export function resolveAqiSensorId(
   getEntity: WeatherEntityGetter,
   weatherEid: string,
-  sensorIds?: Iterable<string>,
+  sensorIds?: SensorIdSource,
 ): string {
   const locMatch = weatherEid.match(/^weather\.(.+)$/)
   const preferred: string[] = []
@@ -456,11 +458,13 @@ export function resolveAqiSensorId(
   }
 
   if (!sensorIds) return ''
+  const resolvedSensorIds = typeof sensorIds === 'function' ? sensorIds() : sensorIds
+  if (!resolvedSensorIds) return ''
 
   // 同前缀优先，再任意 *_aqi
   const prefix = locMatch ? `sensor.${locMatch[1]}_` : ''
   let fallback = ''
-  for (const id of sensorIds) {
+  for (const id of resolvedSensorIds) {
     if (!isAqiIndexSensor(id, getEntity(id))) continue
     if (!isUsableEntityState(getEntity(id)?.state)) continue
     if (prefix && id.startsWith(prefix)) return id
@@ -473,7 +477,7 @@ export function resolveAqiSensorId(
 export function readAqiNumber(
   getEntity: WeatherEntityGetter,
   weatherEid: string,
-  sensorIds?: Iterable<string>,
+  sensorIds?: SensorIdSource,
 ): number | null {
   const eid = resolveAqiSensorId(getEntity, weatherEid, sensorIds)
   if (!eid) return null

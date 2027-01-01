@@ -39,7 +39,6 @@ import { GENERIC_DEVICE_KINDS, genericDeviceProfile, isGenericDeviceKind } from 
 import { createNasPanel } from '../../devices/nas/nas'
 import { createNasStatus } from '../../devices/nas/nas'
 import { createCameraStatus } from '../../devices/camera/camera'
-import { createCameraModelLookup, createCameraViews } from '../../security/camera-view'
 import {
   coverState,
   coverIconIsOn,
@@ -51,19 +50,21 @@ import { createCoverFeedback } from '../../devices/cover/cover'
 import { createCoverPanel } from '../../devices/cover/cover'
 import { createCoverGroupPanel } from '../../devices/cover/cover'
 import { createCurtainMotion } from '../../devices/cover/cover'
-import { createEnvironmentAirflow } from '../../environment/environment-airflow'
 import { createDeviceMist } from '../../environment/device-mist'
-import { createRangehoodAirflow } from '../../environment/rangehood-airflow'
 import { createComputerScreens } from '../../devices/device/device'
-import { createScreenOutlines } from '../../environment/environment-halos'
 import { createClimateModeHistory } from '../../devices/climate/climate'
 import { createClimatePanel } from '../../devices/climate/climate'
-import { createEnvironmentScene } from '../../environment/environment-scene'
+import {
+  createLazyCameraViews,
+  createLazyEnvironmentAirflow,
+  createLazyEnvironmentScene,
+  createLazyRangehoodAirflow,
+  createLazyScreenOutlines,
+} from './lazy-environment'
 import { startSceneSync } from '../scene-sync'
 import { createStateUpdatePlanner, lightBindingsForUpdate } from '../state-update-plan'
 import { createLightColorPicker, createLightModeMenu } from '../../devices/light/light'
-import { createStageLightCard } from '../../devices/light/light-card'
-import { createCombinationPanel, lightCombinationBulbIcon } from '../../devices/light/light-combination-panel'
+import { createLazyLightCombinationPanel } from './lazy-light-panel'
 import { incompatibleLight, lightEntries } from '@/studio/shared/light-combinations'
 import {
   createLightPreview,
@@ -1293,11 +1294,11 @@ export function mountStage(mountOptions: any) {
     devicePanel.root,
     lockPanel.root,
   )
-  const lightCombinationPanel = createCombinationPanel({
+  const lightCombinationPanel = createLazyLightCombinationPanel({
     panel: lightPanelSection,
     element: (tagName: string, className?: string, text?: string) =>
       createStageElement(tagName, className, text) as HTMLElement,
-    makeCard: (slotElement: HTMLElement, getItem: any, onControl: any) =>
+    buildCard: (createStageLightCard: any) => (slotElement: HTMLElement, getItem: any, onControl: any) =>
       createStageLightCard({
         panel: slotElement,
         element: (tagName: string, className?: string, text?: string) =>
@@ -1322,7 +1323,6 @@ export function mountStage(mountOptions: any) {
     },
     pending: lightGroupByKey as any,
     markerHold,
-    bulb: lightCombinationBulbIcon,
     refresh: () => {
       syncMarkers()
       updateDevicePanel()
@@ -1853,9 +1853,7 @@ export function mountStage(mountOptions: any) {
       getCamera: (visibilityTarget: any) => mountOptions.presentationCamera?.(visibilityTarget) || mountOptions.camera,
       getRevision: () => mountOptions.environmentRevision ?? mountOptions.sceneRevision,
     }),
-    cameraModelLookup = createCameraModelLookup(),
-    cameraViews = createCameraViews(mountOptions, {
-      findCamera: cameraModelLookup,
+    cameraViews = createLazyCameraViews(mountOptions, {
       isVisible: (cameraModel: any, localSphere: any) => animationVisibility.visible(cameraModel, { localSphere }),
       wake: wakeBackgroundAnimation,
     }),
@@ -1977,7 +1975,7 @@ export function mountStage(mountOptions: any) {
       isReflectionVisible: (modelItem: any) => animationVisibility.visible(modelItem, { reflected: true }),
     })
   }
-  const environmentScene = createEnvironmentScene({
+  const environmentScene = createLazyEnvironmentScene({
     THREE: three,
     prepareMaterials: () => mountOptions.prepareEnvironmentMaterials?.(),
     requestFrame: (environmentModelRoot: any = null) => {
@@ -1998,7 +1996,7 @@ export function mountStage(mountOptions: any) {
       wakeBackgroundAnimation()
     },
   }
-  const environmentAirflow = createEnvironmentAirflow(environmentAirflowOptions)
+  const environmentAirflow = createLazyEnvironmentAirflow(environmentAirflowOptions)
   mountOptions.setEnvironmentAirflow?.(environmentAirflow)
   // 设备类环境特效（喷雾 / 吸风 / 电脑屏幕）与气候气流分开：前者跟随通用设备绑定，后者只服务空调类实体；三者都在同一渲染帧循环里 tick。
   const deviceMistOptions = {
@@ -2011,7 +2009,7 @@ export function mountStage(mountOptions: any) {
   }
   const deviceMist = createDeviceMist(deviceMistOptions)
   mountOptions.setDeviceMist?.(deviceMist)
-  const rangehoodAirflow = createRangehoodAirflow({
+  const rangehoodAirflow = createLazyRangehoodAirflow({
     THREE: three,
     requestFrame: () => {
       mountOptions.requestRender?.()
@@ -2081,7 +2079,7 @@ export function mountStage(mountOptions: any) {
     getViewportSize: () => ({ width: element.clientWidth, height: element.clientHeight }),
     postMessage: postHostMessage,
   })
-  const screenOutlines = createScreenOutlines({
+  const screenOutlines = createLazyScreenOutlines({
       THREE: three,
       container: presentationLayerElement,
 
@@ -2090,7 +2088,7 @@ export function mountStage(mountOptions: any) {
       getObjectCamera: (screenOutlineObject: any) =>
         mountOptions.presentationCamera?.(screenOutlineObject) || mountOptions.camera,
     }),
-    editorSelectionOutlines = createScreenOutlines({
+    editorSelectionOutlines = createLazyScreenOutlines({
       THREE: three,
       container: presentationLayerElement,
       camera: mountOptions.camera,
@@ -2417,26 +2415,40 @@ export function mountStage(mountOptions: any) {
   const presenceHitLayerElement = createStageElement('div', 'i3d-presence-hit-layer')
   presenceHitLayerElement.setAttribute('aria-hidden', 'true')
   presentationLayerElement.append(presenceHitLayerElement)
-  const presenceHitBoxesByRectId = new Map()
-  let presenceHitClientRect: DOMRect | null = null
-  function layoutPresenceHitBoxes() {
-    if ((!ctx.isEditing || !ctx.isPresenceEditing) && !presenceHitBoxesByRectId.size) return
-    const hitRects =
-        ctx.isEditing && ctx.isPresenceEditing
-          ? presenceScene.hitRects(
-              mountOptions.camera,
-              canvasElement,
-              ctx.selectedSecurityKind === 'presence' ? ctx.options.security?.presenceSensors || [] : [],
-              ctx.mediaViewportSize,
-            )
-          : [],
-      activeHitRectIdSet = new Set(hitRects.map((hitRectEntry) => hitRectEntry.id)),
+  const presenceHitBoxesByRectId = new Map(),
+    presenceHitActiveIds = new Set<any>(),
+    presenceHitBoxStyleSignatures = new WeakMap<HTMLElement, string>()
+  let presenceHitClientRect: DOMRect | null = null,
+    presenceHitLayoutDirty = true,
+    presenceHitViewportSignature = ''
+  function layoutPresenceHitBoxes(force = false) {
+    const isPresenceHitEditing = ctx.isEditing && ctx.isPresenceEditing
+    if (!isPresenceHitEditing && !presenceHitBoxesByRectId.size) return
+    const viewportSignature = ctx.mediaViewportSize
+      ? ctx.mediaViewportSize.width + 'x' + ctx.mediaViewportSize.height
+      : ''
+    viewportSignature !== presenceHitViewportSignature &&
+      ((presenceHitViewportSignature = viewportSignature), (presenceHitLayoutDirty = true))
+    if (isPresenceHitEditing) {
+      if (!force && !presenceHitLayoutDirty) return
+      presenceHitLayoutDirty = false
+    }
+    const hitRects = isPresenceHitEditing
+        ? presenceScene.hitRects(
+            mountOptions.camera,
+            canvasElement,
+            ctx.selectedSecurityKind === 'presence' ? ctx.options.security?.presenceSensors || [] : [],
+            ctx.mediaViewportSize,
+          )
+        : [],
       boundingClientRect = presenceHitClientRect || (presenceHitClientRect = element.getBoundingClientRect()),
       presenceHitScaleX = ctx.mediaViewportSize ? boundingClientRect.width / ctx.mediaViewportSize.width : 1,
       presenceHitScaleY = ctx.mediaViewportSize ? boundingClientRect.height / ctx.mediaViewportSize.height : 1
+    presenceHitActiveIds.clear()
+    for (const hitRectEntry of hitRects) presenceHitActiveIds.add(hitRectEntry.id)
     if (presenceHitScaleX > 0 && presenceHitScaleY > 0) {
       for (const [staleHitRectId, staleHitBoxElement] of presenceHitBoxesByRectId)
-        activeHitRectIdSet.has(staleHitRectId) ||
+        presenceHitActiveIds.has(staleHitRectId) ||
           (staleHitBoxElement.remove(), presenceHitBoxesByRectId.delete(staleHitRectId))
       for (const layoutHitRect of hitRects) {
         let hitBoxElement = presenceHitBoxesByRectId.get(layoutHitRect.id)
@@ -2444,13 +2456,23 @@ export function mountStage(mountOptions: any) {
           ((hitBoxElement = createStageElement('div', 'i3d-presence-hit-box')),
           presenceHitBoxesByRectId.set(layoutHitRect.id, hitBoxElement),
           presenceHitLayerElement.append(hitBoxElement))
-        Object.assign(hitBoxElement.style, {
-          left: (layoutHitRect.left - boundingClientRect.left) / presenceHitScaleX - layoutHitRect.padding + 'px',
-          top: (layoutHitRect.top - boundingClientRect.top) / presenceHitScaleY - layoutHitRect.padding + 'px',
-          width: layoutHitRect.width / presenceHitScaleX + layoutHitRect.padding * 2 + 'px',
-          height: layoutHitRect.height / presenceHitScaleY + layoutHitRect.padding * 2 + 'px',
-          borderRadius: layoutHitRect.padding + 'px',
-        })
+        const leftValue =
+            (layoutHitRect.left - boundingClientRect.left) / presenceHitScaleX - layoutHitRect.padding + 'px',
+          topValue = (layoutHitRect.top - boundingClientRect.top) / presenceHitScaleY - layoutHitRect.padding + 'px',
+          widthValue = layoutHitRect.width / presenceHitScaleX + layoutHitRect.padding * 2 + 'px',
+          heightValue = layoutHitRect.height / presenceHitScaleY + layoutHitRect.padding * 2 + 'px',
+          radiusValue = layoutHitRect.padding + 'px',
+          styleSignature = leftValue + '|' + topValue + '|' + widthValue + '|' + heightValue + '|' + radiusValue
+        if (presenceHitBoxStyleSignatures.get(hitBoxElement) !== styleSignature) {
+          presenceHitBoxStyleSignatures.set(hitBoxElement, styleSignature)
+          Object.assign(hitBoxElement.style, {
+            left: leftValue,
+            top: topValue,
+            width: widthValue,
+            height: heightValue,
+            borderRadius: radiusValue,
+          })
+        }
       }
     }
   }
@@ -2494,6 +2516,7 @@ export function mountStage(mountOptions: any) {
       activeModule: ctx.activeModule,
       selectedSecurityKind: ctx.selectedSecurityKind,
     }
+    presenceHitLayoutDirty = true
     presenceScene.sync(
       presenceBindingList,
       ctx.deviceStates,
@@ -5090,7 +5113,7 @@ export function mountStage(mountOptions: any) {
       // 地面四边形跟相机走，否则水花会飘离地板
       weatherGround.sync()
       renderMarkerPositions()
-      layoutPresenceHitBoxes()
+      presenceHitLayoutDirty = true
       ;(cameraChanged || ctx.pageBehavior.hideIconsWhileRotating === true) && wakeSceneBackground()
     })
   cameraChangeUnsubscribe || controls.addEventListener('change', renderMarkerPositions)

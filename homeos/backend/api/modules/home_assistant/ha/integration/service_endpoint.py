@@ -24,6 +24,7 @@ from .service_contract import HAConnectorHost
 from .service_retry import (
     ENDPOINT_PRIORITY_GRACE_SECONDS,
     HA_ENDPOINT_RECHECK_SECONDS,
+    HISTORY_CACHE_MAX_POINTS,
     HISTORY_CACHE_SECONDS,
     LOGGER,
     TRANSLATION_CACHE_SECONDS,
@@ -286,12 +287,21 @@ class HAEndpointMixin(HAConnectorHost):
             await self.client_for(connection), entity_id, forecast_type
         )
 
+    def _prune_history_cache_locked(self, now: float, ttl_seconds: float, max_size: int) -> None:
+        """清理过期历史缓存并强制容量上限（调用方需持有 ``_history_cache_lock``）。"""
+        stale = [key for key, (cached_at, _points) in self._history_cache.items() if now - cached_at >= ttl_seconds]
+        for key in stale:
+            self._history_cache.pop(key, None)
+        while len(self._history_cache) > max_size:
+            self._history_cache.popitem(last = False)
+
     async def fetch_history(self, connection: HAConnection, entity_id: str, start_time: str, hours: int) -> list[dict[str, Any]]:
         """限制并短暂缓存历史数据读取，避免图表大量并发请求 HA。"""
         cache_key = (str(connection.id), str(entity_id), int(hours))
-        ttl_seconds, _ = self._history_cache_limits()
+        ttl_seconds, max_size = self._history_cache_limits()
         now = time.monotonic()
         async with self._history_cache_lock:
+            self._prune_history_cache_locked(now, ttl_seconds, max_size)
             cached = self._history_cache.get(cache_key)
             if cached and now - cached[0] < ttl_seconds:
                 self._history_cache.move_to_end(cache_key)
@@ -330,8 +340,13 @@ class HAEndpointMixin(HAConnectorHost):
             # 代不符：这次查询来自已经作废的缓存周期（停连 / 换连接），结果只回给调用方。
             if generation != self._history_generation:
                 return list(history)
-            self._history_cache[cache_key] = (time.monotonic(), list(history))
-            _, max_size = self._history_cache_limits()
-            while len(self._history_cache) > max_size:
-                self._history_cache.popitem(last = False)
+            now = time.monotonic()
+            ttl_seconds, max_size = self._history_cache_limits()
+            self._prune_history_cache_locked(now, ttl_seconds, max_size)
+            # 超长历史不写缓存，避免单条记录驻留体量失控（调用方仍拿到完整结果）。
+            if len(history) <= HISTORY_CACHE_MAX_POINTS:
+                self._history_cache[cache_key] = (now, list(history))
+                self._history_cache.move_to_end(cache_key)
+                while len(self._history_cache) > max_size:
+                    self._history_cache.popitem(last = False)
         return history

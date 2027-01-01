@@ -29,7 +29,6 @@ import {
 import { dashboardFontChoices } from '../../shared/dashboard-fonts'
 import { createDashboardFontSettings } from '../dashboard'
 import { createDayNightEditor, loadDayNightMaterialThemes, startColorSelection } from '../day-night-editor'
-import { createScreensaverEditor } from '../screensaver-editor'
 import { appearanceItems, effectivePopupTheme } from '../../shared/day-night/appearance'
 import { createUserImageUploader } from '../../shared/user-image-upload'
 import type { UserImageUploadState } from '../../shared/user-image-upload'
@@ -1474,32 +1473,6 @@ export function bootEditor(): void {
           pageSelectElement.value,
           { throwOnError: true },
         ),
-    })
-    editorCtx.screensaverEditor = createScreensaverEditor({
-      current: () => editorCtx.activeProject?.document,
-      previewStates: () =>
-        (editorCtx.editorMode === 'dashboard' ? editorCtx.dashboardPreviewRenderer : editorCtx.editorRenderer)?.states,
-      previewContainer: () =>
-        (editorCtx.editorMode === 'dashboard'
-          ? document.getElementById('dashboard-preview')
-          : editorCtx.editorRenderer?.container) || document.getElementById('dashboard-preview'),
-      apply: async (source, draft) => {
-        let stale = false
-        await mutateDocument(
-          (next: any) => {
-            if (source !== editorCtx.activeProject?.document) {
-              stale = true
-              return
-            }
-            next.screensaver = { ...draft }
-          },
-          pageSelectElement.value,
-          { throwOnError: true },
-        )
-        if (stale) return false
-        editorCtx.screensaverEditor?.sync()
-        return true
-      },
     })
     editorCanvasElement.addEventListener('pointerdown', (event: PointerEvent) => {
       if (editorCtx.editorMode !== 'edit' || !editorCtx.editorRenderer?.dayNightRuntime) return

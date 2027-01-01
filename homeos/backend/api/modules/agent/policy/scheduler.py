@@ -743,14 +743,16 @@ class AgentSchedulerService(NotificationBindingMixin):
             return []
         with self._session_factory() as session:
             rows = list(
-                session.execute(select(AgentScheduledTask).where(AgentScheduledTask.enabled.is_(True))).scalars()
+                session.execute(
+                    select(AgentScheduledTask).where(
+                        AgentScheduledTask.enabled.is_(True),
+                        AgentScheduledTask.next_run_at.is_not(None),
+                        AgentScheduledTask.next_run_at <= now,
+                    )
+                ).scalars()
             )
         out: list[dict[str, Any]] = []
         for row in rows:
-            if row.next_run_at is None:
-                continue
-            if row.next_run_at > now:
-                continue
             out.append(
                 {
                     "id": row.id,

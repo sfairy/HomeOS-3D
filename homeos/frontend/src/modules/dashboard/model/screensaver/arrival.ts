@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Ported from upstream 1.0.2 screensaver-arrival.js (SVG skyline renderer).
-export function drawArrival(x, r, p, i) {
+export function drawArrival(x, r, p, i, uid = 'hbss') {
   const V = (n, t, $, e = 1) => `<g transform="translate(${n} ${t}) scale(${e})">${$}</g>`,
     a = (n, t = 'none', $ = 'none', e = 1, c = 1) =>
       `<path d="${n}" fill="${t}" stroke="${$}" stroke-width="${e}" opacity="${c}"/>`,
@@ -12,7 +12,7 @@ export function drawArrival(x, r, p, i) {
     Z = (n) => Q(n) ** 2 * (3 - 2 * Q(n)),
     m = (n, t, $ = !1) => {
       const e = $ ? 'radialGradient' : 'linearGradient'
-      return `<${e} id="hbss-${n}" ${$ ? '' : 'x2="0" y2="1"'}>${t.map(([c, o, f = 1]) => `<stop offset="${c}" stop-color="${o}" stop-opacity="${f}"/>`).join('')}</${e}>`
+      return `<${e} id="${uid}-${n}" ${$ ? '' : 'x2="0" y2="1"'}>${t.map(([c, o, f = 1]) => `<stop offset="${c}" stop-color="${o}" stop-opacity="${f}"/>`).join('')}</${e}>`
     }
   let g = 11571,
     q
@@ -138,8 +138,8 @@ export function drawArrival(x, r, p, i) {
       t = r < 700 ? 371 : 281,
       $ = Math.max(18, Math.min(36, r * 0.034))
     return (
-      d(-r, -300, 3 * r, 1500, 'url(#hbss-sky)') +
-      v(r * 0.27, 517, r * 0.74, 409, 'url(#hbss-mist)') +
+      d(-r, -300, 3 * r, 1500, `url(#${uid}-sky)`) +
+      v(r * 0.27, 517, r * 0.74, 409, `url(#${uid}-mist)`) +
       E(
         u(Math.round(r / 6), (e) => {
           const c = M() * r,
@@ -151,8 +151,8 @@ export function drawArrival(x, r, p, i) {
           )
         }),
       ) +
-      v(n, t, $ * 4.3, $ * 4.3, 'url(#hbss-moonLight)') +
-      v(n, t, $, $, 'url(#hbss-silver)') +
+      v(n, t, $ * 4.3, $ * 4.3, `url(#${uid}-moonLight)`) +
+      v(n, t, $, $, `url(#${uid}-silver)`) +
       u(12, () =>
         a(
           `M${M() * r - 33} ${t + 10 + M() * 220}q77 -4 162 0q-95 2 -162 0`,
@@ -252,7 +252,7 @@ export function drawArrival(x, r, p, i) {
   }
   function I() {
     const n =
-      d(-200, 658, r + 400, 410, 'url(#hbss-lake)') +
+      d(-200, 658, r + 400, 410, `url(#${uid}-lake)`) +
       u(190, () => d(M() * r, 663 + M() ** 2 * 183, M() * 29 + 1, 0.6 + M() * 0.8, '#839db53d'))
     return p
       ? w(528, 102, i ? '#9cb9cb' : '#20374e', 119, 1.8) +
@@ -279,7 +279,7 @@ export function drawArrival(x, r, p, i) {
       n,
       t,
       d(-3, -3, $ + 6, o + 6, '#07111e', 0.8, '#526c84') +
-        d(0, 0, $, o, 'url(#hbss-coldPane)') +
+        d(0, 0, $, o, `url(#${uid}-coldPane)`) +
         f +
         a(`M${$ * 0.32} 0v${o}M${$ * 0.68} 0v${o}M0 ${o * 0.23}H${$}`, 'none', '#08111f', 2.5) +
         d(-6, o + 4, $ + 12, 4, '#111d2c', 0, '#607f9d') +
@@ -290,7 +290,7 @@ export function drawArrival(x, r, p, i) {
     const o = $ * (e + 27) + 16,
       f = o * 0.17
     let s =
-      d(n, t, o, 950 - t, 'url(#hbss-block)', 0, '#6083a3') +
+      d(n, t, o, 950 - t, `url(#${uid}-block)`, 0, '#6083a3') +
       a(`M${n + o} ${t}l${f} 12V950H${n + o}Z`, i ? '#243d54' : '#09121f', '#46647e', 1.2) +
       a(`M${n - 5} ${t - 6}h${o + 10}v8H${n - 5}Z`, '#101c2f', '#8faec7', 1.7) +
       d(n + o * 0.58, t - 27, o * 0.29, 21, '#0d1a2a', 0, '#7795b2')
@@ -331,13 +331,13 @@ export function drawArrival(x, r, p, i) {
       f = t + e * 0.5,
       s = t + n + 25
     return (
-      d(t + e * 0.53, $ - 13, n - e * 0.53, 868 - $, 'url(#hbss-block)', 0, '#7899ae') +
+      d(t + e * 0.53, $ - 13, n - e * 0.53, 868 - $, `url(#${uid}-block)`, 0, '#7899ae') +
       u(18, (b) => d(t + e * 0.54 + (b * (n - e * 0.54)) / 18, $ - 11, 1, 103, '#516e8959')) +
       a(`M${f} ${o}H${s - 64}L${s} ${$ - 13}H${f}Z`, '#0b1726', '#84a3b6', 1.8) +
       u(8, (b) => a(`M${f + (b * (s - 64 - f)) / 8} ${o}l64 ${$ - 13 - o}`, 'none', '#304969', 1)) +
       d(t + n * 0.8, o - 32, 26, 54, '#0a1623', 0, '#7899ae') +
       d(t + n * 0.8 - 3, o - 36, 32, 5, '#102031', 0, '#89a8c2') +
-      a(`M${t} 878V${$}L${f} ${o}L${t + e} ${$}V878Z`, 'url(#hbss-block)', '#80a0b6', 2) +
+      a(`M${t} 878V${$}L${f} ${o}L${t + e} ${$}V878Z`, `url(#${uid}-block)`, '#80a0b6', 2) +
       a(
         `M${t - 22} ${$ + 8}L${f} ${o - 14}l${e * 0.5 + 22} ${e * 0.48 + 22}l-9 8L${f} ${o}L${t - 13} ${$ + 16}Z`,
         '#071421',
@@ -374,11 +374,11 @@ export function drawArrival(x, r, p, i) {
         ${d(-500, -312.5, 1e3, 625, '#ffae50')}
         ${a('M-153 -313V313M153 -313V313M-500 -170H500', 'none', '#653a24', 21)}
         ${a('M-488 -312v624m975 0v-624', 'none', '#ffe59d', 21)}
-        ${v(0, 0, 1270, 1040, 'url(#hbss-glow)', 0.66)}
+        ${v(0, 0, 1270, 1040, `url(#${uid}-glow)`, 0.66)}
         ${d(-500, -312.5, 1e3, 625, 'none', 1, '#ffdd91')}
       </g>
     </g>
-    <g>${N()}${d(-150, 640, r + 300, 270, 'url(#hbss-inkFade)')}</g>`
+    <g>${N()}${d(-150, 640, r + 300, 270, `url(#${uid}-inkFade)`)}</g>`
   const j = Array.from(x.children).slice(1)
   return (n) => {
     const t = Z(n),

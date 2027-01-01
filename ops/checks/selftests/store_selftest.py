@@ -1169,7 +1169,7 @@ def _store_route_styles() -> None:
         check("vite dev 注入占位符一致", ROUTE_STYLES_PLACEHOLDER in vite_config)
         # 逐字比对两个片段（Python 常量就是它们拼起来的）。
         for fragment in (
-            '<link rel="stylesheet" href="/store-static/store-home.css" media="print" data-defer-style>',
+            '<link rel="stylesheet" href="/store-static/store-home.css" media="print" data-defer-style data-critical-style>',
             '<noscript><link rel="stylesheet" href="/store-static/store-home.css"></noscript>',
         ):
             check(f"vite dev 注入片段一致：{fragment[:42]}…", fragment in vite_config)

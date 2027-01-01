@@ -380,6 +380,9 @@ export async function openPresenceEditor({
     topViewTimerId: ReturnType<typeof setTimeout> | number = 0,
     hoverPoint: any = null,
     pendingSyncHandlers: any = []
+  const CHARACTER_PREVIEW_FRAME_INTERVAL_MS = 1000 / 30,
+    reducedMotionQuery = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'),
+    prefersReducedMotion = () => reducedMotionQuery?.matches === true
   const flushPendingEdits = () => {
       for (const syncHandler of pendingSyncHandlers) syncHandler()
     },
@@ -397,6 +400,7 @@ export async function openPresenceEditor({
       clearTimeout(topViewTimerId),
       interaction3dHandle?.(),
       ownerDocument.removeEventListener('visibilitychange', startCharacterAnimation),
+      reducedMotionQuery?.removeEventListener?.('change', startCharacterAnimation),
       characterWalker &&
         (disposeWalker(characterWalker.root),
         characterWalker.renderer.dispose(),
@@ -944,6 +948,7 @@ export async function openPresenceEditor({
     characterPreviewElement.setAttribute('aria-label', '人物行走预览')
     controlsPanel.append(characterPreviewElement)
     characterWalker && characterPreviewElement.append(characterWalker.renderer.domElement)
+    characterWalker && startCharacterAnimation()
     controlsPanel.append(
       createDomElement('p', (DESIGNS as any)[editingSensor.character]?.description || '', 'presence-note'),
     )
@@ -1178,35 +1183,59 @@ export async function openPresenceEditor({
   dialogElement.addEventListener('cancel', (cancelEvent: any) => {
     cancelEvent.preventDefault(), closeEditor()
   })
+  function renderCharacterPreviewFrame() {
+    if (!characterWalker || !selectedSensor) return
+    const walkerKey = selectedSensor.character + ':' + selectedSensor.color
+    appliedWalkerKey !== walkerKey &&
+      (disposeWalker(characterWalker.root),
+      (characterWalker.root = createWalker(
+        characterWalker.THREE,
+        selectedSensor.color === 'orange' ? 15376452 : 5421233,
+        selectedSensor.character,
+      )),
+      characterWalker.scene.add(characterWalker.root),
+      (appliedWalkerKey = walkerKey))
+  }
   function renderCharacterFrame(frameTimestamp: any) {
-    if (!(isClosed || ownerDocument.hidden)) {
+    if (isClosed || ownerDocument.hidden) {
+      animationFrameId = 0
+      return
+    }
+    if (prefersReducedMotion()) {
       if (characterWalker && selectedSensor) {
-        const walkerKey = selectedSensor.character + ':' + selectedSensor.color
-        appliedWalkerKey !== walkerKey &&
-          (disposeWalker(characterWalker.root),
-          (characterWalker.root = createWalker(
-            characterWalker.THREE,
-            selectedSensor.color === 'orange' ? 15376452 : 5421233,
-            selectedSensor.character,
-          )),
-          characterWalker.scene.add(characterWalker.root),
-          (appliedWalkerKey = walkerKey))
-        const frameDeltaSeconds = lastFrameTimestamp ? Math.min(0.1, (frameTimestamp - lastFrameTimestamp) / 1000) : 0
-        lastFrameTimestamp = frameTimestamp
-        walkerElapsed += frameDeltaSeconds
-        walkerDistance += frameDeltaSeconds * selectedSensor.speed * 12
-        animateWalker(characterWalker.root, walkerDistance, 1, walkerElapsed)
+        renderCharacterPreviewFrame()
+        animateWalker(characterWalker.root, 0, 0, 0)
         characterWalker.renderer.render(characterWalker.scene, characterWalker.camera)
       }
-      animationFrameId = requestAnimationFrame(renderCharacterFrame)
+      animationFrameId = 0
+      lastFrameTimestamp = 0
+      return
     }
+    if (characterWalker && selectedSensor) {
+      if (lastFrameTimestamp && frameTimestamp - lastFrameTimestamp < CHARACTER_PREVIEW_FRAME_INTERVAL_MS - 1) {
+        animationFrameId = requestAnimationFrame(renderCharacterFrame)
+        return
+      }
+      renderCharacterPreviewFrame()
+      const frameDeltaSeconds = lastFrameTimestamp ? Math.min(0.1, (frameTimestamp - lastFrameTimestamp) / 1000) : 0
+      lastFrameTimestamp = frameTimestamp
+      walkerElapsed += frameDeltaSeconds
+      walkerDistance += frameDeltaSeconds * selectedSensor.speed * 12
+      animateWalker(characterWalker.root, walkerDistance, 1, walkerElapsed)
+      characterWalker.renderer.render(characterWalker.scene, characterWalker.camera)
+    }
+    animationFrameId = requestAnimationFrame(renderCharacterFrame)
   }
   function startCharacterAnimation() {
     cancelAnimationFrame(animationFrameId)
+    animationFrameId = 0
     lastFrameTimestamp = 0
-    !ownerDocument.hidden && !isClosed && (animationFrameId = requestAnimationFrame(renderCharacterFrame))
+    if (ownerDocument.hidden || isClosed) return
+    if (prefersReducedMotion()) renderCharacterFrame(performance.now())
+    else animationFrameId = requestAnimationFrame(renderCharacterFrame)
   }
   ownerDocument.addEventListener('visibilitychange', startCharacterAnimation)
+  reducedMotionQuery?.addEventListener?.('change', startCharacterAnimation)
   dialogElement.showModal()
   renderSensorPanel()
   try {
@@ -1711,13 +1740,16 @@ export function createPresenceScene(sceneOptions: any, wakeFrameLoop = () => {},
     actor.shadow.material.opacity = 0.62 * targetOpacity
     hasDirtyReflections = true
   }
-  function measureActorBounds(measuredActor: any) {
-    const bounds = new sceneOptions.THREE.Box3()
-    measuredActor.root.updateWorldMatrix(true, true)
-    for (const childObject of measuredActor.root.children)
-      childObject !== measuredActor.shadow && bounds.expandByObject(childObject)
-    return bounds
+  const hitActorBounds = new sceneOptions.THREE.Box3(),
+    hitProjectionCorner = new sceneOptions.THREE.Vector3(),
+    reducedMotionQuery = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'),
+    prefersReducedMotion = () => sceneOptions.reducedMotion === true || reducedMotionQuery?.matches === true
+  const handleReducedMotionPreferenceChange = () => {
+    for (const placedActor of actorsByBindingId.values()) placeActor(placedActor)
+    sceneOptions.requestRender?.()
+    wakeFrameLoop()
   }
+  reducedMotionQuery?.addEventListener?.('change', handleReducedMotionPreferenceChange)
   const scratchFootPosition = new sceneOptions.THREE.Vector3()
   let cachedSceneModelRoot: any,
     cachedSceneRevision: any,
@@ -1807,12 +1839,14 @@ export function createPresenceScene(sceneOptions: any, wakeFrameLoop = () => {},
     const resolvedGroundY = resolveGroundHeight(pathSample, placedActor.floorId)
     placedActor.root.position.set(pathSample.x, resolvedGroundY, pathSample.z)
     placedActor.root.rotation.y = pathSample.heading
-    animateWalker(
-      placedActor.root,
-      (placedActor.distance / placedActor.size) * 12,
-      placedActor.preview ? 0 : 1,
-      elapsedSeconds,
-    )
+    if (prefersReducedMotion()) animateWalker(placedActor.root, 0, 0, 0)
+    else
+      animateWalker(
+        placedActor.root,
+        (placedActor.distance / placedActor.size) * 12,
+        placedActor.preview ? 0 : 1,
+        elapsedSeconds,
+      )
     placedActor.root.updateMatrixWorld(true)
     const groundOffsetY = Math.min(
       ...placedActor.root.userData.parts.legs.map(
@@ -1829,34 +1863,44 @@ export function createPresenceScene(sceneOptions: any, wakeFrameLoop = () => {},
     const hitCanvasRect = hitCanvasElement.getBoundingClientRect(),
       hitRects: any[] = []
     for (const [hitBindingId, hitActor] of actorsByBindingId) {
-      const hitBinding = sensorBindings.find((hitProbe: any) => hitProbe.id === hitBindingId)
+      let hitBinding: any = null
+      for (const hitProbe of sensorBindings)
+        if (hitProbe.id === hitBindingId) {
+          hitBinding = hitProbe
+          break
+        }
       if (!hitBinding?.clickToFocus || hitActor.exiting || hitActor.opacity <= 0) continue
-      const actorBounds = measureActorBounds(hitActor),
-        projectedCorners: any[] = []
-      for (const boundX of [actorBounds.min.x, actorBounds.max.x])
-        for (const boundY of [actorBounds.min.y, actorBounds.max.y])
-          for (const boundZ of [actorBounds.min.z, actorBounds.max.z])
-            projectedCorners.push(new sceneOptions.THREE.Vector3(boundX, boundY, boundZ).project(renderCamera))
-      if (projectedCorners.every((cornerPoint) => cornerPoint.z < -1 || cornerPoint.z > 1)) continue
-      const screenXList = projectedCorners.map(
-          (cornerForX) => hitCanvasRect.left + ((cornerForX.x + 1) * hitCanvasRect.width) / 2,
-        ),
-        screenYList = projectedCorners.map(
-          (cornerForY) => hitCanvasRect.top + ((1 - cornerForY.y) * hitCanvasRect.height) / 2,
-        ),
-        leftPx = Math.min(...screenXList),
-        topPx = Math.min(...screenYList),
-        widthPx = Math.max(...screenXList) - leftPx,
-        heightPx = Math.max(...screenYList) - topPx,
-        paddingPx = hitBinding.hitPadding ?? 8,
+      hitActor.root.updateWorldMatrix(true, true)
+      hitActorBounds.makeEmpty()
+      for (const childObject of hitActor.root.children)
+        childObject !== hitActor.shadow && hitActorBounds.expandByObject(childObject)
+      let hasCornerInDepth = false,
+        leftPx = Infinity,
+        topPx = Infinity,
+        rightPx = -Infinity,
+        bottomPx = -Infinity
+      for (const boundX of [hitActorBounds.min.x, hitActorBounds.max.x])
+        for (const boundY of [hitActorBounds.min.y, hitActorBounds.max.y])
+          for (const boundZ of [hitActorBounds.min.z, hitActorBounds.max.z]) {
+            hitProjectionCorner.set(boundX, boundY, boundZ).project(renderCamera)
+            if (hitProjectionCorner.z >= -1 && hitProjectionCorner.z <= 1) hasCornerInDepth = true
+            const screenX = hitCanvasRect.left + ((hitProjectionCorner.x + 1) * hitCanvasRect.width) / 2,
+              screenY = hitCanvasRect.top + ((1 - hitProjectionCorner.y) * hitCanvasRect.height) / 2
+            screenX < leftPx && (leftPx = screenX)
+            screenX > rightPx && (rightPx = screenX)
+            screenY < topPx && (topPx = screenY)
+            screenY > bottomPx && (bottomPx = screenY)
+          }
+      if (!hasCornerInDepth) continue
+      const paddingPx = hitBinding.hitPadding ?? 8,
         scaleX = layoutSize?.width > 0 ? hitCanvasRect.width / layoutSize.width : 1,
         scaleY = layoutSize?.height > 0 ? hitCanvasRect.height / layoutSize.height : 1
       hitRects.push({
         id: hitBindingId,
         left: leftPx,
         top: topPx,
-        width: widthPx,
-        height: heightPx,
+        width: rightPx - leftPx,
+        height: bottomPx - topPx,
         padding: paddingPx,
         scaleX: scaleX,
         scaleY: scaleY,
@@ -1994,7 +2038,9 @@ export function createPresenceScene(sceneOptions: any, wakeFrameLoop = () => {},
       hasSceneChanges && (sceneOptions.requestRender?.(), wakeFrameLoop())
     },
     tick(deltaSeconds: any) {
-      const stepSeconds = Math.max(0, Math.min(0.1, Number(deltaSeconds) || 0))
+      if (typeof document !== 'undefined' && document.hidden) return false
+      const stepSeconds = Math.max(0, Math.min(0.1, Number(deltaSeconds) || 0)),
+        isReducedMotion = prefersReducedMotion()
       elapsedSeconds += stepSeconds
       let shouldRender = false
       for (const trackedBindingId of actorsByBindingId.keys())
@@ -2018,6 +2064,7 @@ export function createPresenceScene(sceneOptions: any, wakeFrameLoop = () => {},
           continue
         }
         tickedActor.preview ||
+          isReducedMotion ||
           stepSeconds === 0 ||
           ((tickedActor.distance = (tickedActor.distance + stepSeconds * tickedActor.speed) % tickedActor.path.length),
           placeActor(tickedActor),
@@ -2025,7 +2072,7 @@ export function createPresenceScene(sceneOptions: any, wakeFrameLoop = () => {},
       }
       let isAnimating = false
       for (const trackedActor of actorsByBindingId.values())
-        if (!trackedActor.preview || trackedActor.opacity !== 1) {
+        if (trackedActor.opacity !== 1 || (!trackedActor.preview && !isReducedMotion)) {
           isAnimating = true
           break
         }
@@ -2101,6 +2148,7 @@ export function createPresenceScene(sceneOptions: any, wakeFrameLoop = () => {},
       return paddingHits.sort((firstHit, secondHit) => firstHit.distance - secondHit.distance)[0]?.id || null
     },
     dispose() {
+      reducedMotionQuery?.removeEventListener?.('change', handleReducedMotionPreferenceChange)
       for (const disposedBindingId of actorsByBindingId.keys()) removeActor(disposedBindingId)
       progressByBindingId.clear()
       flushReflectionFloors()

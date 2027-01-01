@@ -1,10 +1,8 @@
 <script setup lang="ts">
 /** 账号面板：列表 + 编辑。 */
 
-import { computed, reactive, ref } from "vue";
+import { reactive, ref } from "vue";
 import { useRouter } from "vue-router";
-import { AdminTabItem } from "@store/modules/admin/shared/composables/use-admin-tabs";
-import { useAdminTabs } from "@store/modules/admin/shared/composables/use-admin-tabs";
 import PanelHead from "@store/modules/admin/shared/components/PanelHead.vue";
 import AdminTabs from "@store/modules/admin/shared/components/AdminTabs.vue";
 import DataTable from "@store/modules/admin/shared/components/DataTable.vue";
@@ -14,6 +12,7 @@ import { asListItems, errorMessage } from "@store/core/model/store-types";
 import { useToastStore } from "@store/core/utils/toast";
 import { useConfirmStore } from "@store/core/utils/confirm";
 import { useAdminDialogsStore } from "@store/modules/admin/shared/model/dialogs";
+import { useAdminList } from "@store/modules/admin/shared/composables/use-admin-list";
 import { num } from "@store/modules/admin/shared/model/format";
 import { isPasswordPolicyCompliant, PASSWORD_POLICY_MESSAGE } from "@homeos/shared/security/password-policy";
 
@@ -47,20 +46,7 @@ const confirm = useConfirmStore();
 const dialogs = useAdminDialogsStore();
 
 const table = ref<InstanceType<typeof DataTable> | null>(null);
-const keyword = ref("");
 const role = ref("");
-const status = ref("");
-
-const params = computed<Record<string, string>>(() => {
-  const next: Record<string, string> = {};
-  if (keyword.value.trim()) next.keyword = keyword.value.trim();
-  if (role.value) next.role = role.value;
-  if (status.value) next.status_filter = status.value;
-  return next;
-});
-
-const editorOpen = ref(false);
-const saving = ref(false);
 
 const draft = reactive({
   id: "",
@@ -72,24 +58,18 @@ const draft = reactive({
   emailVerified: false,
 });
 
-const tabs = computed<AdminTabItem[]>(() => [
-  { key: "list", label: "账号列表" },
-  { key: "form", label: "编辑账号", hidden: !editorOpen.value },
-]);
-
-const { active, pick, reveal } = useAdminTabs("accounts", tabs);
-
-function reload() {
-  // 保留当前页：删除 / 保存 / 手动刷新不应把管理员踢回第 1 页（`search()` 会 offset=0）。
-  return table.value?.reload();
-}
-
-function reset() {
-  keyword.value = "";
-  role.value = "";
-  status.value = "";
-  void reload();
-}
+const { keyword, status, params, editorOpen, saving, reload, reset, closeEditor, tabs, active, pick, reveal } =
+  useAdminList({
+    table,
+    tabKey: "accounts",
+    listLabel: "账号列表",
+    formLabel: "编辑账号",
+    initialStatusFromRoute: false,
+    extraParams: (): Record<string, string> => (role.value ? { role: role.value } : {}),
+    onReset: () => {
+      role.value = "";
+    },
+  });
 
 function openEditor(account: Account) {
   draft.id = account.id;
@@ -101,10 +81,6 @@ function openEditor(account: Account) {
   draft.emailVerified = Boolean(account.emailVerifiedAt);
   editorOpen.value = true;
   reveal("form");
-}
-
-function closeEditor() {
-  editorOpen.value = false;
 }
 
 async function save() {
