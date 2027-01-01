@@ -16,9 +16,11 @@ const DASHBOARD_SKIP_DERIVED_DOMAINS = new Set([
   'image',
 ])
 
-/** 派生 patch 引用：仅包含 entity_id。 */
+/** 派生 patch 引用：携带实体 ID 与可选的成员变更信息（old/new 实体）。 */
 interface DerivedPatchRef {
   entity_id: string
+  oldEntity?: unknown
+  newEntity?: unknown
 }
 
 let activeRoutePath = '/'
@@ -103,23 +105,59 @@ export function filterDerivedPatchesForRoute(
   return changes
 }
 
+function entityDeviceId(value: unknown): unknown {
+  const attrs = (value as { attributes?: Record<string, unknown> } | null | undefined)?.attributes
+  return attrs?.device_id
+}
+
 /**
- * 递增变更涉及域的纪元值。
+ * 判断一次 patch 是否改变实体成员结构。
+ * 包括实体首次出现/被移除，以及设备归属 device_id 改变（设备详情分组索引依赖它）。
+ */
+export function isEntityMembershipChange(change: DerivedPatchRef): boolean {
+  const had = change.oldEntity != null
+  const has = change.newEntity != null
+  if (had !== has) return had || has
+  if (had && has && entityDeviceId(change.oldEntity) !== entityDeviceId(change.newEntity)) return true
+  return false
+}
+
+/**
+ * 递增变更涉及域的纪元值，并区分“成员增删”与“状态更新”。
  *
- * 用于派生分片的失效判定：纪元变化时说明该域有增量变更，
- * 依赖该域派生数据的视图需要重新计算。
+ * 用于派生分片的失效判定：
+ * - domainEpochs：该域任意状态/成员变化时递增一次（同一批次内去重）。
+ * - membershipEpochs：仅当实体首次出现或被移除时递增。
+ * - 返回本批次是否发生了成员变更。
  *
  * @param domainEpochs 域纪元 Map（会被原地修改）。
  * @param changes 派生 patch 引用数组。
+ * @param membershipEpochs 可选的域成员纪元 Map。
+ * @returns 是否发生成员增删。
  */
-export function bumpDomainEpochs(domainEpochs: Map<string, number>, changes: DerivedPatchRef[]): void {
-  if (!changes?.length) return
+export function bumpDomainEpochs(
+  domainEpochs: Map<string, number>,
+  changes: DerivedPatchRef[],
+  membershipEpochs?: Map<string, number>,
+): boolean {
+  if (!changes?.length) return false
+  const touchedDomains = new Set<string>()
+  const membershipDomains = new Set<string>()
   for (let i = 0; i < changes.length; i++) {
-    const id = changes[i]?.entity_id
+    const change = changes[i]
+    const id = change?.entity_id
     if (!id) continue
     const domain = getEntityDomain(id)
+    touchedDomains.add(domain)
+    if (membershipEpochs && isEntityMembershipChange(change)) membershipDomains.add(domain)
+  }
+  for (const domain of touchedDomains) {
     domainEpochs.set(domain, (domainEpochs.get(domain) || 0) + 1)
   }
+  for (const domain of membershipDomains) {
+    membershipEpochs!.set(domain, (membershipEpochs!.get(domain) || 0) + 1)
+  }
+  return membershipDomains.size > 0
 }
 
 /** collectIndexedEntityIds 的选项。 */

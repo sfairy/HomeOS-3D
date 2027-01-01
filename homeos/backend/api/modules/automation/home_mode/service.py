@@ -235,11 +235,11 @@ class HomeModeService:
             logger.debug("写入模式回落截止时间失败: %s", mode_id, exc_info=True)
         return float(minutes)
 
-    def _clear_settle_deadline(self, mode_id: str | None) -> None:
+    async def _clear_settle_deadline(self, mode_id: str | None) -> None:
         if not mode_id:
             return
         try:
-            delete_runtime_kv(self._session_factory, self._settle_deadline_key(str(mode_id)))
+            await run_db(delete_runtime_kv, self._session_factory, self._settle_deadline_key(str(mode_id)))
         except Exception:
             logger.debug("清理模式回落截止时间失败: %s", mode_id, exc_info=True)
 
@@ -250,7 +250,7 @@ class HomeModeService:
             async with self._transition_lock:
                 result = await settle_home_mode(self._activate_state, self._deps, mode_id)
             if isinstance(result, dict) and result.get("settled"):
-                self._clear_settle_deadline(mode_id)
+                await self._clear_settle_deadline(mode_id)
                 await self._notify("info", str(result.get("message") or "模式已自动回落"), "home-mode")
         except asyncio.CancelledError:
             raise
@@ -652,7 +652,7 @@ class HomeModeService:
         # 过渡模式（如「回家」，settleMinutes > 0）安排一次自动回落：到期只清激活标记、不还原设备 —— 进门开的灯不该因为模式结束而关掉。
         if view.get("active"):
             if not view.get("alreadyActive"):
-                self._clear_settle_deadline(mode_id)
+                await self._clear_settle_deadline(mode_id)
             await self._schedule_settle(await self.find_one_async(mode_id))
         return result
 
@@ -668,7 +668,7 @@ class HomeModeService:
     async def deactivate(self, mode_id: str | None = None, *, force: bool = False) -> HomeModeDeactivateResult:
         # 先撤回落定时器：用户主动退出后不该再有一次「自动回落」通知。
         self._cancel_settle(mode_id)
-        self._clear_settle_deadline(mode_id)
+        await self._clear_settle_deadline(mode_id)
         async with self._transition_lock:
             return await deactivate_home_mode(self._activate_state, self._deps, mode_id, force=force)
 

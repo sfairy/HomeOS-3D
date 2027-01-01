@@ -75,7 +75,7 @@ async def list_command_cache(
     cache = getattr(request.app.state, "agent_command_cache", None)
     if cache is None:
         raise _missing("命令缓存")
-    return {"items": await run_db(cache.list_commands, _actor_id(user), limit)}
+    return {"items": await cache.list_commands_async(_actor_id(user), limit)}
 
 
 @router.delete("/command-cache")
@@ -90,7 +90,7 @@ async def delete_command_cache(
         raise _missing("命令缓存")
     if not str(key or "").strip():
         raise BusinessException(ErrorCode.VALIDATION_FAILED, "key 不能为空")
-    return {"ok": await run_db(cache.delete_command, _actor_id(user), key)}
+    return {"ok": await cache.delete_command_async(_actor_id(user), key)}
 
 
 @router.get("/intent/replay")

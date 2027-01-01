@@ -290,6 +290,41 @@ def reward_points_for(order: Order, rate_percent: float) -> int:
     return money.apply_rate_floor_cents(net_cents, rate_percent)
 
 
+def referral_reward_ineligibility(
+    session: Session,
+    *,
+    order: Order,
+    rate_percent: float,
+    enabled: bool,
+) -> tuple[str, bool] | None:
+    """判断订单邀请奖励是否当前不可发。
+
+    返回 ``(reason, retryable)``；可发放时返回 ``None``。
+    ``retryable=False`` 表示永久不满足资格（缺账号/缺推荐人/自邀），
+    调用方应标记终态，后续巡检不再重复查询；
+    ``retryable=True`` 表示暂时不满足（推荐人停用、奖励为 0），按退避窗口重试。
+    """
+    if not enabled:
+        return ("referral_disabled", True)
+    if not order.account_id:
+        return ("buyer_missing", False)
+    buyer = session.get(Account, order.account_id)
+    if buyer is None:
+        return ("buyer_missing", False)
+    if not buyer.referred_by_account_id:
+        return ("no_referrer", False)
+    referrer = session.get(Account, buyer.referred_by_account_id)
+    if referrer is None:
+        return ("referrer_missing", False)
+    if is_self_referral(session, referrer, buyer):
+        return ("self_referral", False)
+    if not referrer.is_active:
+        return ("referrer_inactive", True)
+    if reward_points_for(order, rate_percent) <= 0:
+        return ("zero_reward", True)
+    return None
+
+
 def grant_order_reward(
     session: Session,
     *,
@@ -300,24 +335,29 @@ def grant_order_reward(
     """订单履约成功后给邀请人记奖励。返回**实际发放的积分（厘）**。"""
     if order.referral_reward_points_centi:
         return int(order.referral_reward_points_centi)
-    if not enabled or not order.account_id:
+    ineligibility = referral_reward_ineligibility(
+        session,
+        order=order,
+        rate_percent=rate_percent,
+        enabled=enabled,
+    )
+    if ineligibility is not None:
+        reason, _retryable = ineligibility
+        if reason == "self_referral" and order.account_id:
+            buyer = session.get(Account, order.account_id)
+            referrer = session.get(Account, buyer.referred_by_account_id) if buyer else None
+            logger.warning(
+                "检测到自邀并跳过奖励 buyer=%s referrer=%s order=%s",
+                buyer.email if buyer else "?",
+                referrer.email if referrer else "?",
+                order.order_no,
+            )
         return 0
+
     buyer = session.get(Account, order.account_id)
-    if buyer is None or not buyer.referred_by_account_id:
-        return 0
-
+    assert buyer is not None
     referrer = session.get(Account, buyer.referred_by_account_id)
-    if referrer is None or not referrer.is_active:
-        return 0
-    if is_self_referral(session, referrer, buyer):
-        logger.warning(
-            "检测到自邀并跳过奖励 buyer=%s referrer=%s order=%s",
-            buyer.email,
-            referrer.email,
-            order.order_no,
-        )
-        return 0
-
+    assert referrer is not None
     points_centi = reward_points_for(order, rate_percent)
     if points_centi <= 0:
         return 0

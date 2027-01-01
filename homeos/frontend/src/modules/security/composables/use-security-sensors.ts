@@ -166,11 +166,45 @@ export function useSecuritySensors() {
   // 危险传感器绑定映射：entity_id -> HazardSensorKind
   const hazardBindingMap = computed(() => buildHazardBindingMap(layoutStore.layoutConfig.haConfig || {}))
 
+  type SecuritySensorItem = {
+    entity_id: string
+    name: string
+    domain: string
+    alert: boolean
+    type: string
+    label: string
+    order: number
+    iconComp: typeof Flame
+    iconColor: string
+    css: string
+    bound: boolean
+    offline: boolean
+  }
+  type SensorRowCacheEntry = {
+    entity: unknown
+    bound: boolean
+    boundKind: HazardSensorKind | undefined
+    row: SecuritySensorItem
+  }
+
+  // 候选 ID 集合缓存：仅随传感器域成员增删或危险绑定变更重建，状态批次不再扫描全量实体表。
+  let lastCandidateMembershipKey = ''
+  let lastCandidateBindingMap: Map<string, HazardSensorKind> | null = null
+  let candidateIds: string[] = []
+  let candidateExplicitBound = new Map<string, boolean>()
+  // 排序缓存：成员/绑定/名称/分类稳定时复用上一轮顺序，避免每个状态批次 O(n log n)。
+  const c_collator = new Intl.Collator('zh-CN')
+  let cachedSortedIds: string[] = []
+  let cachedSortMeta = new Map<string, { name: string; order: number; bound: boolean }>()
+  const sensorRowCache = new Map<string, SensorRowCacheEntry>()
+
   // 全量传感器列表：绑定优先，未绑定按关键字分类
   const allSensors = computed(() => {
-    // 触发传感器 domain 与 haConfig 的响应式依赖
+    // 触发传感器 domain 纪元、成员纪元与 haConfig 的响应式依赖
     void entitiesStore.getDomainEpoch('binary_sensor')
     void entitiesStore.getDomainEpoch('sensor')
+    void entitiesStore.getDomainMembershipEpoch?.('binary_sensor')
+    void entitiesStore.getDomainMembershipEpoch?.('sensor')
     void layoutStore.layoutConfig.haConfig
 
     const bindingMap = hazardBindingMap.value
@@ -193,10 +227,45 @@ export function useSecuritySensors() {
       return info
     }
 
-    // 去重集合：避免同一实体被绑定与未绑定两次计入
+    const membershipKey = `${entitiesStore.getDomainMembershipEpoch?.('binary_sensor') ?? 0}:${
+      entitiesStore.getDomainMembershipEpoch?.('sensor') ?? 0
+    }`
+    if (membershipKey !== lastCandidateMembershipKey || lastCandidateBindingMap !== bindingMap) {
+      lastCandidateMembershipKey = membershipKey
+      lastCandidateBindingMap = bindingMap
+      const seen = new Set<string>()
+      const ids: string[] = []
+      const explicitBound = new Map<string, boolean>()
+      // 绑定传感器始终参与候选（即使实体离线/缺失），确保离线占位不下沉。
+      for (const eid of bindingMap.keys()) {
+        if (!eid || seen.has(eid)) continue
+        seen.add(eid)
+        ids.push(eid)
+        explicitBound.set(eid, true)
+      }
+      // 未绑定候选包含该域全部实体 ID（含 unavailable），可用性变化由状态纪元触发重算时再过滤，
+      // 避免实体从 unavailable 恢复可用却不在候选缓存里。
+      for (const eid of Object.keys(raw)) {
+        const domain = getEntityDomain(eid)
+        if (domain !== 'binary_sensor' && domain !== 'sensor') continue
+        if (seen.has(eid)) continue
+        seen.add(eid)
+        ids.push(eid)
+        explicitBound.set(eid, false)
+      }
+      candidateIds = ids
+      candidateExplicitBound = explicitBound
+      for (const id of [...sensorRowCache.keys()]) {
+        if (!seen.has(id)) sensorRowCache.delete(id)
+      }
+      cachedSortedIds = []
+      cachedSortMeta = new Map()
+    }
+
     const seen = new Set<string>()
-    const list: Array<{
+    const resolved: Array<{
       entity_id: string
+      entity: (typeof raw)[string]
       name: string
       domain: string
       alert: boolean
@@ -208,64 +277,123 @@ export function useSecuritySensors() {
       css: string
       bound: boolean
       offline: boolean
+      boundKind: HazardSensorKind | undefined
     }> = []
 
     /**
-     * 推送一个传感器到列表
+     * 解析一个传感器候选
      * @param eid 实体 ID
-     * @param bound 是否为已绑定传感器
+     * @param bound 是否显式绑定
      */
-    function pushSensor(eid: string, bound: boolean) {
+    function resolveSensor(eid: string, bound: boolean) {
       if (!eid || seen.has(eid)) return
       seen.add(eid)
       const entity = raw[eid]
-      // 离线判定：实体不存在或状态为 unavailable
       const offline = !entity || entity.state === 'unavailable'
+      // 未绑定离线传感器跳过，避免列表过长
+      if (!bound && offline) return
       const { name, sensor } = sensorInfoFor(eid, entity)
-      // 绑定传感器优先用绑定类型分类，否则按关键字分类
       const boundKind = bindingMap.get(eid)
       const cls = boundKind ? classifyBoundHazard(boundKind) : sensor
       // 未分类传感器跳过
       if (!cls) return
-      const isAlert = entity ? isSensorAlertState(entity.state) : false
-      list.push({
+      resolved.push({
         entity_id: eid,
+        entity,
         name,
         domain: getEntityDomain(eid),
-        alert: isAlert,
+        alert: entity ? isSensorAlertState(entity.state) : false,
         type: cls.type,
         label: sensorLabel(cls.type),
         order: cls.order,
         iconComp: cls.iconComp,
         iconColor: cls.iconColor,
         css: cls.css,
-        // 绑定标记：显式传入或通过 bindingMap 命中
         bound: bound || !!boundKind,
         offline,
+        boundKind,
       })
     }
 
-    // 先推送所有绑定传感器，确保排序靠前
-    for (const eid of bindingMap.keys()) pushSensor(eid, true)
-
-    // 再推送未绑定的可用传感器
-    // 直接扫描实体快照：binary_sensor/sensor 域 epoch 已覆盖其增删改，
-    // 不依赖 domainEntityIndex 的异步刷新，避免短暂漏掉新建实体。
-    for (const eid of Object.keys(raw)) {
-      const domain = getEntityDomain(eid)
-      if (domain !== 'binary_sensor' && domain !== 'sensor') continue
-      const entity = raw[eid]
-      // 跳过离线传感器，避免列表过长
-      if (!entity || entity.state === 'unavailable') continue
-      pushSensor(eid, false)
+    for (const eid of candidateIds) {
+      resolveSensor(eid, candidateExplicitBound.get(eid) === true)
     }
 
-    // 排序：绑定优先 > 类型顺序 > 名称（中文 localeCompare）
-    return list.sort((a, b) => {
-      if (a.bound !== b.bound) return a.bound ? -1 : 1
-      if (a.order !== b.order) return a.order - b.order
-      return a.name.localeCompare(b.name, 'zh-CN')
-    })
+    // 仅当成员/名称/分类/绑定排序键变化时才重新排序
+    let orderDirty = resolved.length !== cachedSortedIds.length
+    if (!orderDirty) {
+      const cachedIdSet = new Set(cachedSortedIds)
+      for (let i = 0; i < resolved.length; i++) {
+        const item = resolved[i]
+        const prev = cachedSortMeta.get(item.entity_id)
+        if (
+          !prev ||
+          prev.name !== item.name ||
+          prev.order !== item.order ||
+          prev.bound !== item.bound ||
+          !cachedIdSet.has(item.entity_id)
+        ) {
+          orderDirty = true
+          break
+        }
+      }
+    }
+    if (orderDirty) {
+      resolved.sort((a, b) => {
+        if (a.bound !== b.bound) return a.bound ? -1 : 1
+        if (a.order !== b.order) return a.order - b.order
+        return c_collator.compare(a.name, b.name)
+      })
+      cachedSortedIds = resolved.map((item) => item.entity_id)
+      const nextMeta = new Map<string, { name: string; order: number; bound: boolean }>()
+      for (const item of resolved) {
+        nextMeta.set(item.entity_id, { name: item.name, order: item.order, bound: item.bound })
+      }
+      cachedSortMeta = nextMeta
+    } else {
+      const byId = new Map(resolved.map((item) => [item.entity_id, item]))
+      resolved.length = 0
+      for (const id of cachedSortedIds) {
+        const item = byId.get(id)
+        if (item) resolved.push(item)
+      }
+    }
+
+    const list: SecuritySensorItem[] = []
+    for (const item of resolved) {
+      const cached = sensorRowCache.get(item.entity_id)
+      if (
+        cached &&
+        cached.entity === item.entity &&
+        cached.bound === item.bound &&
+        cached.boundKind === item.boundKind
+      ) {
+        list.push(cached.row)
+        continue
+      }
+      const row: SecuritySensorItem = {
+        entity_id: item.entity_id,
+        name: item.name,
+        domain: item.domain,
+        alert: item.alert,
+        type: item.type,
+        label: item.label,
+        order: item.order,
+        iconComp: item.iconComp,
+        iconColor: item.iconColor,
+        css: item.css,
+        bound: item.bound,
+        offline: item.offline,
+      }
+      sensorRowCache.set(item.entity_id, {
+        entity: item.entity,
+        bound: item.bound,
+        boundKind: item.boundKind,
+        row,
+      })
+      list.push(row)
+    }
+    return list
   })
   // 告警数：排除已确认的告警
   const alertCount = computed(

@@ -463,7 +463,7 @@ class DatabaseRetentionService:
     async def _run_full_cleanup(self) -> dict[str, Any]:
         """完整一轮清理：DB 分批删除（线程）+ 磁盘维护钩子。"""
         result = await asyncio.to_thread(self.run_cleanup)
-        self._persist_cleanup_stats(result)
+        await asyncio.to_thread(self._persist_cleanup_stats, result)
         # 磁盘维护失败绝不能影响「数据库都清完了」这个结果：单独兜住异常并只记日志，否则一轮墓碑回收的 OSError 会让面板上的清理统计整轮丢失。
         for hook in self._maintenance_hooks:
             try:

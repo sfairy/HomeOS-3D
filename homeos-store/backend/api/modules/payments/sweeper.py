@@ -5,9 +5,9 @@ from __future__ import annotations
 import logging
 import threading
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import and_, func, or_, select
 
 from .reconcile import SweepResult, reconcile_due_orders
 from ..operations import incidents
@@ -199,82 +199,185 @@ def sweep_status() -> dict:
 
 MAX_FULFILLMENT_RETRIES = 5
 
+#: 邀请奖励暂时不满足资格时的退避重试参数：避免每轮巡检重复撞同一批订单，恢复资格后仍可补发。
+REFERRAL_REWARD_BASE_BACKOFF_SECONDS = 60
+REFERRAL_REWARD_MAX_BACKOFF_SECONDS = 6 * 60 * 60
+
+
+def _referral_retry_backoff_seconds(attempts: int) -> int:
+    exponent = max(0, min(10, int(attempts) - 1))
+    return min(REFERRAL_REWARD_MAX_BACKOFF_SECONDS, REFERRAL_REWARD_BASE_BACKOFF_SECONDS * (2**exponent))
+
 
 def _retry_failed_fulfillments(database: Database, settings: StoreSettings, *, limit: int = 10) -> int:
     """自动重试「已收款但发码失败」的订单，返回本轮成功的笔数。
 
     履约失败是死胡同：入账时异常被刻意吞掉（支付宝会无限重推），订单推到 fulfillment_failed 后没人会再碰它 —— 钱收了、码没发、买家只在页面上看到「已支付，正在人工处理」。
+
+    手工履约订单在 SQL 中直接排除，并用 (paid_at, id) keyset 分页推进，
+    避免大量不可处理的历史订单长期占满前 N 条、饿死后面的自动履约失败订单。
     """
     recovered = 0
+    quota = max(1, int(limit))
+    processed = 0
+    cursor_paid: datetime | None = None
+    cursor_id: str | None = None
     with database.session() as session:
         setting = site_config.get_setting(session)
-        orders = list(
-            session.scalars(
+        while processed < quota:
+            stmt = (
                 select(Order)
                 .where(Order.status == "fulfillment_failed")
                 .where(Order.fulfillment_attempts < MAX_FULFILLMENT_RETRIES)
-                .order_by(Order.paid_at.asc())
-                .limit(max(1, int(limit)))
+                .where(func.coalesce(Order.fulfillment_mode, "automatic") != "manual")
             )
-        )
-        for order in orders:
-            if order.fulfillment_mode == "manual":
-                continue
-            # 次数在 ORM 对象上累加并在起保存点之前落库：begin_nested 的自动 flush 发生在保存点内部，履约失败回滚时次数会一起回滚。
-            order.fulfillment_attempts = int(order.fulfillment_attempts or 0) + 1
-            session.flush()
-            try:
-                with session.begin_nested():
-                    fulfill.fulfill_order(session, order=order, setting=setting)
-            except Exception as error:
-                incidents.note("fulfillment.retry", order_no=order.order_no, error=error)
-                logger.warning("履约重试仍失败 order=%s：%s", order.order_no, error)
+            if cursor_paid is not None:
+                stmt = stmt.where(
+                    or_(
+                        Order.paid_at > cursor_paid,
+                        and_(Order.paid_at == cursor_paid, Order.id > cursor_id),
+                    )
+                )
+            elif cursor_id is not None:
+                stmt = stmt.where(and_(Order.paid_at.is_(None), Order.id > cursor_id))
+            orders = list(
+                session.scalars(
+                    stmt.order_by(Order.paid_at.asc(), Order.id.asc()).limit(quota - processed)
+                )
+            )
+            if not orders:
+                break
+            for order in orders:
+                if processed >= quota:
+                    break
+                cursor_paid = order.paid_at
+                cursor_id = order.id
+                if order.fulfillment_mode == "manual":
+                    # SQL 已过滤；这里只防御历史脏值，跳过的订单不计入本轮配额，keyset 继续向后推进。
+                    continue
+                processed += 1
+                # 次数在 ORM 对象上累加并在起保存点之前落库：begin_nested 的自动 flush 发生在保存点内部，履约失败回滚时次数会一起回滚。
+                order.fulfillment_attempts = int(order.fulfillment_attempts or 0) + 1
+                session.flush()
+                try:
+                    with session.begin_nested():
+                        fulfill.fulfill_order(session, order=order, setting=setting)
+                except Exception as error:
+                    incidents.note("fulfillment.retry", order_no=order.order_no, error=error)
+                    logger.warning("履约重试仍失败 order=%s：%s", order.order_no, error)
+                    session.refresh(order)
+                    continue
                 session.refresh(order)
-                continue
-            session.refresh(order)
-            recovered += 1
-            logger.warning("履约失败订单已自动补发 order=%s status=%s", order.order_no, order.status)
+                recovered += 1
+                logger.warning("履约失败订单已自动补发 order=%s status=%s", order.order_no, order.status)
     return recovered
 
 
 def _retry_failed_referral_rewards(database: Database, *, limit: int = 10) -> int:
-    """履约成功但邀请奖励发放失败的订单再试一次。"""
+    """履约成功但邀请奖励未发放的订单再试一次。
+
+    永久不满足资格（缺推荐人 / 自邀）的订单记录 skip_reason 后退出重试集；
+    暂时不满足（推荐人停用 / 奖励为 0）或异常订单按退避时间重试，不再每轮重复撞同一批前 N 条。
+    """
     recovered = 0
+    quota = max(1, int(limit))
+    processed = 0
+    cursor_fulfilled: datetime | None = None
+    cursor_id: str | None = None
+    now = utcnow()
     with database.session() as session:
         setting = site_config.get_setting(session)
         if not setting.referral_enabled:
             return 0
-        orders = list(
-            session.scalars(
+        while processed < quota:
+            stmt = (
                 select(Order)
                 .join(Account, Account.id == Order.account_id)
                 .where(Order.status.in_(("fulfilled", "partially_refunded")))
                 .where(Order.referral_reward_points_centi == 0)
                 .where(Order.amount_cents > Order.refund_amount_cents)
                 .where(Account.referred_by_account_id.is_not(None))
-                .order_by(Order.fulfilled_at.asc())
-                .limit(max(1, int(limit)))
-            )
-        )
-        for order in orders:
-            rate = order.referral_rate_percent
-            if rate is None:
-                rate = float(setting.referral_rate_percent or 0.0)
-            try:
-                with session.begin_nested():
-                    granted = fulfill.referrals.grant_order_reward(
-                        session,
-                        order=order,
-                        rate_percent=float(rate or 0.0),
-                        enabled=True,
+                .where(Order.referral_reward_skip_reason == "")
+                .where(
+                    or_(
+                        Order.referral_reward_next_retry_at.is_(None),
+                        Order.referral_reward_next_retry_at <= now,
                     )
-            except Exception as error:
-                incidents.note("referral.reward.retry", order_no=order.order_no, error=error)
-                continue
-            if granted:
-                recovered += 1
+                )
+            )
+            if cursor_fulfilled is not None:
+                stmt = stmt.where(
+                    or_(
+                        Order.fulfilled_at > cursor_fulfilled,
+                        and_(Order.fulfilled_at == cursor_fulfilled, Order.id > cursor_id),
+                    )
+                )
+            elif cursor_id is not None:
+                stmt = stmt.where(and_(Order.fulfilled_at.is_(None), Order.id > cursor_id))
+            orders = list(
+                session.scalars(
+                    stmt.order_by(Order.fulfilled_at.asc(), Order.id.asc()).limit(max(1, quota - processed))
+                )
+            )
+            if not orders:
+                break
+            for order in orders:
+                if processed >= quota:
+                    break
+                cursor_fulfilled = order.fulfilled_at
+                cursor_id = order.id
+                rate = order.referral_rate_percent
+                if rate is None:
+                    rate = float(setting.referral_rate_percent or 0.0)
+                ineligibility = fulfill.referrals.referral_reward_ineligibility(
+                    session,
+                    order=order,
+                    rate_percent=float(rate or 0.0),
+                    enabled=True,
+                )
+                if ineligibility is not None:
+                    reason, retryable = ineligibility
+                    attempts = int(order.referral_reward_attempts or 0) + 1
+                    order.referral_reward_attempts = attempts
+                    if retryable:
+                        order.referral_reward_next_retry_at = now + timedelta(
+                            seconds=_referral_retry_backoff_seconds(attempts)
+                        )
+                        processed += 1
+                    else:
+                        order.referral_reward_skip_reason = reason[:64]
+                        order.referral_reward_next_retry_at = None
+                    session.flush()
+                    continue
+                processed += 1
+                attempts = int(order.referral_reward_attempts or 0) + 1
+                order.referral_reward_attempts = attempts
+                session.flush()
+                try:
+                    with session.begin_nested():
+                        granted = fulfill.referrals.grant_order_reward(
+                            session,
+                            order=order,
+                            rate_percent=float(rate or 0.0),
+                            enabled=True,
+                        )
+                except Exception as error:
+                    incidents.note("referral.reward.retry", order_no=order.order_no, error=error)
+                    session.refresh(order)
+                    order.referral_reward_next_retry_at = now + timedelta(
+                        seconds=_referral_retry_backoff_seconds(attempts)
+                    )
+                    session.flush()
+                    continue
+                if granted:
+                    recovered += 1
+                else:
+                    session.refresh(order)
+                    order.referral_reward_next_retry_at = now + timedelta(
+                        seconds=_referral_retry_backoff_seconds(attempts)
+                    )
+                    session.flush()
     return recovered
-
 
 def sweep_once(database: Database, settings: StoreSettings) -> SweepResult | None:
     with database.session() as session:

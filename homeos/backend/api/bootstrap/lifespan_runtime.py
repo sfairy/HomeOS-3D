@@ -154,7 +154,7 @@ async def _reconcile_away_sim_with_panel(startup: _StartupContext) -> None:
     —— 只有下一次模式变化才会被 ``_on_security_mode_changed`` 关掉，而那时可能已经过去
     几个小时，正是「度假防盗」最该可信的场景里制造假象。
     """
-    cfg = startup.security_config.get()
+    cfg = await startup.security_config.get_async()
     if not cfg.get("linkAwaySimOnArmAway"):
         # 模拟由用户独立开关（不跟随布防）：启动时不做对账。
         return

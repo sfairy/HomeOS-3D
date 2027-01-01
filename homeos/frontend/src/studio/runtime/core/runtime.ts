@@ -37,30 +37,8 @@ import { hasControlBinding } from './control-bindings'
 import { isHostPopupPreviewCommand, shouldSkipFocusDevicePopup } from './focus-popup-policy'
 import { devicePopupSettings } from '@/studio/shared/popup-placement'
 import { saverActive } from '@/studio/renderer/display-visibility'
-
-type RuntimeContextBag = {
-  editable?: boolean
-  prewarmStage?: boolean
-  document?: Record<string, any>
-  entityMetadata?: Map<string, Record<string, any>>
-  deviceMetadata?: Map<string, Record<string, any>>
-  entityTranslations?: Record<string, any>
-  entityTranslationSource?: string
-  getPopupCatalog?: () =>
-    | {
-        entityMetadata?: Map<string, Record<string, any>>
-        deviceMetadata?: Map<string, Record<string, any>>
-        entityTranslationSource?: string
-      }
-    | undefined
-  states?: Map<string, any>
-  registerRuntimeStateHandler?: (entityId: string, handler: (...args: any[]) => void) => void
-  getSavedComponent?: (componentId: string) => any
-  openCameraPreview?: (...args: any[]) => any
-  openVacuumDetails?: (...args: any[]) => any
-  openEntityDetails?: (entityId: string) => void
-  runVacuumRoom?: (...args: any[]) => Promise<any>
-}
+import { DisposeRegistry } from '@/studio/platform/dispose-registry'
+import type { RuntimeContextBag, RuntimeEditState, RuntimeMountOptions } from './runtime-contracts'
 const INTERACTION3D_API_BASE = '/api/v1/modules/interaction3d',
   HA_SOURCE_SWITCHED_MESSAGE = 'Home Assistant 来源已切换，操作结果未确认。',
   // 配置里出现的实体 id；用于生成 `number-formats` 映射
@@ -76,7 +54,7 @@ const INTERACTION3D_API_BASE = '/api/v1/modules/interaction3d',
     return collected
   }
 export function mountInteraction3d(
-  hostElement: any,
+  hostElement: HTMLElement,
   {
     component: componentDescriptor,
     context: runtimeContext = {} as RuntimeContextBag,
@@ -86,13 +64,13 @@ export function mountInteraction3d(
     editingVacuumId = '',
     editingShowAllLabels = false,
     rangeEditorOnly: isRangeEditorOnly = false,
-    onEdit = (_editState?: any) => {},
+    onEdit = (_editState?: RuntimeEditState) => {},
     onReady = (_componentMetadata?: unknown) => {},
     onStates: onStatesUpdate = null,
     onPresented = () => {},
-    onLoadError = (_error?: any) => {},
+    onLoadError = (_error?: unknown) => {},
     onFocusChange = (_nextFocusActive?: boolean) => {},
-  }: any,
+  }: RuntimeMountOptions,
 ) {
   hostElement.className = 'hb-interaction3d-runtime'
   // 3D 图形中断恢复层：上下文丢失且未在宽限期内恢复时给出「重新载入」出口。
@@ -692,7 +670,7 @@ export function mountInteraction3d(
     )
       return false
     for (
-      let visibilityProbeElement = hostElement;
+      let visibilityProbeElement: HTMLElement | null = hostElement;
       visibilityProbeElement;
       visibilityProbeElement = visibilityProbeElement.parentElement
     ) {
@@ -963,7 +941,7 @@ export function mountInteraction3d(
       document.visibilityState !== 'hidden' &&
       !(hasBeenConnected && hostElement.isConnected === false)
     for (
-      let ancestorElement = hostElement;
+      let ancestorElement: HTMLElement | null = hostElement;
       isStageVisible && ancestorElement;
       ancestorElement = ancestorElement.parentElement
     ) {
@@ -2996,7 +2974,7 @@ export function mountInteraction3d(
   function observeVisibilityAncestors() {
     if (isDisposed) return
     const ancestorChain: any[] = []
-    for (let ancestorNode = hostElement; ancestorNode; ancestorNode = ancestorNode.parentElement)
+    for (let ancestorNode: HTMLElement | null = hostElement; ancestorNode; ancestorNode = ancestorNode.parentElement)
       ancestorChain.push(ancestorNode)
     if (
       !(
@@ -3100,38 +3078,72 @@ export function mountInteraction3d(
         isNavigationEditing = false
         hostElement.classList.remove('is-navigation-editing')
         isDisposed = true
-        stopLoadTimeout()
-        stageFrameRetryTimeoutId != null && clearTimeout(stageFrameRetryTimeoutId)
-        cancelAnimationFrame(initialLayoutFrameId)
-        hostResizeObserver.disconnect()
-        intersectionObserver?.disconnect()
-        mutationObserver?.disconnect()
-        rejectPendingEdits('户型画面已关闭，请重新调整。')
-        rejectPendingRangeRequests('户型画面已关闭，请重新调整照射范围。')
-        window.removeEventListener('resize', updatePresentationLayout)
-        window.removeEventListener('message', onStageMessage)
-        window.removeEventListener('pointerdown', handleDocumentClickAway)
-        window.removeEventListener('keydown', handleDocumentKeyDown)
-        for (const removedEventName of activityEventNames)
-          listenerTarget.removeEventListener(removedEventName, handleActivityInput, activityListenerOptions)
-        listenerTarget.removeEventListener('hb-screensaver-reveal', handleScreensaverReveal)
-        listenerTarget.removeEventListener('hb-screensaver-change', handleScreensaverChange)
-        listenerTarget.removeEventListener('visibilitychange', handleVisibilityChange)
-        listenerTarget.removeEventListener('hb-i3d-preview-scope', syncPreviewSuspension)
-        listenerTarget.removeEventListener('transitionend', handleVisibilityChange, true)
-        listenerTarget.removeEventListener('animationend', handleVisibilityChange, true)
-        window.removeEventListener('pagehide', handlePageHide)
-        window.removeEventListener('pageshow', handlePageShow)
-        ;(listenerTarget as EventTarget).removeEventListener('freeze', handlePageFreeze)
-        ;(listenerTarget as EventTarget).removeEventListener('resume', handlePageResume)
-        stageFrameMountGate?.dispose()
-        graphicsRecovery.dispose()
-        window.removeEventListener('blur', releaseHeldInput)
-        activeRequestsSet.forEach((abortedRequest) => abortedRequest.abort('lifecycle'))
-        stageFrameElement.hidden = true
-        stageFrameElement.style.pointerEvents = 'none'
-        hostElement.replaceChildren(stageFrameElement)
-        void disposeStageFrameElement(stageFrameElement).finally(() => stageFrameElement.remove())
+        const runtimeDisposables = new DisposeRegistry('interaction3d-runtime')
+        runtimeDisposables.register('stopLoadTimeout', () => stopLoadTimeout())
+        runtimeDisposables.register('stageFrameRetryTimeout', () => {
+          stageFrameRetryTimeoutId != null && clearTimeout(stageFrameRetryTimeoutId)
+        })
+        runtimeDisposables.register('initialLayoutFrame', () => cancelAnimationFrame(initialLayoutFrameId))
+        runtimeDisposables.register('hostResizeObserver', () => hostResizeObserver.disconnect())
+        runtimeDisposables.register('intersectionObserver', () => intersectionObserver?.disconnect())
+        runtimeDisposables.register('mutationObserver', () => mutationObserver?.disconnect())
+        runtimeDisposables.register('rejectPendingEdits', () => rejectPendingEdits('户型画面已关闭，请重新调整。'))
+        runtimeDisposables.register('rejectPendingRangeRequests', () =>
+          rejectPendingRangeRequests('户型画面已关闭，请重新调整照射范围。'),
+        )
+        runtimeDisposables.register('resizeListener', () =>
+          window.removeEventListener('resize', updatePresentationLayout),
+        )
+        runtimeDisposables.register('messageListener', () => window.removeEventListener('message', onStageMessage))
+        runtimeDisposables.register('pointerdownListener', () =>
+          window.removeEventListener('pointerdown', handleDocumentClickAway),
+        )
+        runtimeDisposables.register('keydownListener', () =>
+          window.removeEventListener('keydown', handleDocumentKeyDown),
+        )
+        runtimeDisposables.register('activityListeners', () => {
+          for (const removedEventName of activityEventNames)
+            listenerTarget.removeEventListener(removedEventName, handleActivityInput, activityListenerOptions)
+        })
+        runtimeDisposables.register('screensaverRevealListener', () =>
+          listenerTarget.removeEventListener('hb-screensaver-reveal', handleScreensaverReveal),
+        )
+        runtimeDisposables.register('screensaverChangeListener', () =>
+          listenerTarget.removeEventListener('hb-screensaver-change', handleScreensaverChange),
+        )
+        runtimeDisposables.register('visibilityListener', () =>
+          listenerTarget.removeEventListener('visibilitychange', handleVisibilityChange),
+        )
+        runtimeDisposables.register('previewScopeListener', () =>
+          listenerTarget.removeEventListener('hb-i3d-preview-scope', syncPreviewSuspension),
+        )
+        runtimeDisposables.register('transitionEndListener', () =>
+          listenerTarget.removeEventListener('transitionend', handleVisibilityChange, true),
+        )
+        runtimeDisposables.register('animationEndListener', () =>
+          listenerTarget.removeEventListener('animationend', handleVisibilityChange, true),
+        )
+        runtimeDisposables.register('pageHideListener', () => window.removeEventListener('pagehide', handlePageHide))
+        runtimeDisposables.register('pageShowListener', () => window.removeEventListener('pageshow', handlePageShow))
+        runtimeDisposables.register('freezeListener', () =>
+          (listenerTarget as EventTarget).removeEventListener('freeze', handlePageFreeze),
+        )
+        runtimeDisposables.register('resumeListener', () =>
+          (listenerTarget as EventTarget).removeEventListener('resume', handlePageResume),
+        )
+        runtimeDisposables.register('stageFrameMountGate', () => stageFrameMountGate?.dispose())
+        runtimeDisposables.register('graphicsRecovery', () => graphicsRecovery.dispose())
+        runtimeDisposables.register('blurListener', () => window.removeEventListener('blur', releaseHeldInput))
+        runtimeDisposables.register('activeRequests', () =>
+          activeRequestsSet.forEach((abortedRequest) => abortedRequest.abort('lifecycle')),
+        )
+        runtimeDisposables.register('stageFrameElement', () => {
+          stageFrameElement.hidden = true
+          stageFrameElement.style.pointerEvents = 'none'
+          hostElement.replaceChildren(stageFrameElement)
+          void disposeStageFrameElement(stageFrameElement).finally(() => stageFrameElement.remove())
+        })
+        runtimeDisposables.dispose()
       }
     }
   return (

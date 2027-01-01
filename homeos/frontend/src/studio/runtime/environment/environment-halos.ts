@@ -49,6 +49,13 @@ type OutlinePoint = [number, number]
 /** 投影后的轮廓点：`[x, y, ndcZ]`，第三项只用来判断是否在相机背后。 */
 type OutlinePointTuple = [number, number, number]
 
+function sameNumberSequence(cachedElements: ArrayLike<number>, nextElements: ArrayLike<number> | null | undefined) {
+  if (!nextElements || cachedElements.length !== nextElements.length) return false
+  for (let elementIndex = 0; elementIndex < cachedElements.length; elementIndex++)
+    if (cachedElements[elementIndex] !== nextElements[elementIndex]) return false
+  return true
+}
+
 /** 轮廓节点：只用到这里几个字段，`three` 的实例在运行时才有完整类型。 */
 type OutlineNode = {
   isMesh?: boolean
@@ -165,10 +172,26 @@ export function createScreenOutlines({
     cachedSceneRevision: any,
     cachedModelKey = '',
     outlineModels: any = [],
+    outlineRootEntries: any[] = [],
+    outlineRootsDirty = true,
     isOutlineActive = false,
     isOutlineAvailable = true,
     isDisposed = false,
     cachedRenderKey = '',
+    cachedRenderWidth = -1,
+    cachedRenderHeight = -1,
+    cachedActiveCamera: any = null,
+    cachedCameraWorldElements: number[] = [],
+    cachedCameraProjectionElements: number[] = [],
+    cachedEntrySignatures: Array<{
+      model: any
+      revision: any
+      positionVersion: any
+      geometryUuid: string
+      pointsRef: any
+      matrixWorldElements: number[]
+      cameraProjectionElements: number[]
+    }> = [],
     resumeAtTimestamp = 0,
     cachedCameraKey = '',
     pointsByModel = new WeakMap()
@@ -296,6 +319,7 @@ export function createScreenOutlines({
     cachedSceneRevision = sceneRevision
     cachedModelKey = modelKeySignature
     cachedRenderKey = ''
+    outlineRootsDirty = true
     const modelsByKey = new Map()
     cachedModelRoot?.traverse((traversedObject: any) => {
       if (isEditorSelection) {
@@ -384,61 +408,84 @@ export function createScreenOutlines({
   }
   function renderOutlines() {
     if (isDisposed || !isOutlineActive || !isOutlineAvailable || performance.now() < resumeAtTimestamp) return
-    svgElement.style.transition = 'opacity .18s linear'
-    svgElement.style.opacity = '1'
+    const outlineTransition = 'opacity .18s linear'
+    svgElement.style.transition !== outlineTransition && (svgElement.style.transition = outlineTransition)
+    svgElement.style.opacity !== '1' && (svgElement.style.opacity = '1')
     setPulseActive(true)
     const activeCamera = getCamera?.() || camera
     activeCamera.updateMatrixWorld()
     const widthPx = containerElement.clientWidth,
-      heightPx = containerElement.clientHeight,
-      outlineEntries: { model: any; points: any; camera?: any }[] = outlineModels
+      heightPx = containerElement.clientHeight
+    if (outlineRootsDirty) {
+      outlineRootsDirty = false
+      outlineRootEntries = outlineModels
         .filter((outlineCandidate: any) => isEditorSelection || !outlineCandidate.userData?.environmentOutlineMoving)
         .flatMap(collectOutlineRoots)
-        .filter((outlineRoot: any) => {
-          for (let visibleAncestor = outlineRoot; visibleAncestor; visibleAncestor = visibleAncestor.parent)
-            if (visibleAncestor.visible === false) return false
-          return true
-        })
-        .map((outlineModel: any) => ({
-          model: outlineModel,
-          points: resolveSilhouettePoints(outlineModel),
-        }))
+    }
+    const outlineEntries: { model: any; points: any; camera?: any }[] = outlineRootEntries
+      .filter((outlineRoot: any) => {
+        if (!isEditorSelection && outlineRoot.userData?.environmentOutlineMoving) return false
+        for (let visibleAncestor = outlineRoot; visibleAncestor; visibleAncestor = visibleAncestor.parent)
+          if (visibleAncestor.visible === false) return false
+        return true
+      })
+      .map((outlineModel: any) => ({
+        model: outlineModel,
+        points: resolveSilhouettePoints(outlineModel),
+      }))
     for (const outlineEntry of outlineEntries) {
       outlineEntry.model.updateWorldMatrix(true, false)
       outlineEntry.camera = getObjectCamera?.(outlineEntry.model) || activeCamera
     }
-    const renderKey =
-      widthPx +
-      ':' +
-      heightPx +
-      ':' +
-      activeCamera.matrixWorld.elements +
-      ':' +
-      activeCamera.projectionMatrix.elements +
-      ':' +
-      outlineEntries
-        .map(
-          (entryForKey) =>
-            (isEditorSelection && entryForKey.model.userData?.environmentModelType === 'door'
-              ? entryForKey.points.map((silhouettePoint: any) => silhouettePoint.toArray()).join(',')
-              : '') +
-            ':' +
-            (entryForKey.model.userData?.environmentOutlineRevision ?? '') +
-            ':' +
-            (entryForKey.model.position?.version ?? 0) +
-            ':' +
-            entryForKey.model.uuid +
-            ':' +
-            (entryForKey.model.geometry?.uuid || '') +
-            ':' +
-            entryForKey.model.matrixWorld.elements +
-            ':' +
-            entryForKey.camera.projectionMatrix.elements,
-        )
-        .join('|')
-    if (renderKey === cachedRenderKey) return
-    cachedRenderKey = renderKey
-    svgElement.setAttribute('viewBox', '0 0 ' + widthPx + ' ' + heightPx)
+    const cameraWorldElements = activeCamera.matrixWorld.elements,
+      cameraProjectionElements = activeCamera.projectionMatrix.elements
+    let isRenderStateChanged = cachedRenderKey === ''
+    if (!isRenderStateChanged) {
+      isRenderStateChanged =
+        widthPx !== cachedRenderWidth ||
+        heightPx !== cachedRenderHeight ||
+        activeCamera !== cachedActiveCamera ||
+        outlineEntries.length !== cachedEntrySignatures.length ||
+        !sameNumberSequence(cachedCameraWorldElements, cameraWorldElements) ||
+        !sameNumberSequence(cachedCameraProjectionElements, cameraProjectionElements)
+    }
+    if (!isRenderStateChanged) {
+      for (let outlineIndex = 0; outlineIndex < outlineEntries.length; outlineIndex++) {
+        const outlineEntry = outlineEntries[outlineIndex],
+          cachedSignature = cachedEntrySignatures[outlineIndex]
+        if (
+          cachedSignature.model !== outlineEntry.model ||
+          cachedSignature.revision !== (outlineEntry.model.userData?.environmentOutlineRevision ?? '') ||
+          cachedSignature.positionVersion !== (outlineEntry.model.position?.version ?? 0) ||
+          cachedSignature.geometryUuid !== (outlineEntry.model.geometry?.uuid || '') ||
+          cachedSignature.pointsRef !== outlineEntry.points ||
+          !sameNumberSequence(cachedSignature.matrixWorldElements, outlineEntry.model.matrixWorld.elements) ||
+          !sameNumberSequence(cachedSignature.cameraProjectionElements, outlineEntry.camera.projectionMatrix.elements)
+        ) {
+          isRenderStateChanged = true
+          break
+        }
+      }
+    }
+    if (!isRenderStateChanged) return
+    cachedRenderKey = 'cached'
+    cachedRenderWidth = widthPx
+    cachedRenderHeight = heightPx
+    cachedActiveCamera = activeCamera
+    cachedCameraWorldElements = Array.from(cameraWorldElements as ArrayLike<number>)
+    cachedCameraProjectionElements = Array.from(cameraProjectionElements as ArrayLike<number>)
+    cachedEntrySignatures = outlineEntries.map((outlineEntry) => ({
+      model: outlineEntry.model,
+      revision: outlineEntry.model.userData?.environmentOutlineRevision ?? '',
+      positionVersion: outlineEntry.model.position?.version ?? 0,
+      geometryUuid: outlineEntry.model.geometry?.uuid || '',
+      pointsRef: outlineEntry.points,
+      matrixWorldElements: Array.from(outlineEntry.model.matrixWorld.elements as ArrayLike<number>),
+      cameraProjectionElements: Array.from(outlineEntry.camera.projectionMatrix.elements as ArrayLike<number>),
+    }))
+    const viewBoxKey = widthPx + ' ' + heightPx
+    svgElement.getAttribute('viewBox') !== '0 0 ' + viewBoxKey &&
+      svgElement.setAttribute('viewBox', '0 0 ' + viewBoxKey)
     const projectedVector = new three.Vector3()
     /** 世界坐标点 → 屏幕坐标（z 仍保留，用来剔掉相机背后的点）。 */
     const projectToScreen = (worldPoint: unknown, projectionCamera: unknown) => {

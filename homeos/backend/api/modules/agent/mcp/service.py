@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 import json
 import logging
@@ -391,7 +392,7 @@ class McpGatewayService:
         payload = body if isinstance(body, dict) else {}
         resolved_client = self._resolve_client_id(payload, ip, client_id)
         self._authorize_client(resolved_client, client_key)
-        self._check_client_rate(resolved_client)
+        await asyncio.to_thread(self._check_client_rate, resolved_client)
         scopes = self._client_scopes(resolved_client)
         method = str(payload.get("method") or "")
         params = payload.get("params")

@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+import threading
 import time
 from typing import Any
 
@@ -41,29 +42,74 @@ _EMERGENCY_TIMEOUT_SEC = 90.0
 
 
 class SecurityConfigProvider:
-    """安防配置 TTL 缓存：避免每个传感器事件都查库。"""
+    """安防配置 TTL 缓存：热路径只读内存快照，过期刷新走线程池。"""
 
     def __init__(self, session_factory, ttl_seconds: float = 5.0) -> None:
         self._session_factory = session_factory
         self._ttl = ttl_seconds
         self._cached: dict[str, Any] | None = None
         self._at = 0.0
+        self._load_lock = threading.Lock()
+        self._refresh_tasks: set[asyncio.Task[Any]] = set()
 
-    def get(self) -> dict[str, Any]:
-        now = time.monotonic()
-        if self._cached is None or now - self._at > self._ttl:
+    def _is_fresh(self, now: float | None = None) -> bool:
+        moment = time.monotonic() if now is None else now
+        return self._cached is not None and moment - self._at <= self._ttl
+
+    def _load_snapshot(self) -> dict[str, Any]:
+        """在 worker 线程（或明确无事件循环的同步调用）里读库并更新快照。"""
+        with self._load_lock:
             try:
                 with self._session_factory() as session:
-                    self._cached = load_security_config(session)
+                    loaded = load_security_config(session)
+                self._cached = loaded
             except Exception as exc:
                 # 配置读失败会沿用上次缓存（或空配置）继续工作；留痕以便发现配置表损坏。
                 logger.warning("加载安防配置失败，沿用上次缓存: %s", exc)
                 self._cached = self._cached or {}
-            self._at = now
-        return self._cached
+            self._at = time.monotonic()
+            return self._cached
+
+    def _schedule_refresh(self) -> None:
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return
+        if any(not task.done() for task in self._refresh_tasks):
+            return
+        task = loop.create_task(self.refresh_async())
+        self._refresh_tasks.add(task)
+        task.add_done_callback(self._refresh_tasks.discard)
+
+    async def refresh_async(self, *, force: bool = False) -> dict[str, Any]:
+        now = time.monotonic()
+        if not force and self._is_fresh(now):
+            return self._cached or {}
+        return await asyncio.to_thread(self._load_snapshot)
+
+    async def get_async(self, *, force: bool = False) -> dict[str, Any]:
+        if not force and self._is_fresh():
+            return self._cached or {}
+        return await self.refresh_async(force=force)
+
+    def get(self) -> dict[str, Any]:
+        """同步热路径：只读内存快照。
+
+        事件循环内过期时只调度后台刷新任务（线程池读库），当前调用立即返回快照；
+        无事件循环的同步调用（测试 / 线程池路由）才回退为同步读库保持旧语义。
+        """
+        if self._is_fresh():
+            return self._cached or {}
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return self._load_snapshot()
+        self._schedule_refresh()
+        return self._cached or {}
 
     def refresh(self) -> None:
         self._at = 0.0
+        self._schedule_refresh()
 
 
 class SecurityPanelService:
@@ -117,6 +163,7 @@ class SecurityPanelService:
             ha_connector=ha_connector,
             state_helper=self.state_helper,
             config_reader=self._config.get,
+            config_reader_async=self._config.get_async,
             get_current_mode=self.get_mode,
             get_zones=self.get_zones,
             get_armed_at=self.get_armed_at,
@@ -204,11 +251,12 @@ class SecurityPanelService:
         """自动联动（presence/日历）当前是否应让人工操作优先。"""
         return self._manual_lock_until > int(time.time() * 1000)
 
-    def _apply_manual_lock(self, opts: dict[str, Any]) -> None:
+    async def _apply_manual_lock(self, opts: dict[str, Any]) -> None:
         if (opts.get("source") or "manual") != "manual":
             return
         try:
-            lock_sec = float(self._config.get().get("manualArmLockSec") or 0)
+            config = await self._config.get_async()
+            lock_sec = float(config.get("manualArmLockSec") or 0)
         except (TypeError, ValueError) as exc:
             # 配置写错只会少一层保护：明确告警，避免以为人工锁已生效。
             logger.warning("manualArmLockSec 非法，按 0 处理（人工锁未启用）: %s", exc)
@@ -396,7 +444,7 @@ class SecurityPanelService:
             and not zone_selection_changed
         ):
             # 同模式短路也必须刷新人工锁：用户再次手动布防是在重申"我还在家/别自动改"，若沿用第一次的时间戳，manualArmLockSec=60 分钟时第二次操作后可能只剩 1 分钟锁。
-            self._apply_manual_lock(opts)
+            await self._apply_manual_lock(opts)
             return {
                 "success": True,
                 "mode": mode,
@@ -477,7 +525,7 @@ class SecurityPanelService:
         self._armed_at = int(time.time() * 1000)
         # 布防模式变更即作废窗口内的待触发告警：区域集合变了（例如 armed_away → armed_home后内区不再布防），继续按旧防区/旧冷却在 30 秒后拉响就是误报。
         self.alarm_helper.entry_delay.cancel(f"布防模式变更:{mode}")
-        self._apply_manual_lock(opts)
+        await self._apply_manual_lock(opts)
         armed_zone_ids = [str(z.get("id")) for z in self._zones if z.get("armed")]
 
         events.append(
@@ -551,7 +599,7 @@ class SecurityPanelService:
         self._armed_at = None
         # 撤防即取消「进入延时」里待触发的告警 —— 用户赶在窗口内撤防了，就不该再响。
         self.alarm_helper.entry_delay.cancel("已撤防")
-        self._apply_manual_lock(opts)
+        await self._apply_manual_lock(opts)
 
         events.append(
             (
@@ -602,7 +650,8 @@ class SecurityPanelService:
         actor: str | None = None,
     ) -> dict[str, Any]:
         now = time.time() * 1000
-        cooldown_ms = int(self._config.get().get("emergencyCooldownSec") or 0) * 1000
+        config = await self._config.get_async()
+        cooldown_ms = int(config.get("emergencyCooldownSec") or 0) * 1000
         if self._emergency_running or (cooldown_ms > 0 and now - self._last_emergency_at < cooldown_ms):
             return {
                 "success": False,

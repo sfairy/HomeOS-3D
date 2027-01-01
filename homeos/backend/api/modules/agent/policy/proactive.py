@@ -218,7 +218,7 @@ class AgentProactiveService:
             except Exception:
                 logger.debug("读取免打扰状态失败,继续巡检", exc_info=True)
 
-        if self._cooldown.is_cooling(COOLDOWN_KEY, cfg.cooldown_seconds):
+        if await self._cooldown.is_cooling_async(COOLDOWN_KEY, cfg.cooldown_seconds):
             return {"ok": True, "skipped": "cooldown", "sent": False, "signals": []}
 
         status, energy, forecast = await asyncio.gather(
@@ -232,7 +232,7 @@ class AgentProactiveService:
             return {"ok": True, "sent": False, "signals": []}
 
         # 只在「确实要发」时占窗口：无异常的那几轮不该吃掉一个冷却周期。判定与登记在同一次 mutate 里完成，多 worker / 重启后仍然只推一次。
-        if not self._cooldown.try_acquire(COOLDOWN_KEY, cfg.cooldown_seconds):
+        if not await self._cooldown.try_acquire_async(COOLDOWN_KEY, cfg.cooldown_seconds):
             return {"ok": True, "skipped": "cooldown", "sent": False, "signals": []}
 
         lang = await self._get_language()
@@ -240,7 +240,7 @@ class AgentProactiveService:
         sent = await self._send(message, self._action_prompt(signals))
         if not sent:
             # 没送出去（通道全挂 / 免打扰刚生效）就归还窗口，下一次巡检还能重试
-            self._cooldown.release(COOLDOWN_KEY)
+            await self._cooldown.release_async(COOLDOWN_KEY)
         return {
             "ok": True,
             "sent": sent,

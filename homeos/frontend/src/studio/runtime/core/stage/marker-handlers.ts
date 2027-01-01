@@ -61,6 +61,7 @@ import { cameraOnline, cameraSourceConfigured } from '../../devices/camera/camer
 import { backgroundOpacity as labelBackgroundOpacity } from '../label-appearance'
 import {
   ENVIRONMENT_METRICS as environmentMetricNames,
+  environmentLayoutSignature,
   layoutEnvironmentReadings,
 } from '@/studio/bridge/temperature-humidity'
 import { DEFAULT_BUTTON_SIZE as defaultButtonSize } from '@/studio/bridge/presets'
@@ -963,8 +964,6 @@ export function createSyncMarkers(host: StageHandlersHost) {
             Number(layoutEnvironmentReadings(selector, syncMarkerItem.columns)) || 0,
           )
         }
-        setMarkerStyle(selector as HTMLElement, 'transformOrigin', 'top left')
-        setMarkerStyle(selector as HTMLElement, 'transform', 'scale(' + scaleXFactor + ', ' + scaleYFactor + ')')
         finalMarkerWidth = environmentLayoutWidth * scaleXFactor
         const tempMeasureKey = [
             environmentLayoutWidth,
@@ -974,16 +973,18 @@ export function createSyncMarkers(host: StageHandlersHost) {
             scaleYFactor,
             syncMarkerItem.showMetricNames !== false,
             syncMarkerItem.columns,
-            selector.clientWidth,
-            selector.dataset?.meterLayout || '',
+            environmentLayoutSignature(selector),
             (selector.textContent || '').length,
             ariaMetricParts.length,
           ].join('|'),
           markerCache = markerDomCache(syncMarkerElement)
+        // 把高度读取留在所有尺寸写入之后、transform 写入之前；仅在测量键变化时才触碰 offsetHeight。
         if (markerCache.tempMeasureKey !== tempMeasureKey) {
           markerCache.tempMeasureKey = tempMeasureKey
           markerCache.tempMeasureHeight = Math.max(44, selector.offsetHeight || 48)
         }
+        setMarkerStyle(selector as HTMLElement, 'transformOrigin', 'top left')
+        setMarkerStyle(selector as HTMLElement, 'transform', 'scale(' + scaleXFactor + ', ' + scaleYFactor + ')')
         finalMarkerHeight = markerCache.tempMeasureHeight * scaleYFactor
         const environmentAriaSummary = [
             humidityTitleElement.hidden ? '' : humidityTitleElement.textContent,

@@ -144,6 +144,13 @@ class Order(Base):
         # 后台营收聚合（modules/admin/router.py）按 paid_at 过滤 / 分窗聚合；partial index 只收录已支付行，
         # 体量远小于全表且随 orders 单调增长时收益最明显。老库经 migrations.py 的 3 号迁移补建。
         Index("ix_orders_paid_at", "paid_at", sqlite_where=text("paid_at IS NOT NULL")),
+        # 自动履约失败订单按 paid_at + id keyset 巡检；手工履约订单不参与重试。
+        Index(
+            "ix_orders_fulfillment_retry",
+            "paid_at",
+            "id",
+            sqlite_where=text("status = 'fulfillment_failed' AND fulfillment_mode != 'manual'"),
+        ),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_id)
@@ -185,6 +192,13 @@ class Order(Base):
     referral_reward_points_centi: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     #: 下单时快照的邀请奖励比例；履约按此发放，避免事后改站点比例改写已下订单。
     referral_rate_percent: Mapped[float | None] = mapped_column(Float)
+    #: 邀请奖励后台补发状态：永久不满足资格的订单记下原因后不再进入重试窗口；
+    #: 暂时不满足（推荐人停用、奖励比例为 0）或异常订单按 next_retry_at 退避重试。
+    referral_reward_attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    referral_reward_next_retry_at: Mapped[datetime | None] = mapped_column(DateTime)
+    referral_reward_skip_reason: Mapped[str] = mapped_column(
+        String(64), default="", server_default=text("''")
+    )
     license_email_sent_at: Mapped[datetime | None] = mapped_column(DateTime)
     license_email_error: Mapped[str] = mapped_column(String(255), default="", server_default=text("''"))
     license_email_attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")

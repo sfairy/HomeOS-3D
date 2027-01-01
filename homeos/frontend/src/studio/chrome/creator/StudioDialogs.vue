@@ -267,11 +267,21 @@
     <dialog id="export-dialog" class="export-dialog" aria-labelledby="export-dialog-title">
         <div class="export-workspace">
             <header class="export-heading">
-                <div><span class="dialog-index">EXPORT WORKSPACE</span>
-                    <h2 id="export-dialog-title">导出3D户型图</h2>
-                    <small>当前风格：<span id="export-scene-style">默认风格</span> · 导出包含临时隐藏物品</small>
-                    <p>先确定图像比例，再拖动、缩放和旋转户型，所有导出层将使用完全相同的视角。</p>
-                </div><button id="export-close" type="button" aria-label="关闭导图工作区">×</button>
+                <div class="export-heading-main">
+                    <div class="export-heading-title">
+                        <span class="dialog-index">EXPORT WORKSPACE</span>
+                        <h2 id="export-dialog-title">导出3D户型图</h2>
+                    </div>
+                    <div class="export-heading-details">
+                        <small class="export-heading-meta">
+                            <span class="export-meta-chip">当前风格：<span id="export-scene-style"
+                                    class="export-meta-value">默认风格</span></span>
+                            <span class="export-meta-chip">导出包含临时隐藏物品</span>
+                        </small>
+                        <p class="export-heading-description">先确定图像比例，再拖动、缩放和旋转户型，所有导出层将使用完全相同的视角。</p>
+                    </div>
+                </div>
+                <button id="export-close" type="button" aria-label="关闭导图工作区">×</button>
             </header>
             <aside class="export-controls">
                 <div id="export-busy-notice" class="export-busy-notice" role="status" aria-live="polite" hidden>

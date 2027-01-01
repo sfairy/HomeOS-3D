@@ -1112,6 +1112,15 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     releaseInteractionBatches: () => ((deps.interactionBatches = null), undefined),
     pageHideHandlers: pageHideBindings,
   })
+  /** 跟拍/镜头定位用的环境模型节点与包围盒缓存：按场景版本 + 模型姿态版本失效，避免逐帧遍历整棵场景树与重算包围盒。 */
+  const environmentPoseRootCache = new Map<
+    string,
+    { root: any; sceneRoot: any; sceneRevision: number; modelRevision: number }
+  >()
+  const environmentPoseBoundsCache = new WeakMap<
+    object,
+    { revisionKey: string; matrixElements: number[]; result: any }
+  >()
   return {
     /** 显式回收本次渲染循环持有的资源（SPA 路由切换不触发 pagehide）。 */
     dispose: teardownRenderLoop,
@@ -1370,42 +1379,108 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         renderStudioFrame())
     },
     environmentModelPose(environmentPose: any, poseFloorId: any) {
-      let poseRoot: any
+      const sceneRoot = appCtx.sceneRootNode
+      if (!sceneRoot) return null
+      const poseSceneRevision = appCtx.sceneRevisionCount,
+        poseModelRevision = appCtx.modelRevisionCounter,
+        poseLookupKey = String(environmentPose ?? '') + '\u0000' + String(poseFloorId ?? '')
+      let poseCandidateRoot: any = null
+      const cachedPoseRoot = environmentPoseRootCache.get(poseLookupKey)
       if (
-        (appCtx.sceneRootNode?.traverse((poseCandidateNode: any) => {
-          poseCandidateNode.userData?.environmentFloorId === environmentPose &&
-            poseCandidateNode.userData?.environmentModelId === poseFloorId &&
-            (poseRoot = poseCandidateNode)
-        }),
-        !poseRoot)
+        cachedPoseRoot &&
+        cachedPoseRoot.sceneRoot === sceneRoot &&
+        cachedPoseRoot.sceneRevision === poseSceneRevision &&
+        cachedPoseRoot.modelRevision === poseModelRevision &&
+        cachedPoseRoot.root?.parent
       )
-        return null
-      poseRoot = poseRoot.userData.vacuumMobileRoot || poseRoot
-      poseRoot.updateWorldMatrix(true, true)
+        poseCandidateRoot = cachedPoseRoot.root
+      else {
+        sceneRoot.traverse((poseCandidateNode: any) => {
+          if (
+            !poseCandidateRoot &&
+            poseCandidateNode.userData?.environmentFloorId === environmentPose &&
+            poseCandidateNode.userData?.environmentModelId === poseFloorId
+          )
+            poseCandidateRoot = poseCandidateNode
+        })
+        if (poseCandidateRoot) {
+          if (environmentPoseRootCache.size >= 64 && !environmentPoseRootCache.has(poseLookupKey)) {
+            const oldestPoseKey = environmentPoseRootCache.keys().next().value
+            oldestPoseKey !== undefined && environmentPoseRootCache.delete(oldestPoseKey)
+          }
+          environmentPoseRootCache.set(poseLookupKey, {
+            root: poseCandidateRoot,
+            sceneRoot,
+            sceneRevision: poseSceneRevision,
+            modelRevision: poseModelRevision,
+          })
+        } else environmentPoseRootCache.delete(poseLookupKey)
+      }
+      if (!poseCandidateRoot) return null
+      const poseRoot = poseCandidateRoot.userData?.vacuumMobileRoot || poseCandidateRoot
+      poseRoot.updateWorldMatrix(true, false)
+      const poseMatrixWorld = poseRoot.matrixWorld,
+        poseMatrixElements = poseMatrixWorld?.elements
+      const poseRevisionKey =
+        poseSceneRevision +
+        ':' +
+        poseModelRevision +
+        ':' +
+        appCtx.vacuumMoveCount +
+        ':' +
+        appCtx.lockMoveCount +
+        ':' +
+        appCtx.curtainFrameKey +
+        ':' +
+        (poseRoot.userData?.environmentOutlineRevision ?? '') +
+        ':' +
+        (poseRoot.position?.version ?? 0) +
+        ':' +
+        (poseRoot.quaternion?.version ?? 0) +
+        ':' +
+        (poseRoot.scale?.version ?? 0)
+      const cachedPoseBounds = environmentPoseBoundsCache.get(poseRoot)
+      let isPoseCached = !!cachedPoseBounds && cachedPoseBounds.revisionKey === poseRevisionKey
+      if (isPoseCached && poseMatrixElements) {
+        const cachedMatrixElements = cachedPoseBounds!.matrixElements
+        if (cachedMatrixElements.length !== poseMatrixElements.length) isPoseCached = false
+        else
+          for (let matrixIndex = 0; matrixIndex < poseMatrixElements.length; matrixIndex++)
+            if (cachedMatrixElements[matrixIndex] !== poseMatrixElements[matrixIndex]) {
+              isPoseCached = false
+              break
+            }
+      }
+      if (isPoseCached) return cachedPoseBounds!.result
+      poseRoot.updateWorldMatrix(false, true)
       const poseBoundsBox = new THREE.Box3(),
         poseResultBox = new THREE.Box3()
-      return (
-        poseRoot.traverse((poseMesh: any) => {
-          if (!(!poseMesh.isMesh || !poseMesh.geometry)) {
-            for (
-              let poseAncestorNode = poseMesh;
-              poseAncestorNode && poseAncestorNode !== poseRoot;
-              poseAncestorNode = poseAncestorNode.parent
-            )
-              if (poseAncestorNode.userData?.environmentEffect) return
-            poseMesh.geometry.computeBoundingBox()
-            poseMesh.geometry.boundingBox &&
-              poseBoundsBox.union(poseResultBox.copy(poseMesh.geometry.boundingBox).applyMatrix4(poseMesh.matrixWorld))
+      poseRoot.traverse((poseMesh: any) => {
+        if (!(!poseMesh.isMesh || !poseMesh.geometry)) {
+          for (
+            let poseAncestorNode = poseMesh;
+            poseAncestorNode && poseAncestorNode !== poseRoot;
+            poseAncestorNode = poseAncestorNode.parent
+          )
+            if (poseAncestorNode.userData?.environmentEffect) return
+          poseMesh.geometry.computeBoundingBox()
+          poseMesh.geometry.boundingBox &&
+            poseBoundsBox.union(poseResultBox.copy(poseMesh.geometry.boundingBox).applyMatrix4(poseMesh.matrixWorld))
+        }
+      })
+      const poseResult = poseBoundsBox.isEmpty()
+        ? null
+        : {
+            center: poseBoundsBox.getCenter(new THREE.Vector3()).toArray(),
+            size: poseBoundsBox.getSize(new THREE.Vector3()).toArray(),
+            forward: new THREE.Vector3(0, 0, 1).transformDirection(poseRoot.matrixWorld).toArray(),
           }
-        }),
-        poseBoundsBox.isEmpty()
-          ? null
-          : {
-              center: poseBoundsBox.getCenter(new THREE.Vector3()).toArray(),
-              size: poseBoundsBox.getSize(new THREE.Vector3()).toArray(),
-              forward: new THREE.Vector3(0, 0, 1).transformDirection(poseRoot.matrixWorld).toArray(),
-            }
-      )
+      environmentPoseBoundsCache.set(poseRoot, {
+        revisionKey: poseRevisionKey,
+        matrixElements: poseMatrixElements ? Array.from(poseMatrixElements as ArrayLike<number>) : [],
+        result: poseResult,
+      })
+      return poseResult
     },
     setEnvironmentActive(environmentActive: any) {
       const isEnvironmentActiveRequested = environmentActive === true

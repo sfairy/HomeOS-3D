@@ -21,6 +21,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 from typing import NoReturn
 
@@ -76,4 +77,9 @@ def require_sensitive_confirmation(request: Request, user: dict, password: str |
         _reject_pin()
 
 
-__all__ = ["SENSITIVE_CONFIRM_ENV", "require_sensitive_confirmation"]
+async def require_sensitive_confirmation_async(request: Request, user: dict, password: str | None) -> None:
+    """异步版高敏确认：把同步 DB 查询与 Argon2id 校验整体投递到线程池。"""
+    await asyncio.to_thread(require_sensitive_confirmation, request, user, password)
+
+
+__all__ = ["SENSITIVE_CONFIRM_ENV", "require_sensitive_confirmation", "require_sensitive_confirmation_async"]

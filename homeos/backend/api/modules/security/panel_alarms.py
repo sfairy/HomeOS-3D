@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from .bus import LocalEventBus
@@ -43,6 +43,7 @@ class SecurityAlarmHelper:
         ha_connector,
         state_helper: SecurityPanelStateHelper,
         config_reader: Callable[[], dict[str, Any]],
+        config_reader_async: Callable[[], Awaitable[dict[str, Any]]] | None = None,
         get_current_mode: Callable[[], str],
         get_zones: Callable[[], list[dict[str, Any]]],
         get_armed_at: Callable[[], int | None],
@@ -54,6 +55,7 @@ class SecurityAlarmHelper:
         self._ha = ha_connector
         self._state_helper = state_helper
         self._config_reader = config_reader
+        self._config_reader_async = config_reader_async
         self._get_current_mode = get_current_mode
         self._get_zones = get_zones
         self._get_armed_at = get_armed_at
@@ -167,6 +169,11 @@ class SecurityAlarmHelper:
             return False
         return not self._is_baseline_event(entity_id, old_state, new_state)
 
+    async def _read_config_async(self) -> dict[str, Any]:
+        if self._config_reader_async is not None:
+            return await self._config_reader_async()
+        return self._config_reader()
+
     async def handle_sensor_trigger(self, event: dict[str, Any]) -> None:
         if self._get_current_mode() == "disarmed":
             return
@@ -191,7 +198,8 @@ class SecurityAlarmHelper:
         if not self._is_real_alarm_edge(entity_id, new_state_obj, old_state, new_state):
             return
 
-        cooldown_sec = int(self._config_reader().get("sensorAlertCooldownSec") or 0)
+        config = await self._read_config_async()
+        cooldown_sec = int(config.get("sensorAlertCooldownSec") or 0)
         zones_to_alert = (
             triggered
             if cooldown_sec <= 0
@@ -251,7 +259,8 @@ class SecurityAlarmHelper:
         抽成独立方法有两个理由：``handle_safety_sensor`` 本来就已经是圈复杂度上限附近，
         再加一个开关分支就压不住；而「执行 + 汇总失败」是完整的一件事，单独看更清楚。
         """
-        if self._config_reader().get("hazardAutoActions") is False:
+        config = await self._read_config_async()
+        if config.get("hazardAutoActions") is False:
             # 用户关掉了自动处置：只告警，不碰阀门 / 排风。绑定仍然保留，重新打开开关即恢复（比要求用户删掉 3D 布局里的绑定友好得多）。
             logger.info("危险自动动作已关闭，仅告警: %s (%s)", friendly_name, hazard)
             return [], []
@@ -303,7 +312,8 @@ class SecurityAlarmHelper:
             logger.warning("安全告警：%s 基线补发时已在危险态 %s，按真实告警处理", entity_id, new_state)
 
         now = int(time.time() * 1000)
-        cooldown_ms = int(self._config_reader().get("sensorAlertCooldownSec") or 0) * 1000
+        config = await self._read_config_async()
+        cooldown_ms = int(config.get("sensorAlertCooldownSec") or 0) * 1000
         self._prune_safety_last_alarm(now, cooldown_ms)
         last = self._safety_last_alarm.get(entity_id, 0)
         if cooldown_ms > 0 and now - last < cooldown_ms:

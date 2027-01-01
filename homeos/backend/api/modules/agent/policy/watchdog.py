@@ -327,12 +327,12 @@ class AgentWatchdogService(NotificationBindingMixin):
             if item["domain"] not in AUTO_CLOSE_DOMAINS:
                 continue
             entity_id = str(item["entity_id"])
-            if not self._device_cooldown.try_acquire(entity_id, DEVICE_CLOSE_COOLDOWN_SECONDS):
+            if not await self._device_cooldown.try_acquire_async(entity_id, DEVICE_CLOSE_COOLDOWN_SECONDS):
                 logger.debug("跳过自动关停（4h 冷却内已关过）: %s", entity_id)
                 continue
             outcome = await self._close_device(item, actor)
             if not (outcome and outcome.get("success")):
-                self._device_cooldown.release(entity_id)
+                await self._device_cooldown.release_async(entity_id)
             actions.append(
                 {
                     "entityId": item["entity_id"],
@@ -546,7 +546,7 @@ class AgentWatchdogService(NotificationBindingMixin):
         if in_quiet_hours(cfg, home_now(self._timezone_provider)):
             logger.debug("看门狗提醒处于免打扰时段，已跳过推送")
             return False
-        if self._notify_cooldown.is_cooling(NOTIFY_COOLDOWN_KEY, cfg.cooldown_seconds):
+        if await self._notify_cooldown.is_cooling_async(NOTIFY_COOLDOWN_KEY, cfg.cooldown_seconds):
             return False
         if self._notification is None:
             logger.info("看门狗提醒(无通知服务): %s", message)
@@ -557,17 +557,17 @@ class AgentWatchdogService(NotificationBindingMixin):
         except Exception:
             logger.debug("读取免打扰状态失败,继续提醒", exc_info=True)
         # 判定与登记一次完成：多 worker / 重启后不会立刻重复推同一批空转信号
-        if not self._notify_cooldown.try_acquire(NOTIFY_COOLDOWN_KEY, cfg.cooldown_seconds):
+        if not await self._notify_cooldown.try_acquire_async(NOTIFY_COOLDOWN_KEY, cfg.cooldown_seconds):
             return False
         try:
             opts = {"actionPrompt": action_prompt} if action_prompt else None
             result = await self._notification.notify("info", message, WATCHDOG_SOURCE, None, opts)
         except Exception:
             logger.warning("看门狗提醒发送失败", exc_info=True)
-            self._notify_cooldown.release(NOTIFY_COOLDOWN_KEY)
+            await self._notify_cooldown.release_async(NOTIFY_COOLDOWN_KEY)
             return False
         if not result:
-            self._notify_cooldown.release(NOTIFY_COOLDOWN_KEY)
+            await self._notify_cooldown.release_async(NOTIFY_COOLDOWN_KEY)
         return bool(result)
 
     @staticmethod

@@ -17,9 +17,10 @@
   <!-- 图标字体子集（50 个字形 / 9,552B，由 scripts/build-font-subset.mjs 从完整字体生成）。 -->
   <script nonce="{{NONCE}}">
     (function () {
-      // 只有以下页面不渲染 FA 图标，其余一律预载。
+      // 只有后台 / 初始化 / 认证入口页不渲染通用页面壳的 FA 图标，其余一律预载。
+      // 商品列表（/products）与邀请页（/user/referrals）使用 StoreLayout，同样渲染 FA 图标。
       if (
-        /^\/(?:admin|setup|user\/authentication|user\/referrals|products)(?:\/|$)/.test(location.pathname)
+        /^\/(?:admin|setup|user\/authentication)(?:\/|$)/.test(location.pathname)
       )
         return;
       var link = document.createElement("link");
@@ -44,8 +45,8 @@
   <link rel="stylesheet" href="/store-static/scene/page.css" media="print" data-defer-style>
   <link rel="stylesheet" href="/store-static/scene/scene.css" media="print" data-defer-style>
   <link rel="stylesheet" href="/store-static/scene/panel.css" media="print" data-defer-style>
-  <link rel="stylesheet" href="/store-static/store-shell.css" media="print" data-defer-style data-critical-style>
-  <link rel="stylesheet" href="/store-static/store.css" media="print" data-defer-style data-critical-style>
+  <link rel="stylesheet" href="/store-static/store-shell.css" media="print" data-defer-style>
+  <link rel="stylesheet" href="/store-static/store.css" media="print" data-defer-style>
   <!-- 首页专属样式（store-home.css）由服务端按请求路径注入：只有 / 会输出这张表。其余路由（商品 / 详情 / 账号 / 后台 / 初始化）零引用，不必为它多付 28 KB。 -->
   <!--{{ROUTE_STYLES}}-->
   <!-- 焦点环 / 44px 触控目标 / reduced-motion / 高对比度基线：必须排在业务样式之后，否则会被主题里的 outline:none 与固定高度盖掉。 -->
@@ -72,12 +73,37 @@
         document.documentElement.setAttribute("data-styles-ready", "1");
         document.dispatchEvent(new Event("hos:styles-ready"));
       }
-      // 只等当前路由关键样式（theme/design-tokens 是阻塞表；store-shell/store.css + 当前页核心表）。
+      // 只等当前路由关键样式（theme/design-tokens 是阻塞表；按路由选择关键样式集）。
+      // 商店前台：store-shell/store.css + font.min.css（+ 首页 store-home.css）；
+      // EntryShell 入口页（认证/初始化）：scene/fonts、scene/page、scene/panel；
+      // 后台：admin.css（服务端按路由注入）+ EntryShell 所需场景样式，不再等待前台商店 CSS。
       // 其余延迟样式先下载、各自到达时再切 media=all，不阻塞 app.mount。
+      var routePath = (location.pathname || "/").replace(/\/+$/, "") || "/";
+      var routeKind =
+        routePath === "/admin" || routePath.indexOf("/admin/") === 0
+          ? "admin"
+          : routePath === "/setup" ||
+              /^\/user\/authentication\/(?:login|register|forget|verify)$/.test(routePath)
+            ? "entry"
+            : "storefront";
+      function isRouteCritical(href) {
+        if (!href) return false;
+        if (routeKind === "storefront") {
+          return /\/(?:store-shell|store)\.css(?:\?|$)/.test(href) || /\/font\.min\.css(?:\?|$)/.test(href);
+        }
+        if (routeKind === "admin") {
+          return (
+            /\/admin\.css(?:\?|$)/.test(href) ||
+            /\/font\.min\.css(?:\?|$)/.test(href) ||
+            /\/scene\/(?:fonts|page|panel)\.css(?:\?|$)/.test(href)
+          );
+        }
+        return /\/scene\/(?:fonts|page|panel)\.css(?:\?|$)/.test(href);
+      }
       var criticalPending = 0;
       var criticalSettled = 0;
       function bind(link) {
-        var critical = link.hasAttribute("data-critical-style");
+        var critical = link.hasAttribute("data-critical-style") || isRouteCritical(link.getAttribute("href") || "");
         function activate() {
           if (link.media !== "all") link.media = "all";
         }

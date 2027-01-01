@@ -86,12 +86,40 @@ def _order_referral_rate_snapshot(connection: sqlite3.Connection, _context: Migr
         connection.execute("ALTER TABLE orders ADD COLUMN referral_rate_percent FLOAT")
 
 
+#: 6 号：邀请奖励补发状态 + 自动履约失败订单 keyset 查询索引。
+def _order_referral_reward_retry_state(connection: sqlite3.Connection, _context: MigrationContext) -> None:
+    if not _table_exists(connection, "orders"):
+        return
+    existing = {row[1] for row in connection.execute("PRAGMA table_info(orders)")}
+    if "referral_reward_attempts" not in existing:
+        connection.execute(
+            "ALTER TABLE orders ADD COLUMN referral_reward_attempts INTEGER NOT NULL DEFAULT 0"
+        )
+    if "referral_reward_next_retry_at" not in existing:
+        connection.execute("ALTER TABLE orders ADD COLUMN referral_reward_next_retry_at DATETIME")
+    if "referral_reward_skip_reason" not in existing:
+        connection.execute(
+            "ALTER TABLE orders ADD COLUMN referral_reward_skip_reason VARCHAR(64) NOT NULL DEFAULT ''"
+        )
+    connection.execute(
+        "CREATE INDEX IF NOT EXISTS ix_orders_fulfillment_retry "
+        "ON orders (paid_at, id) "
+        "WHERE status = 'fulfillment_failed' AND fulfillment_mode != 'manual'"
+    )
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     Migration(BASELINE_VERSION, BASELINE_NAME, BASELINE_CHECKSUM, noop_migration),
     Migration(2, "order-license-email-claim", "s0002-email-claim", _order_license_email_claim),
     Migration(3, "order-paid-at-partial-index", "s0003-order-paid-at-index", _order_paid_at_index),
     Migration(4, "account-trial-used-at", "s0004-account-trial-used", _account_trial_used_at),
     Migration(5, "order-referral-rate-snapshot", "s0005-order-referral-rate", _order_referral_rate_snapshot),
+    Migration(
+        6,
+        "order-referral-reward-retry-state",
+        "s0006-order-referral-reward-retry",
+        _order_referral_reward_retry_state,
+    ),
 )
 
 

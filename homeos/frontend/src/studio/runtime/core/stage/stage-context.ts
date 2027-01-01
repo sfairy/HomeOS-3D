@@ -2,7 +2,7 @@
 import type { resolvePageBehavior } from '../idle-rotation'
 import type { configuredModuleKinds } from './stage-shared'
 
-interface StageContext {
+export interface StageContext {
   value: any
   options: Record<string, any>
   deviceStates: Record<string, any>

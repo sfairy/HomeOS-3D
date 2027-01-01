@@ -174,7 +174,7 @@ async def export_config(
     """
     unmasked = maskSecrets == "false"
     if unmasked:
-        require_settings_unlocked(request, database)
+        await asyncio.to_thread(lambda: require_settings_unlocked(request))
     return _backup(request).export(not unmasked)
 
 @router.post("/config/import")
@@ -192,7 +192,7 @@ async def import_config(
     是比 ``PUT /config`` 更强的写入口。漏掉它等于「锁上每一扇小门，大门敞着」——
     实测只要 POST 一份 ``{"config": {...}}`` 就能绕开 PIN 改完所有系统参数。
     """
-    require_settings_unlocked(request, database)
+    await asyncio.to_thread(lambda: require_settings_unlocked(request))
     _require_section_license_features(request, payload.config)
     return await asyncio.to_thread(
         _backup(request).import_config, payload.model_dump(exclude_none=True)
@@ -238,7 +238,7 @@ async def update_system_config(
     「只有管理员能改系统级配置」这条注释里写明的边界。
     """
     # 设置锁：启用后必须先 POST /settings-lock/verify 解锁，否则这里能绕过 UI 门禁。
-    require_settings_unlocked(request, database)
+    await asyncio.to_thread(lambda: require_settings_unlocked(request))
     payload = _validate_update_payload(body if isinstance(body, dict) else {})
     _require_section_license_features(request, payload)
     expected_updated_at = payload.pop("expectedUpdatedAt", None) or None
@@ -258,7 +258,7 @@ async def reset_system_config(
     **仅管理员**：重置会把分区打回默认值（含安防、通知通道、AI 供应商），
     属于破坏性写操作，与 ``PUT /config`` 同级。
     """
-    require_settings_unlocked(request, database)
+    await asyncio.to_thread(lambda: require_settings_unlocked(request))
     payload = body if isinstance(body, dict) else {}
     section = payload.get("section")
     if section is not None and not isinstance(section, str):
@@ -299,7 +299,7 @@ async def update_retention_config(
     与 ``PUT /config`` 同属「系统参数写入」：保留天数是取证 / 排障相关设置，
     调成 1 天等于把历史抹掉。设置锁必须同样生效，否则它是绕过 PIN 改配置的另一扇门。
     """
-    require_settings_unlocked(request, database)
+    await asyncio.to_thread(lambda: require_settings_unlocked(request))
     payload = body if isinstance(body, dict) else {}
     days = payload.get("retention")
     if days is None:

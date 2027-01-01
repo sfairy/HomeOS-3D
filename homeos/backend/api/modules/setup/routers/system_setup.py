@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 from fastapi import Body, Depends, Request
@@ -50,7 +51,7 @@ async def complete_setup_wizard(
     body: dict[str, Any] = Body(default_factory=dict),
     user: dict[str, Any] = Depends(require_owner),
 ):
-    require_settings_unlocked(request, database)
+    await asyncio.to_thread(lambda: require_settings_unlocked(request))
     return await _wizard(request).complete_wizard(body or None)
 
 @router.post("/setup-wizard/reduce-sensitivity")
@@ -60,7 +61,7 @@ async def reduce_setup_security_sensitivity(
     body: dict[str, Any] = Body(default_factory=dict),
     user: dict[str, Any] = Depends(require_owner),
 ):
-    require_settings_unlocked(request, database)
+    await asyncio.to_thread(lambda: require_settings_unlocked(request))
     return await _wizard(request).reduce_security_sensitivity(body or None)
 
 @router.get("/setup-wizard/checklist")
@@ -75,7 +76,7 @@ async def dismiss_setup_checklist(
     database: DatabaseSession,
     user: dict[str, Any] = Depends(require_owner),
 ):
-    require_settings_unlocked(request, database)
+    await asyncio.to_thread(lambda: require_settings_unlocked(request))
     return await _wizard(request).dismiss_post_setup_checklist()
 
 # 实体同步
@@ -85,7 +86,7 @@ async def resync_entities(
     database: DatabaseSession,
     user: dict[str, Any] = Depends(require_owner),
 ):
-    require_settings_unlocked(request, database)
+    await asyncio.to_thread(lambda: require_settings_unlocked(request))
     try:
         return await request.app.state.ha_connector.resync_from_ha()
     except BusinessException:

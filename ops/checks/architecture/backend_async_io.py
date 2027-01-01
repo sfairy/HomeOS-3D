@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
 """后台事件循环同步 IO 门禁（批次 B1 第 5 条）。
 
-扫描 `homeos/backend/api/modules` 的 `async def` 函数体，
+扫描 `homeos/backend/api` 与 `homeos-store/backend/api` 的 `async def` 函数体，
 禁止在事件循环线程直接出现以下同步 IO 调用：
 
 - `session_factory` / `_session_factory()`（同步 SQLite 会话）
 - `get_config` / `save_config`（同步读取/写回 UI 配置）
 - `read_text` / `write_text` / `read_bytes` / `write_bytes`、内建 `open()`
 - 同步 `requests.*`、`httpx.Client(...)`、`sqlite3.connect(...)`
+- 跨模块同步助手：`require_sensitive_confirmation`、`verify_password` / `hash_password` /
+  `verify_password_or_dummy` / `needs_rehash`（Argon2id）、`load_runtime_kv` /
+  `persist_runtime_kv` / `delete_runtime_kv` / `prune_runtime_kv`、`SecurityConfigProvider.get`
+  等平台同步模块调用
 
 投递到线程池的调用（`run_db(...)` / `asyncio.to_thread(...)` / `to_thread(...)` /
-`run_in_executor(...)`）内部的 `lambda` 不扫描，因为它们在 worker 线程执行。
+`run_in_executor(...)` / `_run_local(...)`）内部的 `lambda` 不扫描，因为它们在 worker 线程执行。
 嵌套的同步函数定义（`def helper(): ...`）也不扫描，其函数体只在被调用时执行。
+白名单：显式投递到线程池（含 lambda / 函数引用参数）的调用不算事件循环阻塞。
 
 退出码 0 表示无残留；1 表示发现违规并打印文件:行号:函数名:调用。
 """
@@ -23,7 +28,10 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-SCAN_ROOTS = (REPO_ROOT / "homeos" / "backend" / "api" / "modules",)
+SCAN_ROOTS = (
+    REPO_ROOT / "homeos" / "backend" / "api",
+    REPO_ROOT / "homeos-store" / "backend" / "api",
+)
 
 SYNC_ATTR_CALLS = frozenset(
     {
@@ -36,8 +44,26 @@ SYNC_ATTR_CALLS = frozenset(
     }
 )
 SYNC_ROOT_MODULES = frozenset({"requests", "sqlite3"})
-OFFLOAD_NAMES = frozenset({"run_db", "to_thread"})
-OFFLOAD_ATTRS = frozenset({"to_thread", "run_in_executor"})
+#: 平台同步助手（Argon2 / runtime_kv / 高敏确认 / 安防配置）：即使经 from-import 别名调用也必须拦截。
+SYNC_HELPER_CALLS = frozenset(
+    {
+        "require_sensitive_confirmation",
+        "verify_password",
+        "hash_password",
+        "verify_password_or_dummy",
+        "needs_rehash",
+        "load_runtime_kv",
+        "persist_runtime_kv",
+        "delete_runtime_kv",
+        "prune_runtime_kv",
+    }
+)
+#: 这些模块下的同步函数即使没有直接命中上面的名单，也按「跨文件同步 IO 助手」识别。
+SYNC_HELPER_MODULE_HINTS = (
+    "platform.database.runtime_kv",
+)
+OFFLOAD_NAMES = frozenset({"run_db", "to_thread", "_run_local"})
+OFFLOAD_ATTRS = frozenset({"to_thread", "run_in_executor", "_run_local"})
 
 
 def _root_name(node: ast.AST) -> str | None:
@@ -47,6 +73,53 @@ def _root_name(node: ast.AST) -> str | None:
             continue
         node = node.value
     return node.id if isinstance(node, ast.Name) else None
+
+
+def _dotted_name(node: ast.AST) -> str:
+    parts: list[str] = []
+    current: ast.AST = node
+    while isinstance(current, ast.Attribute):
+        parts.append(current.attr)
+        current = current.value
+    if isinstance(current, ast.Name):
+        parts.append(current.id)
+        return ".".join(reversed(parts))
+    return ""
+
+
+def _collect_sync_helper_aliases(tree: ast.Module) -> set[str]:
+    """把跨模块同步助手导入到本文件的别名收集起来（from x import persist_runtime_kv as p）。"""
+    aliases: set[str] = set(SYNC_HELPER_CALLS)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            module = node.module or ""
+            in_hint = any(hint in module for hint in SYNC_HELPER_MODULE_HINTS)
+            for alias in node.names:
+                imported = alias.name
+                local = alias.asname or imported
+                if imported in SYNC_HELPER_CALLS or (in_hint and imported != "__all__"):
+                    aliases.add(local)
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                if any(hint in alias.name for hint in SYNC_HELPER_MODULE_HINTS):
+                    aliases.add(alias.asname or alias.name.split(".")[0])
+    return aliases
+
+
+def _is_config_provider_get(call: ast.Call) -> bool:
+    """识别 ``SecurityConfigProvider.get()`` 这类跨文件同步读取方法调用。"""
+    func = call.func
+    if not isinstance(func, ast.Attribute) or func.attr != "get":
+        return False
+    owner = _dotted_name(func.value).lower()
+    last = owner.rsplit(".", 1)[-1]
+    return last in {
+        "provider",
+        "config_provider",
+        "_config_provider",
+        "security_config",
+        "_security_config",
+    } or last.endswith(("config_provider", "security_config"))
 
 
 def _is_offload_runner(call: ast.Call) -> bool:
@@ -67,6 +140,8 @@ def _match_sync_call(call: ast.Call) -> str | None:
             return "open()"
         if func.id in {"session_factory", "_session_factory"}:
             return f"{func.id}()"
+        if func.id in SYNC_HELPER_CALLS:
+            return f"{func.id}()（跨模块同步助手，未 offload）"
         return None
     if not isinstance(func, ast.Attribute):
         return None
@@ -75,6 +150,10 @@ def _match_sync_call(call: ast.Call) -> str | None:
         return f"{attr}()"
     if attr in SYNC_ATTR_CALLS:
         return f"{attr}()"
+    if attr in SYNC_HELPER_CALLS:
+        return f".{attr}()（跨模块同步助手，未 offload）"
+    if _is_config_provider_get(call):
+        return "SecurityConfigProvider.get()（同步读取配置，未 offload）"
     if attr == "open":
         return "open()"
     root = _root_name(func.value)
@@ -210,6 +289,7 @@ class AsyncIOScanner(ast.NodeVisitor):
         self.awaited_call_ids: set[int] = set()
         self.sync_io_methods = sync_io_methods or {}
         self.sync_io_funcs = sync_io_funcs or set()
+        self.helper_aliases: set[str] = set(SYNC_HELPER_CALLS)
         self.findings: list[tuple[int, str, str]] = []
 
     def _qualname(self) -> str:
@@ -265,7 +345,9 @@ class AsyncIOScanner(ast.NodeVisitor):
                     and func.attr in self.sync_io_methods.get(current_class, set())
                 ):
                     reason = f"self.{func.attr}()（同步 IO 助手，未 offload）"
-                elif isinstance(func, ast.Name) and func.id in self.sync_io_funcs:
+                elif isinstance(func, ast.Name) and (
+                    func.id in self.sync_io_funcs or func.id in self.helper_aliases
+                ):
                     reason = f"{func.id}()（同步 IO 助手，未 offload）"
             if reason is not None:
                 self.findings.append((node.lineno, self._qualname(), reason))
@@ -304,6 +386,7 @@ def main() -> int:
             )
             sync_methods, sync_funcs = _collect_sync_io_helpers(tree)
             scanner = AsyncIOScanner(path, sync_methods, sync_funcs)
+            scanner.helper_aliases = _collect_sync_helper_aliases(tree)
             scanner.visit(tree)
             for lineno, qualname, reason in scanner.findings:
                 rel = path.relative_to(REPO_ROOT).as_posix()

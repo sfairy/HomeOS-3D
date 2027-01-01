@@ -414,10 +414,13 @@ export function useDevicesView() {
     if (useRestList.value) return []
     const dom = activeDomain.value
     if (dom !== 'all') {
-      // 按域订阅：仅本域实体变更时重算本域列表，其他域变更不触发本列表重建
+      // 按域订阅：仅本域实体状态/成员变更时重算本域列表，其他域变更不触发本列表重建
       void entitiesStore.getDomainEpoch(dom)
+      void entitiesStore.getDomainMembershipEpoch(dom)
     } else {
-      void entitiesStore.derivedEpoch
+      // 全量列表只依赖实体状态版本与成员版本，不再每批派生重算都整表重建
+      void entitiesStore.entityStateRevision
+      void entitiesStore.membershipEpoch
     }
     const ids = collectIndexedEntityIds(entitiesStore.domainEntityIndex, {
       domain: dom === 'all' ? 'all' : dom,

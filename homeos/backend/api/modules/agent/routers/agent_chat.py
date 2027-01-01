@@ -218,7 +218,7 @@ async def list_memories(
     memory = getattr(request.app.state, "agent_memory", None)
     if memory is None:
         return {"items": []}
-    return {"items": memory.list_memories(_memory_scope(user))}
+    return {"items": await memory.list_memories_async(_memory_scope(user))}
 
 
 @router.post("/memories")
@@ -240,14 +240,14 @@ async def remember(
     if len(alias) < 2 or len(alias) > 80 or not value or len(value) > 200:
         raise BusinessException(ErrorCode.VALIDATION_FAILED, "别名或记忆内容不合法")
     if kind == "preference":
-        existing = [item for item in memory.list_memories(_memory_scope(user)) if item.get("kind") == "preference"]
+        existing = [item for item in await memory.list_memories_async(_memory_scope(user)) if item.get("kind") == "preference"]
         if len(existing) >= MAX_PREFERENCES and all(item.get("key") != alias.lower() for item in existing):
             raise BusinessException(
                 ErrorCode.VALIDATION_FAILED,
                 f"偏好记忆已满（最多 {MAX_PREFERENCES} 条），请先删除一些再记新的",
             )
-    memory.remember(_memory_scope(user), alias, value, kind)
-    return {"ok": True, "items": memory.list_memories(_memory_scope(user))}
+    await memory.remember_async(_memory_scope(user), alias, value, kind)
+    return {"ok": True, "items": await memory.list_memories_async(_memory_scope(user))}
 
 
 @router.delete("/memories")
@@ -258,7 +258,7 @@ async def clear_memories(
     """清空当前用户的全部长期记忆（设置页「清空全部」）。"""
     memory = getattr(request.app.state, "agent_memory", None)
     if memory is not None:
-        memory.clear(_memory_scope(user))
+        await memory.clear_async(_memory_scope(user))
     return {"ok": True, "items": []}
 
 
@@ -273,7 +273,9 @@ async def forget(
     memory = getattr(request.app.state, "agent_memory", None)
     if memory is None:
         return {"ok": True}
-    removed = memory.forget(_memory_scope(user), alias, "preference" if kind == "preference" else "alias")
+    removed = await memory.forget_async(
+        _memory_scope(user), alias, "preference" if kind == "preference" else "alias"
+    )
     return {"ok": removed}
 
 
@@ -369,7 +371,7 @@ async def ping(
     return {
         "ok": True,
         **info,
-        "usageToday": budget.snapshot(owner) if budget is not None else None,
+        "usageToday": await budget.snapshot_async(owner) if budget is not None else None,
     }
 
 

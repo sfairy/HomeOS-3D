@@ -144,6 +144,11 @@
   white-space: nowrap;
 }
 
+/* 入口按钮通栏，与下方「当前仪表盘全局字体」区块左右对齐。 */
+#day-night-open {
+  grid-column: 1 / -1;
+}
+
 #day-night-open[hidden],
 #day-night-preview[hidden],
 #day-night-summary[hidden],

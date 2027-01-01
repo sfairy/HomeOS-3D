@@ -488,9 +488,13 @@ def _realtime_scope() -> None:
         实际访问的三个属性（``app.state.entity_area`` / ``_scope_cache``），既不是也不是
         一个 ``RealtimeGateway``。标成网关类型只会让类型检查以为这里有真实的套接字管理器。
         """
+        from collections import OrderedDict
+
         return SimpleNamespace(
             app=SimpleNamespace(state=SimpleNamespace(entity_area=entity_area)),
-            _scope_cache={},
+            _scope_cache=OrderedDict(),
+            _scope_cache_generation=None,
+            _scope_cache_limit=256,
         )
 
 

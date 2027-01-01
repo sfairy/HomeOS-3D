@@ -106,6 +106,9 @@ const pinging = ref(false)
 const micHint = ref('')
 /** 当前进行中的流式请求句柄：关闭弹层 / 新对话 / 手动停止时用于取消 */
 let streamHandle: AgentStreamHandle | null = null
+/** 流式请求代际：取消或新请求后旧流回调/收尾失效 */
+let streamGeneration = 0
+let disposed = false
 const { speak, speakReply, stop: stopSpeech } = useAgentSpeech()
 
 /** 快捷指令：来自 `ui.agentQuickPrompts`（设置页可改），清空则整行不渲染 */
@@ -212,7 +215,10 @@ watch(
       return
     }
     stopIdleWatch()
+    stopGenerating()
     stopListen()
+    stopSpeech()
+    discardVoice.value = false
   },
   // 面板可能是**带着 open=true 挂载**的（悬浮伴侣 / 快捷键直接拉起），此时 watch 不会触发 —— 于是 ping 永远是 null，顶栏一路显示「未连接」。首次也要探测一次。
   { immediate: true },
@@ -230,7 +236,14 @@ useFocusTrap(rootRef, openRef)
 /** 模态与停靠二选一：停靠（docked）时它只是侧边的一块常驻区域，声明模态会让读屏谎称整页不可用，所以停靠态不声明、也不隔离。 */
 const modalRef = computed(() => openRef.value && !props.docked)
 useBackgroundInert(rootRef, modalRef)
-onBeforeUnmount(stopIdleWatch)
+onBeforeUnmount(() => {
+  disposed = true
+  streamGeneration += 1
+  stopIdleWatch()
+  stopGenerating()
+  stopListen()
+  stopSpeech()
+})
 
 async function refreshAgentStatus() {
   pinging.value = true
@@ -260,10 +273,12 @@ async function refreshMicHint() {
   }
 }
 
-/** 主动停止生成：保留已收到的文本，只取消后续请求 */
+/** 主动停止生成：保留已收到的文本，只取消后续请求并释放语音播报 */
 function stopGenerating() {
+  streamGeneration += 1
   streamHandle?.abort()
   streamHandle = null
+  stopSpeech()
   busy.value = false
   for (const message of messages.value) {
     if (message.streaming) message.streaming = false
@@ -279,6 +294,7 @@ const { persistCurrent, sessionTimeLabel, openSession, newConversation, deleteCo
   busy,
   stopListen,
   stopGenerating,
+  stopSpeech,
   scrollToBottom: scrollLogToBottom,
   forgetSession: (id: string) => {
     void clearAgentSession(id).catch(() => {
@@ -396,6 +412,7 @@ function answerConfirmation(message: ChatMessage, text?: string): void {
 
 /** 失败收尾：已收到部分文本就追加提示，否则整段显示错误 */
 async function handleSendError(bubble: ChatMessage, error: unknown): Promise<void> {
+  if (disposed) return
   const fail = getApiErrorMessage(error, '管家暂时不可用')
   bubble.text = bubble.text.trim() ? `${bubble.text}\n（${fail}）` : fail
   bubble.outcome = 'error'
@@ -420,22 +437,28 @@ async function send(raw?: string) {
   const finalResult = ref<AgentChatResult | null>(null)
   scrollLogToBottom()
 
+  const requestGeneration = ++streamGeneration
+  let activeHandle: AgentStreamHandle | null = null
   try {
-    const handle = agentChatStream(message, history, sessionId.value, {
+    activeHandle = agentChatStream(message, history, sessionId.value, {
       onToken: (text) => {
+        if (disposed || requestGeneration !== streamGeneration) return
         bubble.text += text
         scrollLogToBottom()
       },
       onTool: (call) => {
+        if (disposed || requestGeneration !== streamGeneration) return
         if (!toolNames.includes(call.name)) toolNames.push(call.name)
         mergeToolTrace(bubble, toolNames)
       },
       onDone: (res) => {
+        if (disposed || requestGeneration !== streamGeneration) return
         finalResult.value = res
       },
     })
-    streamHandle = handle
-    await handle.done
+    streamHandle = activeHandle
+    await activeHandle.done
+    if (disposed || requestGeneration !== streamGeneration) return
 
     const result = finalResult.value
     const reply = applyResult(bubble, result)
@@ -443,18 +466,22 @@ async function send(raw?: string) {
     void playEarcon(result?.earcon)
     if (reply && result?.speak !== false) await speakReply(result?.ttsUrl, reply)
   } catch (error: unknown) {
+    if (disposed || requestGeneration !== streamGeneration) return
     await handleSendError(bubble, error)
   } finally {
     bubble.streaming = false
-    streamHandle = null
-    busy.value = false
+    if (streamHandle === activeHandle) streamHandle = null
+    const isCurrent = requestGeneration === streamGeneration
+    if (isCurrent) busy.value = false
     // 取消后完全没有内容的气泡直接移除，避免留下空壳
     if (!bubble.text.trim()) {
       messages.value = messages.value.filter((entry) => entry !== bubble)
     }
-    persistCurrent()
-    scrollLogToBottom()
-    nextTick(() => inputRef.value?.focus())
+    if (!disposed && isCurrent) {
+      persistCurrent()
+      scrollLogToBottom()
+      nextTick(() => inputRef.value?.focus())
+    }
   }
 }
 </script>

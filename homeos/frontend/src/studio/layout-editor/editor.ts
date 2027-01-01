@@ -610,12 +610,17 @@ export function documentSignature(documentToSign: any): any {
 export function recoveryStorageKey(storagePrefix: any, recoveryProjectId: any) {
   return '' + storagePrefix + recoveryProjectId
 }
+/** 一次未保存副本「保存尝试」记录：包含文档 revision 与规范化指纹。 */
+export interface RecoverySaveAttempt {
+  revision: unknown
+  fingerprint: string
+}
 /** 记录一次「保存尝试」：`{revision, fingerprint}`。 */
 export function recordRecoverySaveAttempt(
   saveAttempts: any,
   revision: any,
   recoveryDocument: any,
-): Array<{ revision: any; fingerprint: string }> {
+): RecoverySaveAttempt[] {
   const recordedAttempt = {
       revision: revision,
       fingerprint: recoveryFingerprint(recoveryDocument),

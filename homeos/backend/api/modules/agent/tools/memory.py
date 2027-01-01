@@ -56,21 +56,21 @@ class HomeToolsMemoryMixin(HomeToolsHost):
         key = _preference_key(content)
 
         if action == "forget":
-            removed = memory.forget(scope, key, kind="preference")
+            removed = await memory.forget_async(scope, key, kind="preference")
             return {
                 "success": True,
                 "removed": removed,
                 "message": "已忘记这条偏好。" if removed else "没有找到这条偏好。",
             }
 
-        existing = [item for item in memory.list_memories(scope) if item.get("kind") == "preference"]
+        existing = [item for item in await memory.list_memories_async(scope) if item.get("kind") == "preference"]
         if len(existing) >= MAX_PREFERENCES and all(item.get("key") != key for item in existing):
             return {
                 "success": False,
                 "blocked": True,
                 "message": f"偏好记忆已满（最多 {MAX_PREFERENCES} 条），请先删除一些再记新的。",
             }
-        if not memory.remember(scope, key, content, kind="preference"):
+        if not await memory.remember_async(scope, key, content, kind="preference"):
             return {"success": False, "message": "这条偏好太短或内容为空，没有记住。"}
         logger.info("写入用户偏好: scope=%s key=%s", scope, key)
         return {

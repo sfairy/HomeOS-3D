@@ -172,7 +172,8 @@ import { createWeatherGroundBoundsResolver } from './weather-ground-projection'
 import { onPermanentPageHide } from '../page-disposal'
 import { installNativeSelectionGuard } from '../native-selection'
 import { createMarkerHold } from '../marker-input'
-import { runStageDisposeSteps } from './dispose-pagehide'
+import { DisposeRegistry } from '@/studio/platform/dispose-registry'
+import { createStageRuntime } from './stage-runtime'
 import { installStageViewGestures } from './view-gestures'
 import { immersiveCamera } from './immersive-camera'
 import { settleControlRequest, trackControlRequest } from './control-requests'
@@ -5266,55 +5267,52 @@ export function mountStage(mountOptions: any) {
       settleMediaRequest(pendingControlRequestId, '页面已关闭。')
     for (const pendingSceneRequestId of coverControlRequestsByRequestId.keys())
       failCoverRequest(pendingSceneRequestId, '页面已关闭。')
-    // P5：子系统 dispose 走可门禁小块（完整 mountStage 拆分另开，避免本轮 mega-split）
-    runStageDisposeSteps([
-      { label: 'viewGestures', run: () => viewGestureHandle?.dispose() },
-      { label: 'popupDrag', run: () => popupDragController.dispose() },
-      { label: 'markerHold', run: () => markerHold.dispose() },
-      { label: 'lightModeMenu', run: () => lightModeMenu.dispose() },
-      { label: 'lightColorPicker', run: () => lightColorPicker.dispose() },
-      { label: 'lightCombinationPanel', run: () => lightCombinationPanel.dispose() },
-      { label: 'lightStateCache', run: () => lightStateCache.flush() },
-      { label: 'sceneSync', run: () => sceneSync() },
-      { label: 'weatherGround', run: () => weatherGround.dispose() },
-      { label: 'screenOutlines', run: () => screenOutlines.dispose() },
-      { label: 'editorSelectionOutlines', run: () => editorSelectionOutlines.dispose() },
-      { label: 'editorSelectionElement', run: () => editorSelectionElement.remove() },
-      { label: 'nasPanel', run: () => nasPanel.dispose() },
-      { label: 'nasStatus', run: () => nasStatus.dispose() },
-      { label: 'projectorStatus', run: () => projectorStatus.dispose() },
-      {
-        label: 'statusTickers',
-        run: () => {
-          for (const disposedTicker of [
-            ...Object.values(speakerStatusByModelType),
-            ...Object.values(waterHeaterStatusByModelType),
-            ...Object.values(entries),
-          ])
-            disposedTicker.dispose()
-        },
-      },
-      { label: 'devicePanel', run: () => devicePanel.dispose() },
-      { label: 'cameraStatus', run: () => cameraStatus.dispose() },
-      { label: 'cameraViews', run: () => cameraViews.dispose() },
-      { label: 'speakerPanel', run: () => speakerPanel.dispose() },
-      { label: 'speakerRings', run: () => speakerRings.dispose() },
-      { label: 'fanMotion', run: () => fanMotion.dispose() },
-      { label: 'airerMotion', run: () => airerMotion.dispose() },
-      { label: 'carPresence', run: () => carPresence.dispose() },
-      { label: 'carOpenings', run: () => carOpenings.dispose() },
-      { label: 'televisionPanel', run: () => televisionPanel.dispose() },
-      { label: 'televisionScreens', run: () => televisionScreens.dispose() },
-      { label: 'environmentAirflow', run: () => environmentAirflow.dispose() },
-      { label: 'deviceMist', run: () => deviceMist.dispose() },
-      { label: 'rangehoodAirflow', run: () => rangehoodAirflow.dispose() },
-      { label: 'computerScreens', run: () => computerScreens.dispose() },
-      { label: 'environmentScene', run: () => environmentScene.dispose() },
-      { label: 'startupEffects', run: () => startupEffectsUnsubscribe?.() },
-      { label: 'carCharging', run: () => carCharging.dispose() },
-      { label: 'carTires', run: () => carTires.dispose() },
-      { label: 'climatePanel', run: () => climatePanel.dispose() },
-    ])
+    // 子系统 dispose 统一走 DisposeRegistry：按登记顺序回收，单步失败不阻断后续。
+    const stageDisposables = new DisposeRegistry('stage')
+    stageDisposables.register('viewGestures', () => viewGestureHandle?.dispose())
+    stageDisposables.register('popupDrag', () => popupDragController.dispose())
+    stageDisposables.register('markerHold', () => markerHold.dispose())
+    stageDisposables.register('lightModeMenu', () => lightModeMenu.dispose())
+    stageDisposables.register('lightColorPicker', () => lightColorPicker.dispose())
+    stageDisposables.register('lightCombinationPanel', () => lightCombinationPanel.dispose())
+    stageDisposables.register('lightStateCache', () => lightStateCache.flush())
+    stageDisposables.register('sceneSync', () => sceneSync())
+    stageDisposables.register('weatherGround', () => weatherGround.dispose())
+    stageDisposables.register('screenOutlines', () => screenOutlines.dispose())
+    stageDisposables.register('editorSelectionOutlines', () => editorSelectionOutlines.dispose())
+    stageDisposables.register('editorSelectionElement', () => editorSelectionElement.remove())
+    stageDisposables.register('nasPanel', () => nasPanel.dispose())
+    stageDisposables.register('nasStatus', () => nasStatus.dispose())
+    stageDisposables.register('projectorStatus', () => projectorStatus.dispose())
+    stageDisposables.register('statusTickers', () => {
+      for (const disposedTicker of [
+        ...Object.values(speakerStatusByModelType),
+        ...Object.values(waterHeaterStatusByModelType),
+        ...Object.values(entries),
+      ])
+        disposedTicker.dispose()
+    })
+    stageDisposables.register('devicePanel', () => devicePanel.dispose())
+    stageDisposables.register('cameraStatus', () => cameraStatus.dispose())
+    stageDisposables.register('cameraViews', () => cameraViews.dispose())
+    stageDisposables.register('speakerPanel', () => speakerPanel.dispose())
+    stageDisposables.register('speakerRings', () => speakerRings.dispose())
+    stageDisposables.register('fanMotion', () => fanMotion.dispose())
+    stageDisposables.register('airerMotion', () => airerMotion.dispose())
+    stageDisposables.register('carPresence', () => carPresence.dispose())
+    stageDisposables.register('carOpenings', () => carOpenings.dispose())
+    stageDisposables.register('televisionPanel', () => televisionPanel.dispose())
+    stageDisposables.register('televisionScreens', () => televisionScreens.dispose())
+    stageDisposables.register('environmentAirflow', () => environmentAirflow.dispose())
+    stageDisposables.register('deviceMist', () => deviceMist.dispose())
+    stageDisposables.register('rangehoodAirflow', () => rangehoodAirflow.dispose())
+    stageDisposables.register('computerScreens', () => computerScreens.dispose())
+    stageDisposables.register('environmentScene', () => environmentScene.dispose())
+    stageDisposables.register('startupEffects', () => startupEffectsUnsubscribe?.())
+    stageDisposables.register('carCharging', () => carCharging.dispose())
+    stageDisposables.register('carTires', () => carTires.dispose())
+    stageDisposables.register('climatePanel', () => climatePanel.dispose())
+    stageDisposables.dispose()
     for (const pendingSyncRequestId of pendingControlRequestsByRequestId.keys())
       settleClimateRequest(pendingSyncRequestId, '页面已关闭。')
     mountOptions.finishFloorTransition?.()
@@ -5350,8 +5348,15 @@ export function mountStage(mountOptions: any) {
       /* 渲染器可能已释放或上下文已丢失 */
     }
   }
-  stageHandlersHost.disposeStageResources = disposeStageResources
-  onPermanentPageHide(window, disposeStageResources)
+  // 显式运行时容器：统一持有依赖袋与幂等 dispose 契约；底层回收实现保持原顺序不变。
+  const stageRuntime = createStageRuntime({
+    mountOptions,
+    ctx,
+    host: stageHandlersHost,
+    disposeResources: disposeStageResources,
+  })
+  stageHandlersHost.disposeStageResources = () => stageRuntime.dispose()
+  onPermanentPageHide(window, () => stageRuntime.dispose())
   postHostMessage({
     type: 'ready',
     statePatches: true,

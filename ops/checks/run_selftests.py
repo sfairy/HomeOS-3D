@@ -100,6 +100,7 @@ MODULES: tuple[str, ...] = (
     "homeos_101_selftest",
     "schema_startup_selftest",
     "state_delta_cache_selftest",
+    "async_io_gate_selftest",
 )
 
 

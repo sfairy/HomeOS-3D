@@ -167,7 +167,7 @@ class AgentLlmLoopMixin(_AgentLlmLoopHost):
         # 别名只展开当前输入，不改写历史：历史里的原话是用户真实说过的内容，改写会让模型看到「用户从没说过」的句子，也让后续纠正指令对不上原文。
         current = user_message
         if self._memory is not None and ctx is not None:
-            aliases = self._memory.alias_map(self._memory_scope(ctx))
+            aliases = await self._memory.alias_map_async(self._memory_scope(ctx))
             if aliases:
                 current = self._memory.expand(current, aliases)
         return [
@@ -297,7 +297,7 @@ class AgentLlmLoopMixin(_AgentLlmLoopHost):
                 ]
         return batch
 
-    def _finalize_llm_reply(self, ctx: _ChatRunContext, loop: _LlmLoopResult) -> AgentChatResponse:
+    async def _finalize_llm_reply(self, ctx: _ChatRunContext, loop: _LlmLoopResult) -> AgentChatResponse:
         """LLM 循环收尾：统计耗时 / 成本、回写缓存并构造响应。"""
         self._cmd_cache.record_outcome(loop.outcome)
         total_ms = now_ms() - ctx.start_ms
@@ -311,7 +311,7 @@ class AgentLlmLoopMixin(_AgentLlmLoopHost):
         )
         # 累计日用量：只统计真正打到上游的 LLM 轮次
         if self._budget is not None and loop.rounds > 0:
-            self._budget.record(
+            await self._budget.record_async(
                 self._budget_owner(ctx),
                 prompt_tokens=loop.prompt_tokens,
                 completion_tokens=loop.completion_tokens,
@@ -346,13 +346,13 @@ class AgentLlmLoopMixin(_AgentLlmLoopHost):
         if loop.outcome == "success" and ctx.tool_trace:
             last = ctx.tool_trace[-1]
             if last["name"] in CONTROL_TOOL_NAMES:
-                self._cmd_cache.try_auto_correct(
+                await self._cmd_cache.try_auto_correct_async(
                     ctx.user_message,
                     last["name"],
                     last["arguments"],
                     ctx.actor.user_id if ctx.actor else None,
                 )
-                self._cmd_cache.set(
+                await self._cmd_cache.set_async(
                     ctx.user_message,
                     last["name"],
                     last["arguments"],
@@ -413,7 +413,7 @@ class AgentLlmLoopMixin(_AgentLlmLoopHost):
                         "用户省略房间（如「开灯」）时优先使用该房间；除非明确要求，不要控制其它房间的设备。"
                     )
         if self._memory is not None and ctx is not None:
-            preference = self._memory.preference_text(self._memory_scope(ctx))
+            preference = await self._memory.preference_text_async(self._memory_scope(ctx))
             if preference:
                 return f"{base}\n\n【用户长期偏好】\n{preference}"
         return base

@@ -669,7 +669,8 @@ def _publish_security_services(app: FastAPI, startup: _StartupContext) -> None:
 
 async def _start_security_services(app: FastAPI, startup: _StartupContext) -> None:
     """启动安防域需要异步首启的服务（四个服务互不读取对方的启动产物）。"""
-    # 冷却持久化在启动期显式异步预载，运行期热路径不再同步读 SQLite。
+    # 冷却与安防配置在启动期显式异步预载，运行期热路径不再同步读 SQLite。
+    await startup.security_config.refresh_async(force=True)
     await startup.cooldown.preload()
     await _start_services(
         startup.security_panel.start(),

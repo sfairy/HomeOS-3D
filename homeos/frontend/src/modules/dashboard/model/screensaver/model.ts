@@ -791,6 +791,9 @@ function bindChargerSwitchWake(opts: { visible: Ref<boolean>; dismiss: () => voi
 
   let lastSwitchState: string | null = null
   let unsubWakeSwitch = () => {}
+  /** 异步 ensureEntity 竞态令牌：卸载 / 切换实体后旧的 then 回调不得再挂监听 */
+  let bindDisposed = false
+  let bindRequestId = 0
 
   function snapshotWakeSwitchState() {
     const id = wakeSwitchEntityId.value
@@ -832,12 +835,13 @@ function bindChargerSwitchWake(opts: { visible: Ref<boolean>; dismiss: () => voi
   watch(
     wakeSwitchEntityId,
     (id) => {
+      const requestId = ++bindRequestId
       unsubWakeSwitch()
       unsubWakeSwitch = () => {}
       lastSwitchState = null
       if (!id) return
       void entitiesStore.ensureEntity(id).then((ent) => {
-        if (wakeSwitchEntityId.value !== id) return
+        if (bindDisposed || requestId !== bindRequestId || wakeSwitchEntityId.value !== id) return
         lastSwitchState = ent?.state ?? entitiesStore.entities[id]?.state ?? null
         resubscribeWakeSwitch()
       })
@@ -849,7 +853,14 @@ function bindChargerSwitchWake(opts: { visible: Ref<boolean>; dismiss: () => voi
     if (on) snapshotWakeSwitchState()
   })
 
-  return { unsubWakeSwitch: () => unsubWakeSwitch() }
+  return {
+    unsubWakeSwitch: () => {
+      bindDisposed = true
+      bindRequestId += 1
+      unsubWakeSwitch()
+      unsubWakeSwitch = () => {}
+    },
+  }
 }
 
 /** 充电器开关唤醒与屏保态唤醒词 */

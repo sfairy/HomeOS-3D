@@ -92,7 +92,7 @@ import HosSelect from '@/modules/entities/components/entity-select/HosSelect.vue
 import { createFetchSequence } from '@/core/base/browser'
 import { getApiErrorMessage } from '@/core/base/error-message'
 import ApiQueryState from '@/core/ui/ApiQueryState.vue'
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, watch, toRaw } from 'vue'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
 import { useChromeStore } from '../../../core/state/chrome-store'
 import { fetchMediaPlaylist, nextMediaPlaylist, startMediaPlaylist } from '@/modules/media/api/media'
@@ -128,10 +128,24 @@ const playlistSeq = createFetchSequence()
  * 计算可用的 media_player 实体列表（排除 unavailable）。
  * @returns {Array<{entity_id: string, name: string}>} 播放器列表
  */
+let cachedPlayerIds = []
+let cachedPlayerKey = ''
 const players = computed(() => {
+  // 仅响应 media_player 域状态更新与成员增删，其他域每个 WS 批次不再触发整表扫描
+  void es.getDomainEpoch('media_player')
+  const membershipKey = `${es.getDomainMembershipEpoch('media_player')}:${es.membershipEpoch}`
+  const raw = toRaw(es.entities)
+  if (membershipKey !== cachedPlayerKey) {
+    cachedPlayerKey = membershipKey
+    const ids = []
+    for (const key of Object.keys(raw)) {
+      if (key.startsWith('media_player.')) ids.push(key)
+    }
+    cachedPlayerIds = ids
+  }
   const list = []
-  for (const [key, entity] of Object.entries(es.entities)) {
-    if (!key.startsWith('media_player.')) continue
+  for (const key of cachedPlayerIds) {
+    const entity = raw[key]
     if (!entity || entity.state === 'unavailable') continue
     list.push({
       entity_id: key,

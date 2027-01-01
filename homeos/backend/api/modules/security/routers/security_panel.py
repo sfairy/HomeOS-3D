@@ -12,7 +12,7 @@ from ....dependencies import license_feature
 from ....platform.http.errors import bad_request
 from ....platform.http.nest_router import NestRouter
 from ....platform.security.auth_context import require_user
-from ....platform.security.sensitive_operation import require_sensitive_confirmation
+from ....platform.security.sensitive_operation import require_sensitive_confirmation_async
 
 router = NestRouter(
     prefix="/security-panel",
@@ -128,7 +128,7 @@ async def disarm(
     user: dict[str, Any] = Depends(require_user),
 ):
     """撤防。高敏操作：带 ``password`` 时校验（``HOMEOS_SENSITIVE_CONFIRM=1`` 时强制）。"""
-    require_sensitive_confirmation(request, user, payload.password if payload else None)
+    await require_sensitive_confirmation_async(request, user, payload.password if payload else None)
     return await _panel(request).disarm({"source": "manual", "actor": _actor(user)})
 
 @router.post("/zones")
@@ -137,7 +137,7 @@ async def configure_zones(
     request: Request,
     user: dict[str, Any] = Depends(require_user),
 ):
-    require_sensitive_confirmation(request, user, payload.password)
+    await require_sensitive_confirmation_async(request, user, payload.password)
     await _panel(request).configure_zones(
         [zone.model_dump() for zone in payload.zones],
         confirm_clear=payload.confirmClear,
@@ -150,7 +150,7 @@ async def emergency(
     request: Request,
     user: dict[str, Any] = Depends(require_user),
 ):
-    require_sensitive_confirmation(request, user, payload.password)
+    await require_sensitive_confirmation_async(request, user, payload.password)
     return await _panel(request).trigger_emergency(
         payload.action or "panic", source="manual", actor=_actor(user)
     )

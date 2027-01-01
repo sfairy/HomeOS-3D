@@ -167,6 +167,10 @@ const ROUTE_STYLES_PLACEHOLDER = "<!--{{ROUTE_STYLES}}-->";
 const HOME_ROUTE_STYLES =
   '<link rel="stylesheet" href="/store-static/store-home.css" media="print" data-defer-style data-critical-style>' +
   '<noscript><link rel="stylesheet" href="/store-static/store-home.css"></noscript>';
+// : 后台专属样式按路由注入，与 `page_shell.ADMIN_ROUTE_STYLES` 逐字一致。
+const ADMIN_ROUTE_STYLES =
+  '<link rel="stylesheet" href="/store-static/admin.css" media="print" data-defer-style data-critical-style data-admin-stylesheet="1">' +
+  '<noscript><link rel="stylesheet" href="/store-static/admin.css"></noscript>';
 
 /** dev 下补首页专属样式注入（生产由后端 page_shell 按路由渲染）。必须用 originalUrl 判断（SPA 回退下 ctx.path 都是 /index.html），就地替换才能落在揭幕脚本之前。 */
 function devRouteStylesPlugin(): Plugin {
@@ -177,8 +181,14 @@ function devRouteStylesPlugin(): Plugin {
       // originalUrl 是浏览器真正请求的路径；用 ctx.path 会把这张表注入所有路由
       const rawUrl = ctx?.originalUrl ?? ctx?.path ?? "/";
       const pathname = String(rawUrl).split("?")[0].split("#")[0];
-      // 非首页替换成空串（与后端同口径）：占位符不该漏进 view-source
-      const styles = pathname === "/" || pathname === "/index.html" ? HOME_ROUTE_STYLES : "";
+      const normalized = pathname.replace(/\/+$/, "") || "/";
+      // 非首页/后台替换成空串（与后端同口径）：占位符不该漏进 view-source
+      const styles =
+        pathname === "/" || pathname === "/index.html"
+          ? HOME_ROUTE_STYLES
+          : normalized === "/admin" || normalized.startsWith("/admin/")
+            ? ADMIN_ROUTE_STYLES
+            : "";
       const withStyles = html.replace(ROUTE_STYLES_PLACEHOLDER, styles);
       // dev 下 `/store-static` 代理到后端产物，CSS 内资源 URL 已带构建期 `?v=`；外壳里的预载 URL
       // 也要补同一份版本，否则预载与 @font-face 被当成两个资源，控制台报 preloaded but not used。
@@ -191,6 +201,10 @@ function devRouteStylesPlugin(): Plugin {
 const ROUTE_PRELOAD_ENTRIES: Record<string, string> = {
   home: path.join(storeSrc, "modules/storefront/home/views/HomeView.vue"),
   auth: path.join(storeSrc, "modules/storefront/auth/views/AuthView.vue"),
+  products: path.join(storeSrc, "modules/storefront/catalog/views/ProductsView.vue"),
+  item: path.join(storeSrc, "modules/storefront/catalog/views/ItemView.vue"),
+  account: path.join(storeSrc, "modules/storefront/account/views/AccountView.vue"),
+  referrals: path.join(storeSrc, "modules/storefront/account/views/ReferralsView.vue"),
 };
 
 /**

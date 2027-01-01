@@ -21,6 +21,8 @@ type AgentChatSessionDeps = {
   busy: Ref<boolean>
   stopListen: () => void
   stopGenerating: () => void
+  /** 停止正在播放的语音播报（切会话/新建/删除时释放音频） */
+  stopSpeech?: () => void
   scrollToBottom: () => void
   /** 删除本地会话时同步清掉服务端上下文（可选：测试 / 精简装配可不传） */
   forgetSession?: (sessionId: string) => void
@@ -56,6 +58,7 @@ export function useAgentChatSessions(deps: AgentChatSessionDeps) {
   function openSession(session: AgentChatSession) {
     if (busy.value) return
     deps.stopListen()
+    deps.stopSpeech?.()
     // 切走前先把当前这段存好，否则从历史里跳来跳去会丢掉未归档的对话
     persistCurrent()
     sessionId.value = session.id
@@ -77,6 +80,7 @@ export function useAgentChatSessions(deps: AgentChatSessionDeps) {
   function newConversation() {
     deps.stopGenerating()
     deps.stopListen()
+    deps.stopSpeech?.()
     persistCurrent()
     startFreshConversation()
     historyOpen.value = false
@@ -92,6 +96,7 @@ export function useAgentChatSessions(deps: AgentChatSessionDeps) {
     if (!ok) return
     deps.stopGenerating()
     deps.stopListen()
+    deps.stopSpeech?.()
     const removedId = sessionId.value
     sessions.value = sessions.value.filter((item) => item.id !== removedId)
     writeAgentChatSessions(sessions.value)

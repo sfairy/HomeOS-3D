@@ -20,6 +20,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import time
 from typing import Any
 
@@ -125,18 +126,33 @@ def unlock_grant_until(request: Request, database) -> float:
         return 0.0
 
 
-def require_settings_unlocked(request: Request, database) -> None:
-    """设置类写端点的门禁：锁未启用时放行；启用后要求先 ``POST /settings-lock/verify``。
-
-    仅覆盖「纯设置」写端点（系统参数、方案导入）。布局保存不在此列：3D 编辑器与
-    仪表盘编辑走的是同一条 ``/config/project/*``，套上这道门会把编辑器锁死。
-    """
+def _require_settings_unlocked_with_session(request: Request, database) -> None:
     state = _load_state(request, database)
     if not state["enabled"]:
         return
     if unlock_grant_until(request, database) > time.time():
         return
     unauthorised_settings_locked()
+
+
+def require_settings_unlocked(request: Request, database=None) -> None:
+    """设置类写端点的门禁：锁未启用时放行；启用后要求先 ``POST /settings-lock/verify``。
+
+    仅覆盖「纯设置」写端点（系统参数、方案导入）。布局保存不在此列：3D 编辑器与
+    仪表盘编辑走的是同一条 ``/config/project/*``，套上这道门会把编辑器锁死。
+
+    传 ``database=None`` 时在函数内部自建短生命周期会话，便于整体投递到线程池执行；
+    同步调用方仍可显式传入当前会话（保持既有口径）。
+    """
+    if database is not None:
+        _require_settings_unlocked_with_session(request, database)
+        return
+    database_state = getattr(request.app.state, "database", None)
+    factory = getattr(database_state, "session_factory", None)
+    if factory is None:
+        raise RuntimeError("数据库会话工厂未初始化")
+    with factory() as session:
+        _require_settings_unlocked_with_session(request, session)
 
 
 def unauthorised_settings_locked() -> None:
@@ -150,12 +166,16 @@ def unauthorised_settings_locked() -> None:
 @router.get("/status")
 async def lock_status(request: Request, database: DatabaseSession, user: CurrentUser) -> dict[str, Any]:
     """锁定状态。绝不返回 PIN 或其哈希。"""
-    state = _load_state(request, database)
-    return {
-        "enabled": state["enabled"],
-        "hasPin": bool(state["pin_hash"]),
-        "unlocked": unlock_grant_until(request, database) > time.time(),
-    }
+    def _read() -> dict[str, Any]:
+        with request.app.state.database.session_factory() as session:
+            state = _load_state(request, session)
+            unlocked = unlock_grant_until(request, session) > time.time()
+        return {
+            "enabled": state["enabled"],
+            "hasPin": bool(state["pin_hash"]),
+            "unlocked": unlocked,
+        }
+    return await asyncio.to_thread(_read)
 
 
 @router.put("/pin")
@@ -163,37 +183,44 @@ async def set_pin(payload: PinPayload, request: Request, database: DatabaseSessi
     """设置 / 修改 PIN。已有 PIN 时必须提供 ``oldPin``。"""
     if not _pin_is_valid(payload.pin):
         bad_request("PIN 必须是 4–6 位数字")
-    state = _load_state(request, database)
-    if state["pin_hash"]:
-        old_pin = str(payload.old_pin or "")
-        try:
-            old_ok = bool(old_pin) and verify_password(old_pin, state["pin_hash"])
-        except Exception:
-            old_ok = False
-        if not old_ok:
-            raise HTTPException(
-                status_code=401,
-                detail={"code": "SETTINGS_PIN_INVALID", "message": "当前 PIN 不正确。"},
-            )
-    state["pin_hash"] = hash_password(payload.pin)
-    state["fail_count"] = 0
-    # 设置 PIN 不等于启用：启用是单独一步，避免「设完就锁住自己」。
-    _save_state(request, state)
-    return {"success": True, "enabled": state["enabled"]}
+
+    def _update() -> dict:
+        with request.app.state.database.session_factory() as session:
+            state = _load_state(request, session)
+        if state["pin_hash"]:
+            old_pin = str(payload.old_pin or "")
+            try:
+                old_ok = bool(old_pin) and verify_password(old_pin, state["pin_hash"])
+            except Exception:
+                old_ok = False
+            if not old_ok:
+                raise HTTPException(
+                    status_code=401,
+                    detail={"code": "SETTINGS_PIN_INVALID", "message": "当前 PIN 不正确。"},
+                )
+        state["pin_hash"] = hash_password(payload.pin)
+        state["fail_count"] = 0
+        # 设置 PIN 不等于启用：启用是单独一步，避免「设完就锁住自己」。
+        _save_state(request, state)
+        return {"success": True, "enabled": state["enabled"]}
+    return await asyncio.to_thread(_update)
 
 
 @router.put("/enabled")
 async def set_enabled(payload: TogglePayload, request: Request, database: DatabaseSession, user: OwnerOnlyUser) -> dict:
     """启用 / 停用设置锁。启用前必须已设置 PIN。"""
-    state = _load_state(request, database)
-    if payload.enabled and not state["pin_hash"]:
-        bad_request("请先设置 4–6 位访问 PIN，再开启设置锁")
-    state["enabled"] = bool(payload.enabled)
-    _save_state(request, state)
-    if not payload.enabled:
-        # 停用后清掉解锁凭证，避免"停用再启用"绕过 PIN。
-        _write_unlock(request, 0)
-    return {"success": True, "enabled": state["enabled"]}
+    def _update() -> dict:
+        with request.app.state.database.session_factory() as session:
+            state = _load_state(request, session)
+        if payload.enabled and not state["pin_hash"]:
+            bad_request("请先设置 4–6 位访问 PIN，再开启设置锁")
+        state["enabled"] = bool(payload.enabled)
+        _save_state(request, state)
+        if not payload.enabled:
+            # 停用后清掉解锁凭证，避免"停用再启用"绕过 PIN。
+            _write_unlock(request, 0)
+        return {"success": True, "enabled": state["enabled"]}
+    return await asyncio.to_thread(_update)
 
 
 @router.post("/verify")
@@ -205,31 +232,35 @@ async def verify_pin(payload: PinPayload, request: Request, database: DatabaseSe
             detail={"code": "TOO_MANY_ATTEMPTS", "message": "尝试次数过多，请稍后再试。"},
             headers=retry_after_headers(_PIN_LIMITER.retry_after(key)),
         )
-    state = _load_state(request, database)
-    until = time.time() + UNLOCK_TTL_SECONDS
-    if not state["enabled"]:
-        # 未启用锁定：任何输入都视为通过（前端据此直接进设置）。
+
+    def _verify() -> dict:
+        with request.app.state.database.session_factory() as session:
+            state = _load_state(request, session)
+        until = time.time() + UNLOCK_TTL_SECONDS
+        if not state["enabled"]:
+            # 未启用锁定：任何输入都视为通过（前端据此直接进设置）。
+            _write_unlock(request, until)
+            return {"success": True, "enabled": False, "unlockedUntil": until}
+        try:
+            ok = bool(state["pin_hash"]) and verify_password(payload.pin, state["pin_hash"])
+        except Exception:
+            ok = False
+        if not ok:
+            _PIN_LIMITER.record_failure(key)
+            raise HTTPException(
+                status_code=401,
+                detail={"code": "SETTINGS_PIN_INVALID", "message": "PIN 不正确。"},
+            )
+        _PIN_LIMITER.reset(key)
         _write_unlock(request, until)
-        return {"success": True, "enabled": False, "unlockedUntil": until}
-    try:
-        ok = bool(state["pin_hash"]) and verify_password(payload.pin, state["pin_hash"])
-    except Exception:
-        ok = False
-    if not ok:
-        _PIN_LIMITER.record_failure(key)
-        raise HTTPException(
-            status_code=401,
-            detail={"code": "SETTINGS_PIN_INVALID", "message": "PIN 不正确。"},
-        )
-    _PIN_LIMITER.reset(key)
-    _write_unlock(request, until)
-    return {"success": True, "enabled": True, "unlockedUntil": until}
+        return {"success": True, "enabled": True, "unlockedUntil": until}
+    return await asyncio.to_thread(_verify)
 
 
 @router.post("/lock")
 async def lock_now(request: Request, database: DatabaseSession, user: CurrentUser) -> dict:
     """立即重新锁定（清掉本会话的解锁凭证）。"""
-    _write_unlock(request, 0)
+    await asyncio.to_thread(_write_unlock, request, 0)
     return {"success": True}
 
 

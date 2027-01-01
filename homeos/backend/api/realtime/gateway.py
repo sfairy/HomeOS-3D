@@ -5,6 +5,7 @@ import asyncio
 import logging
 import os
 import time
+from collections import OrderedDict
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
@@ -102,7 +103,10 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
         self._sid_sub_domains: dict[str, set[str] | None] = {}
         self._sid_pinned: dict[str, set[str]] = {}
         #: 订阅范围缓存：``(区域 ids, 设备 ids, 索引 generation) → 实体集合``。
-        self._scope_cache: dict[tuple[tuple[str, ...], tuple[str, ...], int], set[str]] = {}
+        #: 使用 OrderedDict 做单条 LRU 淘汰；generation 变化时只清掉旧 generation 的条目，绝不整表清空。
+        self._scope_cache: OrderedDict[tuple[tuple[str, ...], tuple[str, ...], int], set[str]] = OrderedDict()
+        self._scope_cache_generation: int | None = None
+        self._scope_cache_limit = 256
         #: 会话镜像（sid → session dict）。
         self._sessions: dict[str, dict[str, Any]] = {}
         #: 已就背压发过 ``resync_suggested`` 的 sid。背压期间每个变更都发一条只会往engineio 的无界写队列里继续灌水，形成正反馈；同一轮背压内只提示一次，待该连接恢复正常（不再背压）后清除，下次真正背压时再提示。
@@ -283,10 +287,21 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
         readiness = getattr(entity_area, "is_ready", None)
         if readiness is not None and not bool(readiness):
             return None
-        generation = getattr(entity_area, "generation", 0)
-        cache_key = (tuple(areas or ()), tuple(devices or ()), int(generation or 0))
-        if cache_key in self._scope_cache:
-            return self._scope_cache[cache_key]
+        generation = int(getattr(entity_area, "generation", 0) or 0)
+        scope_cache = self._scope_cache
+        cache_generation = getattr(self, "_scope_cache_generation", None)
+        if cache_generation != generation:
+            # 按 generation 维度增量失效：只移除旧版本缓存键，保留新 generation 已写入的条目。
+            stale_keys = [key for key in scope_cache if key[2] != generation]
+            for key in stale_keys:
+                scope_cache.pop(key, None)
+            self._scope_cache_generation = generation
+        cache_key = (tuple(areas or ()), tuple(devices or ()), generation)
+        cached = scope_cache.get(cache_key)
+        if cached is not None:
+            if hasattr(scope_cache, "move_to_end"):
+                scope_cache.move_to_end(cache_key)
+            return cached
         try:
             raw_scope = resolver(areas, devices)
         except Exception:  # 解析失败按「不收窄」处理，但留痕
@@ -301,9 +316,22 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
             return None
         scope: set[str] = {str(item) for item in raw_scope}
         # 缓存上限：连接数 × 区域组合不会太多，但也不能无界。
-        if len(self._scope_cache) >= 256:
-            self._scope_cache.clear()
-        self._scope_cache[cache_key] = scope
+        # 超限时只淘汰最旧的单条 LRU 记录，避免整表清空后所有连接同时重算。
+        scope_cache_limit = int(getattr(self, "_scope_cache_limit", 256) or 256)
+        while len(scope_cache) >= scope_cache_limit:
+            if hasattr(scope_cache, "popitem"):
+                try:
+                    scope_cache.popitem(last=False)
+                except TypeError:
+                    scope_cache.popitem()
+            else:
+                oldest_key = next(iter(scope_cache), None)
+                if oldest_key is None:
+                    break
+                scope_cache.pop(oldest_key, None)
+        scope_cache[cache_key] = scope
+        if hasattr(scope_cache, "move_to_end"):
+            scope_cache.move_to_end(cache_key)
         return scope
 
     def _log_state_changes(self, event_log: Any, changes: list[dict[str, Any]]) -> None:

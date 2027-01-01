@@ -90,8 +90,18 @@ export const ENVIRONMENT_METRICS = [
 const layoutSignatureByElement = new WeakMap<any, string>()
 const layoutStateByElement = new WeakMap<
   any,
-  { requestedColumnCount: number; observer?: any; lastWidth?: number; fontPromise?: Promise<unknown> }
+  {
+    requestedColumnCount: number
+    observer?: any
+    lastWidth?: number
+    lastSignature?: string
+    fontPromise?: Promise<unknown>
+  }
 >()
+/** 读取最近一次布局签名（不触碰 DOM，供标记同步阶段拼测量键）。 */
+export function environmentLayoutSignature(hostElement: any): string {
+  return layoutStateByElement.get(hostElement)?.lastSignature || hostElement?.dataset?.meterLayout || ''
+}
 /**
  * 环境卡片读数布局：测量图标/标签/读数/单位自然宽度，计算列数、窄列与堆叠态，并同步网格。
  * 不再写 `hostElement.style.minWidth` 副作用；返回卡片实际所需外边宽度供 marker 同步命中与锚点几何。
@@ -224,6 +234,14 @@ export function layoutEnvironmentReadings(hostElement: any, requestedColumnCount
     isNarrow = max > cellWidthPx + 0.5,
     isStacked = isNarrow && cellWidthPx + 0.5 < stackedThreshold,
     meterRowGapPx = Math.max(1, Math.min(4, gridRowGapPx || 4))
+  // 先把本轮所有布局读取做完，再统一写入样式/class/dataset，避免写完宽度后立刻再读 offsetWidth 造成强制回流。
+  const renderedWidth = Math.max(
+      Number(hostElement.offsetWidth) || 0,
+      Number(hostElement.scrollWidth) || 0,
+      styleWidthPx,
+      Math.ceil(clientWidth + horizontalInsetPx),
+    ),
+    requiredWidth = Math.max(1, renderedWidth)
   selector.style.setProperty('--meter-unit-width', list[3] + 'px')
   selector.style.setProperty('--meter-cell-width', cellWidthPx + 'px')
   selector.style.setProperty('--meter-row-gap', meterRowGapPx + 'px')
@@ -232,14 +250,8 @@ export function layoutEnvironmentReadings(hostElement: any, requestedColumnCount
   selector.classList.toggle('is-meter-narrow', isNarrow)
   selector.classList.toggle('is-meter-stacked', isStacked)
   hostElement.dataset.meterLayout = join
-  const renderedWidth = Math.max(
-      Number(hostElement.offsetWidth) || 0,
-      Number(hostElement.scrollWidth) || 0,
-      styleWidthPx,
-      Math.ceil(clientWidth + horizontalInsetPx),
-    ),
-    requiredWidth = Math.max(1, renderedWidth)
   layoutState.lastWidth = requiredWidth
+  layoutState.lastSignature = join
   if (measuredClientWidth > 0) layoutSignatureByElement.set(hostElement, join)
   return requiredWidth
 }

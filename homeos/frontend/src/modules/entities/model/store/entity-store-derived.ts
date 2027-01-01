@@ -1,4 +1,5 @@
 import { reactive, ref } from 'vue'
+import { getEntityDomain } from '@homeos/shared/entity'
 import type { DerivedSnapshotTargets, EntityDerivedDeps, EntityPatch } from '@/modules/entities/model/entity'
 import {
   bumpDomainEpochs,
@@ -6,6 +7,7 @@ import {
   filterDerivedPatchesForRoute,
   getRouteDerivedDebounceMultiplier,
 } from '@/modules/entities/model/derived'
+import { isEntityMembershipChange } from '@/modules/entities/model/derived-route'
 import { applyDerivedSnapshot, applyDerivedSnapshotPatch } from '@/modules/entities/model/derived-snapshot-apply'
 import { getDerivedWorkerPort } from '@/modules/entities/model/worker-ports'
 
@@ -53,6 +55,31 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
   const domainCounts = new Map<string, number>()
   const domainEntityIndex = new Map<string, Set<string>>()
   const domainEpochs = reactive(new Map<string, number>())
+  const domainMembershipEpochs = reactive(new Map<string, number>())
+  /** 任意域发生实体增删时递增；全量重建/重置后也会递增，供跨域视图兜底刷新。 */
+  const membershipEpoch = ref(0)
+
+  function bumpMembershipForDomains(domains: Iterable<string>): void {
+    let changed = false
+    for (const domain of domains) {
+      domainMembershipEpochs.set(domain, (domainMembershipEpochs.get(domain) || 0) + 1)
+      changed = true
+    }
+    if (changed) membershipEpoch.value++
+  }
+
+  /**
+   * 全量重建完成后同步域纪元。
+   * 重建会批量替换/补齐 domainEntityIndex，必须让按域/按成员订阅的视图重新读取；
+   * 但只递增一次，不会让每个实体都触发一遍。
+   */
+  function bumpEpochsAfterDerivedRebuild(): void {
+    for (const domain of domainCounts.keys()) {
+      domainEpochs.set(domain, (domainEpochs.get(domain) || 0) + 1)
+      domainMembershipEpochs.set(domain, (domainMembershipEpochs.get(domain) || 0) + 1)
+    }
+    if (domainCounts.size) membershipEpoch.value++
+  }
 
   const derivedRebuilder = createEntityDerivedRebuilder({
     getEntities: deps.getEntities,
@@ -77,6 +104,7 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
     onProgress: deps.onProgress,
     onComplete: () => {
       derivedEpoch.value++
+      bumpEpochsAfterDerivedRebuild()
       deps.onDerivedComplete?.()
       cachedDomains.value = [...domainCounts.keys()].sort()
     },
@@ -125,6 +153,7 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
       }
       applyDerivedSnapshot(res.snapshot, snapshotTargets)
       derivedEpoch.value++
+      bumpEpochsAfterDerivedRebuild()
       deps.onDerivedComplete?.()
       cachedDomains.value = [...domainCounts.keys()].sort()
     } catch {
@@ -168,9 +197,12 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
     lightCount.value = 0
     climateCount.value = 0
     derivedEpoch.value = 0
+    membershipEpoch.value = 0
     sensorIndex.clear()
     domainCounts.clear()
     domainEntityIndex.clear()
+    domainEpochs.clear()
+    domainMembershipEpochs.clear()
     cachedDomains.value = []
     workerPatchQueue.clear()
     getDerivedWorkerPort()?.invalidateBaseline()
@@ -244,11 +276,13 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
         if (patch) {
           applyDerivedSnapshotPatch(patch, snapshotTargets)
           derivedEpoch.value++
+          bumpMembershipForDomains(membershipDomainsOf(batch))
           deps.onDerivedComplete?.()
           refreshCachedDomains()
         } else {
           port?.invalidateBaseline()
           derivedRebuilder.patchDerivedChanges(batch)
+          bumpMembershipForDomains(membershipDomainsOf(batch))
           refreshCachedDomains()
         }
       }
@@ -264,8 +298,19 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
    * - 离屏时跳过 patch（恢复可见时由 visibility 监听触发全量重建）
    * - 经路由级过滤后调用 Worker patch（首选）或主线程 patch
    */
+  function membershipDomainsOf(changes: EntityPatch[]): string[] {
+    const domains = new Set<string>()
+    for (const change of changes) {
+      const id = change?.entity_id
+      if (!id) continue
+      if (isEntityMembershipChange(change)) domains.add(getEntityDomain(id))
+    }
+    return [...domains]
+  }
+
   function patchDerivedChanges(changes: EntityPatch[]): void {
-    bumpDomainEpochs(domainEpochs, changes)
+    const membershipChanged = bumpDomainEpochs(domainEpochs, changes, domainMembershipEpochs)
+    if (membershipChanged) membershipEpoch.value++
     if (!isDocumentVisible()) return
     const filtered = filterDerivedPatchesForRoute(changes) as EntityPatch[]
     if (!filtered?.length) return
@@ -297,7 +342,10 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
     domainCounts,
     domainEntityIndex,
     domainEpochs,
+    domainMembershipEpochs,
+    membershipEpoch,
     getDomainEpoch: (domain: string) => domainEpochs.get(domain) || 0,
+    getDomainMembershipEpoch: (domain: string) => domainMembershipEpochs.get(domain) || 0,
     derivedRebuilder,
     resetDerivedIndexes,
     disposeDerivedVisibility,

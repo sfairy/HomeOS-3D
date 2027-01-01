@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from typing import Any
@@ -79,6 +80,16 @@ class SendCooldown:
             self._store.delete(self._namespace, key)
         except Exception as exc:  # 归还失败只会多等一个窗口，不影响主流程
             logger.debug("冷却状态释放失败: key=%s (%s)", key, exc)
+
+    # 异步包装：共享状态库可能是跨进程 SQLite，事件循环内统一走线程池。
+    async def is_cooling_async(self, key: str, cooldown_seconds: float, now: float | None = None) -> bool:
+        return await asyncio.to_thread(self.is_cooling, key, cooldown_seconds, now)
+
+    async def try_acquire_async(self, key: str, cooldown_seconds: float, now: float | None = None) -> bool:
+        return await asyncio.to_thread(self.try_acquire, key, cooldown_seconds, now)
+
+    async def release_async(self, key: str) -> None:
+        await asyncio.to_thread(self.release, key)
 
 
 __all__ = ["DEFAULT_NAMESPACE", "SendCooldown"]

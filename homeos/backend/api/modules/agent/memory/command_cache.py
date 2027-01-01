@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
+import functools
 import json
 import logging
 import re
+import threading
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
@@ -15,6 +18,17 @@ from ....platform.database.models import AgentCommandCacheRow
 from ....platform.runtime.clock import now_ms
 
 logger = logging.getLogger("homeos.agent.command_cache")
+
+
+def _synchronized(method):
+    """服务内缓存 / SQLite 访问串行化（RLock：内部方法可重入）。"""
+
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        with self._lock:
+            return method(self, *args, **kwargs)
+
+    return wrapper
 
 #: 缓存条目上限，超过则按 FIFO 清理一批旧条目
 MAX_SIZE = 500
@@ -121,6 +135,7 @@ class CommandCacheService:
         self._loaded_scopes: set[str] = set()
         #: 「同一句原话学到不同参数」的封禁表：key → 解禁时间(ms)
         self._unstable: dict[str, int] = {}
+        self._lock = threading.RLock()
         #: 运行指标（与参考实现同名）：只做进程内累计，重启清零
         self._metrics: dict[str, int] = {
             "totalRequests": 0,
@@ -161,10 +176,14 @@ class CommandCacheService:
         return scope or ANONYMOUS_SCOPE, normalized
 
     def _ensure_loaded(self, scope: str) -> None:
-        """首次访问某用户时从数据库回填缓存（DB 不可用时静默降级）。"""
+        """首次访问某用户时从数据库回填缓存（DB 不可用时静默降级）。
+
+        只有成功读到结果（含确定性空结果）才把 scope 记入 ``_loaded_scopes``：
+        瞬时数据库错误必须允许下次访问重试，否则该作用域会被永久当作已加载，
+        永远读不到库里的历史缓存（scope 永久污染）。
+        """
         if self._session_factory is None or scope in self._loaded_scopes:
             return
-        self._loaded_scopes.add(scope)
         try:
             with self._session_factory() as session:
                 rows = list(
@@ -176,8 +195,9 @@ class CommandCacheService:
                     ).scalars()
                 )
         except Exception as exc:  # pragma: no cover - 依赖真实数据库的防御分支
-            logger.warning("指令缓存回填失败(保持内存): %s", exc)
+            logger.warning("指令缓存回填失败(下次访问重试): %s", exc)
             return
+        self._loaded_scopes.add(scope)
         for row in rows:
             if len(self._cache) >= MAX_SIZE:
                 break
@@ -293,6 +313,7 @@ class CommandCacheService:
         return existed
 
     # 读写
+    @_synchronized
     def get(self, text: str, user_id: str | None = None) -> CacheEntry | None:
         """查询缓存（含未确认条目，由调用方检查 confirmed 决定是否执行）。"""
         self._metrics["totalRequests"] += 1
@@ -320,6 +341,7 @@ class CommandCacheService:
             )
         return entry
 
+    @_synchronized
     def confirm(self, text: str, user_id: str | None = None) -> bool:
         """将指定原话对应的缓存条目提升为已确认状态。"""
         key = self.key_of(text, user_id)
@@ -332,6 +354,7 @@ class CommandCacheService:
             return True
         return False
 
+    @_synchronized
     def set(
         self,
         text: str,
@@ -436,6 +459,7 @@ class CommandCacheService:
             user_id=(user_id or "").strip() or None,
         )
 
+    @_synchronized
     def correct_last(self, user_id: str | None = None) -> str | None:
         """用户主动纠正：删除最近一条缓存并返回其原话，供上层用新指令重新执行。"""
         last = self._last_action
@@ -451,6 +475,7 @@ class CommandCacheService:
         self._last_action = None
         return raw_text if deleted else None
 
+    @_synchronized
     def try_auto_correct(
         self,
         text: str,
@@ -476,6 +501,7 @@ class CommandCacheService:
             return True
         return False
 
+    @_synchronized
     def delete(self, text: str, user_id: str | None = None) -> None:
         """删除指定原话对应的缓存（用于缓存执行失败后清理），按用户隔离。
 
@@ -490,6 +516,7 @@ class CommandCacheService:
         """当前缓存条目数。"""
         return len(self._cache)
 
+    @_synchronized
     def list_commands(self, user_id: str | None = None, limit: int = 100) -> list[dict[str, Any]]:
         """列出该用户已学会的「原话 → 工具」映射（设置页管理入口）。
 
@@ -514,6 +541,7 @@ class CommandCacheService:
         rows.sort(key=lambda item: (-int(item["hitCount"]), item["key"]))
         return rows[: max(1, int(limit or 100))]
 
+    @_synchronized
     def delete_command(self, user_id: str | None, cache_key: str) -> bool:
         """按规范化原话删除一条缓存（设置页「删除」/「这条学错了」）。"""
         normalized = self.normalize(cache_key)
@@ -526,6 +554,7 @@ class CommandCacheService:
         logger.info('删除指令缓存(人工): "%s"', key)
         return existed
 
+    @_synchronized
     def clear(self, user_id: str | None = None) -> None:
         scope = (user_id or "").strip() or ANONYMOUS_SCOPE
         removed = 0
@@ -539,6 +568,50 @@ class CommandCacheService:
             self._last_action = None
         self._clear_persisted(scope)
         logger.info("用户 [%s] 缓存已清空(%s条)", scope, removed)
+
+    # 异步包装：SQLite 回填 / 落库 / 删除全部在线程池执行。
+    async def get_async(self, text: str, user_id: str | None = None) -> CacheEntry | None:
+        return await asyncio.to_thread(self.get, text, user_id)
+
+    async def confirm_async(self, text: str, user_id: str | None = None) -> bool:
+        return await asyncio.to_thread(self.confirm, text, user_id)
+
+    async def set_async(
+        self,
+        text: str,
+        tool_name: str,
+        tool_args: dict[str, Any],
+        from_fast_path: bool,
+        user_id: str | None = None,
+        verified_evidence: bool | None = None,
+    ) -> None:
+        await asyncio.to_thread(
+            self.set, text, tool_name, tool_args, from_fast_path, user_id, verified_evidence
+        )
+
+    async def correct_last_async(self, user_id: str | None = None) -> str | None:
+        return await asyncio.to_thread(self.correct_last, user_id)
+
+    async def try_auto_correct_async(
+        self,
+        text: str,
+        tool_name: str,
+        tool_args: dict[str, Any],
+        user_id: str | None = None,
+    ) -> bool:
+        return await asyncio.to_thread(self.try_auto_correct, text, tool_name, tool_args, user_id)
+
+    async def delete_async(self, text: str, user_id: str | None = None) -> None:
+        await asyncio.to_thread(self.delete, text, user_id)
+
+    async def list_commands_async(self, user_id: str | None = None, limit: int = 100) -> list[dict[str, Any]]:
+        return await asyncio.to_thread(self.list_commands, user_id, limit)
+
+    async def delete_command_async(self, user_id: str | None, cache_key: str) -> bool:
+        return await asyncio.to_thread(self.delete_command, user_id, cache_key)
+
+    async def clear_async(self, user_id: str | None = None) -> None:
+        await asyncio.to_thread(self.clear, user_id)
 
     def _clear_persisted(self, scope: str | None) -> None:
         """删除数据库中的缓存（scope=None 表示全部）。"""

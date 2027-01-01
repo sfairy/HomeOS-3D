@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path, PurePosixPath
 
 from fastapi import Request
@@ -14,6 +15,13 @@ HOME_ROUTE_STYLES = (
     '<link rel="stylesheet" href="/store-static/store-home.css" media="print" data-defer-style data-critical-style>'
     '<noscript><link rel="stylesheet" href="/store-static/store-home.css"></noscript>'
 )
+
+#: 后台专属样式：按路由注入，避免后台/入口页把前台商店 CSS 当关键阻塞条件。
+ADMIN_ROUTE_STYLES = (
+    '<link rel="stylesheet" href="/store-static/admin.css" media="print" data-defer-style data-critical-style data-admin-stylesheet="1">'
+    '<noscript><link rel="stylesheet" href="/store-static/admin.css"></noscript>'
+)
+ADMIN_ROUTE_STYLE_PATH = '/store-static/admin.css'
 
 #: 需要这张表的路径。首页是唯一消费者；`/index.html` 视为同一页。
 HOME_ROUTE_PATHS = frozenset({'/', '/index.html'})
@@ -39,13 +47,39 @@ ROUTE_PRELOAD_URL_PREFIX = '/store-static/'
 AUTH_ROUTE_PATHS = frozenset(
     f'/user/authentication/{mode}' for mode in ('login', 'register', 'forget', 'verify')
 )
+#: 商店前台路由（懒加载页面）与后台路径。
+PRODUCTS_ROUTE_PATHS = frozenset({'/products'})
+ACCOUNT_ROUTE_PATHS = frozenset({'/user/dashboard/index'})
+REFERRALS_ROUTE_PATHS = frozenset({'/user/referrals'})
+ITEM_ROUTE_RE = re.compile(r'^/item/[^/]+$')
+ADMIN_ROUTE_PREFIX = '/admin'
+
+
+def _normalized_route_path(path: str) -> str:
+    raw = str(path or '/').split('?', 1)[0].split('#', 1)[0]
+    normalized = raw.rstrip('/')
+    return normalized or '/'
+
+
+def _is_admin_route(path: str) -> bool:
+    normalized = _normalized_route_path(path)
+    return normalized == ADMIN_ROUTE_PREFIX or normalized.startswith(f'{ADMIN_ROUTE_PREFIX}/')
 
 
 def _route_preload_group(path: str) -> str | None:
-    if path in HOME_ROUTE_PATHS:
+    normalized = _normalized_route_path(path)
+    if normalized in HOME_ROUTE_PATHS:
         return 'home'
-    if path in AUTH_ROUTE_PATHS:
+    if normalized in AUTH_ROUTE_PATHS:
         return 'auth'
+    if normalized in PRODUCTS_ROUTE_PATHS:
+        return 'products'
+    if ITEM_ROUTE_RE.match(normalized):
+        return 'item'
+    if normalized in ACCOUNT_ROUTE_PATHS:
+        return 'account'
+    if normalized in REFERRALS_ROUTE_PATHS:
+        return 'referrals'
     return None
 
 
@@ -146,12 +180,19 @@ def inject_route_styles(text: str, request: Request) -> str:
     if ROUTE_STYLES_PLACEHOLDER not in text:
         return text
     path = request.url.path or '/'
-    styles = HOME_ROUTE_STYLES if path in HOME_ROUTE_PATHS else ''
-    if styles:
-        versioned = store_asset_url(request, HOME_ROUTE_STYLE_PATH)
-        if versioned != HOME_ROUTE_STYLE_PATH:
+    styles = ''
+    style_path = ''
+    if _normalized_route_path(path) in HOME_ROUTE_PATHS:
+        styles = HOME_ROUTE_STYLES
+        style_path = HOME_ROUTE_STYLE_PATH
+    elif _is_admin_route(path):
+        styles = ADMIN_ROUTE_STYLES
+        style_path = ADMIN_ROUTE_STYLE_PATH
+    if styles and style_path:
+        versioned = store_asset_url(request, style_path)
+        if versioned != style_path:
             styles = styles.replace(
-                f'href="{HOME_ROUTE_STYLE_PATH}"',
+                f'href="{style_path}"',
                 f'href="{versioned}"',
             )
     preloads = _route_preload_links(request, _route_preload_group(path))

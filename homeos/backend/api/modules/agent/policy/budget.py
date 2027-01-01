@@ -17,6 +17,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 from collections.abc import Mapping
@@ -275,6 +276,32 @@ class AgentBudgetService:
                 self._store.delete(STORE_NAMESPACE, key)
             return
         self._store.delete(STORE_NAMESPACE, self._owner_key(owner))
+
+    # 异步包装：共享状态库读写放到线程池，避免事件循环被 SQLite 阻塞。
+    async def check_async(self, owner: str) -> BudgetDecision:
+        return await asyncio.to_thread(self.check, owner)
+
+    async def record_async(
+        self,
+        owner: str,
+        *,
+        prompt_tokens: int,
+        completion_tokens: int,
+        cost_cny: float,
+    ) -> None:
+        await asyncio.to_thread(
+            self.record,
+            owner,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            cost_cny=cost_cny,
+        )
+
+    async def snapshot_async(self, owner: str) -> dict[str, Any]:
+        return await asyncio.to_thread(self.snapshot, owner)
+
+    async def reset_async(self, owner: str | None = None) -> None:
+        await asyncio.to_thread(self.reset, owner)
 
 
 __all__ = [

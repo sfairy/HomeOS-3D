@@ -168,7 +168,10 @@ export const useEntitiesStore = defineStore('entities', () => {
     domainCounts,
     domainEntityIndex,
     domainEpochs,
+    domainMembershipEpochs,
+    membershipEpoch,
     getDomainEpoch,
+    getDomainMembershipEpoch,
     derivedRebuilder,
     resetDerivedIndexes,
     rebuildDerivedData,
@@ -670,7 +673,10 @@ export const useEntitiesStore = defineStore('entities', () => {
     domainCounts,
     domainEntityIndex,
     domainEpochs,
+    domainMembershipEpochs,
+    membershipEpoch,
     getDomainEpoch,
+    getDomainMembershipEpoch,
     rebuildDerivedData,
     /** 计算属性：域列表（由派生索引增量维护的缓存，避免每次全量遍历 O(n)） */
     get domains() {

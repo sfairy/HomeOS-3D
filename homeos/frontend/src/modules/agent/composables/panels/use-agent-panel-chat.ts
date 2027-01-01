@@ -1,4 +1,13 @@
-import { computed, nextTick, ref, watch, type Ref, type ComponentPublicInstance } from 'vue'
+import {
+  computed,
+  getCurrentScope,
+  nextTick,
+  onScopeDispose,
+  ref,
+  watch,
+  type Ref,
+  type ComponentPublicInstance,
+} from 'vue'
 import { useAgentSpeech } from '@/modules/voice/index'
 import { useSpeechToText } from '@/modules/voice/index'
 import { clipAgentChatMessage, AGENT_CHAT_MAX_LENGTH } from '../../model/chat'
@@ -39,7 +48,7 @@ export function useAgentPanelChat(opts: {
 }) {
   const { isMockProvider, pending, pingInfo } = opts
   // 对话页与仪表板面板同一口径：回复回来就播报（受 `voice.ttsEnabled` 总开关约束）
-  const { speakReply } = useAgentSpeech()
+  const { speakReply, stop: stopSpeech } = useAgentSpeech()
 
   /** 会话 id + 气泡记录一起存在 sessionStorage：刷新设置页不会换一条会话，后端保存的上文与用户眼前看到的记录才对得上（服务端按 id 取历史，10 分钟 TTL）。 */
   const CHAT_SESSION_KEY = 'homeos.agent.settingsChatSession'
@@ -83,6 +92,9 @@ export function useAgentPanelChat(opts: {
   }
   /** 当前进行中的流式请求句柄：停止 / 重新发送前取消 */
   let streamHandle: AgentStreamHandle | null = null
+  /** 流式请求代际：取消/卸载后旧流的回调与收尾不再生效 */
+  let streamGeneration = 0
+  let disposed = false
 
   function scrollChatToBottom() {
     void nextTick(() => {
@@ -150,7 +162,7 @@ export function useAgentPanelChat(opts: {
 
   /** 回复播报：后端只对「需要朗读」的回合置 `speak=true`（缓存/快路径命中时是静默的） */
   function speakIfNeeded(speak: boolean, text: string, ttsUrl?: string) {
-    if (!speak || !text) return
+    if (disposed || !speak || !text) return
     void speakReply(ttsUrl, text)
   }
 
@@ -201,10 +213,12 @@ export function useAgentPanelChat(opts: {
       .join(' · ')
   }
 
-  /** 主动停止生成：保留已收到的文本，只取消后续请求 */
+  /** 主动停止生成：保留已收到的文本，只取消后续请求并释放语音播报 */
   function stopChat() {
+    streamGeneration += 1
     streamHandle?.abort()
     streamHandle = null
+    stopSpeech()
     chatting.value = false
     for (const entry of chatLog.value) {
       if (entry.streaming) entry.streaming = false
@@ -228,16 +242,21 @@ export function useAgentPanelChat(opts: {
     const final: ChatFinal = { provider: '', reply: '', speak: false }
     expireChatConfirmations(chatLog.value)
 
+    const requestGeneration = ++streamGeneration
+    let activeHandle: AgentStreamHandle | null = null
     try {
-      const handle = agentChatStream(message, history, chatSessionId.value, {
+      activeHandle = agentChatStream(message, history, chatSessionId.value, {
         onToken: (text) => {
+          if (disposed || requestGeneration !== streamGeneration) return
           bubble.text += text
           scrollChatToBottom()
         },
         onTool: (call) => {
+          if (disposed || requestGeneration !== streamGeneration) return
           if (!toolNames.includes(call.name)) toolNames.push(call.name)
         },
         onDone: (res) => {
+          if (disposed || requestGeneration !== streamGeneration) return
           final.provider = res.provider
           final.outcome = res.outcome
           final.totalMs = res.timing?.totalMs
@@ -249,27 +268,32 @@ export function useAgentPanelChat(opts: {
           mergeToolNames(toolNames, res.toolCalls)
         },
       })
-      streamHandle = handle
-      await handle.done
+      streamHandle = activeHandle
+      await activeHandle.done
+      if (disposed || requestGeneration !== streamGeneration) return
 
       finalizeChatBubble(bubble, final, toolNames)
       // 播报放在气泡收尾之后：异步出声，不拖慢下一轮输入
       speakIfNeeded(final.speak, bubble.text, final.ttsUrl)
     } catch (e: unknown) {
+      if (disposed || requestGeneration !== streamGeneration) return
       const fail = getApiErrorMessage(e, '请求失败')
       bubble.text = bubble.text.trim() ? `${bubble.text}\n（${fail}）` : fail
       bubble.meta = 'error'
       bubble.outcome = 'error'
     } finally {
       bubble.streaming = false
-      streamHandle = null
-      chatting.value = false
+      if (streamHandle === activeHandle) streamHandle = null
+      const isCurrent = requestGeneration === streamGeneration
+      if (isCurrent) chatting.value = false
       // 取消后完全没有内容的气泡直接移除
       if (!bubble.text.trim()) {
         chatLog.value = chatLog.value.filter((entry) => entry !== bubble)
       }
-      persistChatState()
-      scrollChatToBottom()
+      if (!disposed && isCurrent) {
+        persistChatState()
+        scrollChatToBottom()
+      }
     }
   }
 
@@ -349,6 +373,17 @@ export function useAgentPanelChat(opts: {
       void sendChat()
     },
   })
+
+  if (getCurrentScope()) {
+    onScopeDispose(() => {
+      disposed = true
+      streamGeneration += 1
+      streamHandle?.abort()
+      streamHandle = null
+      stopSpeech()
+      stopVoiceListen()
+    })
+  }
 
   const chatPlaceholder = computed(() => {
     if (isMockProvider.value) return '演示模式已禁用发送，请先配置接口密钥…'

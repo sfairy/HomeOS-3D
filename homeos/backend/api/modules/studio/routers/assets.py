@@ -541,6 +541,13 @@ def _finalize_normalized_upload(path: Path, suffix: str) -> Path:
     png_path = path.with_suffix('.png')
     return png_path if png_path.is_file() else path
 
+
+def _finalize_uploaded_file(path: Path, suffix: str) -> Path:
+    """线程池内完成格式落位与权限收紧，返回最终路径。"""
+    final_path = _finalize_normalized_upload(path, suffix)
+    restrict_private_file(final_path)
+    return final_path
+
 class AssetCatalog:
     '进程本地的资源目录；客户部署只运行一个 app worker。'
 
@@ -657,8 +664,9 @@ class AssetCatalog:
         if generated is None:
             return
         (metadata, variant_path) = generated
-        body['effectVariant'] = metadata
-        self._effect_variant_paths[str(body['assetId'])] = variant_path
+        with self.mutation_lock:
+            body['effectVariant'] = metadata
+            self._effect_variant_paths[str(body['assetId'])] = variant_path
         return
 
     def _scan_builtin(self) -> None:
@@ -1074,7 +1082,7 @@ async def upload_user_asset(request: Request, _user: LicensedUser) -> dict:
     directory = root / asset_id
     path = directory / filename
     try:
-        ensure_private_dir(directory)
+        await durable_work(ensure_private_dir, directory)
         # 流式落盘：边收边写、超限/断流自动清理、同目录 rename 落位无半写文件。
         await spool_upload(request, path, limit=MAX_UPLOAD_BYTES, empty_detail='请选择需要上传的图片。')
         try:
@@ -1082,13 +1090,12 @@ async def upload_user_asset(request: Request, _user: LicensedUser) -> dict:
             dimensions = await durable_work(validate_uploaded_image, suffix, path)
         except ValueError as error:
             raise HTTPException(status_code = 422, detail = str(error)) from error
-        path = _finalize_normalized_upload(path, suffix)
-        restrict_private_file(path)
+        path = await durable_work(_finalize_uploaded_file, path, suffix)
     except ResourceHTTPError:
-        _cleanup_upload_directory(directory)
+        await durable_work(_cleanup_upload_directory, directory)
         raise
     except Exception as error:
-        _cleanup_upload_directory(directory)
+        await durable_work(_cleanup_upload_directory, directory)
         if isinstance(error, OSError):
             raise ResourceHTTPError(
                 500,
@@ -1098,9 +1105,12 @@ async def upload_user_asset(request: Request, _user: LicensedUser) -> dict:
             ) from error
         raise
     try:
-        return request.app.state.asset_catalog.register_user(asset_id, path, dimensions)
+        # 素材目录扫描、Alpha 裁切与元数据落盘统一在线程池执行，只返回纯数据。
+        return await durable_work(
+            request.app.state.asset_catalog.register_user, asset_id, path, dimensions
+        )
     except OSError as error:
-        _cleanup_upload_directory(directory)
+        await durable_work(_cleanup_upload_directory, directory)
         raise ResourceHTTPError(
             500, "image-upload", "图片保存失败，请检查剩余空间与存储权限后重试。", error
         ) from error

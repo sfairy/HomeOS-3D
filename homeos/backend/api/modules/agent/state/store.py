@@ -25,6 +25,7 @@ TTL 与容量上限都由 store 承担（``ttl_seconds`` / ``prune``），服务
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import sqlite3
@@ -72,6 +73,34 @@ class SharedStateStore:
     def purge_expired(self, namespace: str) -> int:
         """删除指定命名空间内的过期行，返回删除条数。"""
         return 0
+
+    # 异步包装：SQLite 实现必须在事件循环外访问连接（线程池内执行，连接自带锁串行化）。
+    async def get_async(self, namespace: str, key: str) -> Any | None:
+        return await asyncio.to_thread(self.get, namespace, key)
+
+    async def set_async(self, namespace: str, key: str, value: Any, ttl_seconds: float | None = None) -> None:
+        await asyncio.to_thread(self.set, namespace, key, value, ttl_seconds)
+
+    async def delete_async(self, namespace: str, key: str) -> None:
+        await asyncio.to_thread(self.delete, namespace, key)
+
+    async def entries_async(self, namespace: str) -> list[tuple[str, Any]]:
+        return await asyncio.to_thread(self.entries, namespace)
+
+    async def mutate_async(self, namespace: str, key: str, mutator: Mutator, ttl_seconds: float | None = None) -> Any:
+        return await asyncio.to_thread(self.mutate, namespace, key, mutator, ttl_seconds)
+
+    async def purge_expired_async(self, namespace: str) -> int:
+        return await asyncio.to_thread(self.purge_expired, namespace)
+
+    async def count_async(self, namespace: str) -> int:
+        return await asyncio.to_thread(self.count, namespace)
+
+    async def prune_async(self, namespace: str, keep: int) -> int:
+        return await asyncio.to_thread(self.prune, namespace, keep)
+
+    async def hit_async(self, namespace: str, key: str, *, limit: int, window_seconds: float) -> bool:
+        return await asyncio.to_thread(self.hit, namespace, key, limit=limit, window_seconds=window_seconds)
 
     # 便捷方法
     def count(self, namespace: str) -> int:

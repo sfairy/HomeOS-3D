@@ -337,10 +337,17 @@ class NotificationRulesHelper:
                         item for item in revisions[:MAX_REVISIONS_PER_RULE] if isinstance(item, dict)
                     ]
 
-    def _persist_condition_history(self) -> None:
-        payload = dict(self._condition_history.items())
+    def _snapshot_condition_history(self) -> dict[str, list[dict[str, str]]]:
+        """构造可安全跨线程传递的不可变语义快照（不共享内部 list/dict）。"""
+        return {
+            str(rule_id): [dict(item) for item in revisions]
+            for rule_id, revisions in self._condition_history.items()
+        }
+
+    async def _persist_condition_history(self, payload: dict[str, list[dict[str, str]]] | None = None) -> None:
+        snapshot = self._snapshot_condition_history() if payload is None else payload
         try:
-            persist_runtime_kv(self._session_factory, RULE_REVISIONS_ID, payload)
+            await asyncio.to_thread(persist_runtime_kv, self._session_factory, RULE_REVISIONS_ID, snapshot)
         except Exception as exc:
             logger.debug("告警规则修订历史持久化失败: %s", exc)
 
@@ -394,11 +401,11 @@ class NotificationRulesHelper:
             )
             return [_rule_row(row) for row in rows]
 
-    def _push_condition_history(self, rule_id: str, condition: str) -> None:
-        revisions = self._condition_history.get(rule_id) or []
+    async def _push_condition_history(self, rule_id: str, condition: str) -> None:
+        revisions = list(self._condition_history.get(rule_id) or [])
         revisions.insert(0, {"condition": condition, "at": _iso_now()})
         self._condition_history[rule_id] = revisions[:MAX_REVISIONS_PER_RULE]
-        self._persist_condition_history()
+        await self._persist_condition_history(self._snapshot_condition_history())
 
     def get_rule_condition_history(self, rule_id: str) -> list[dict[str, str]]:
         return list(self._condition_history.get(rule_id) or [])
@@ -711,7 +718,7 @@ class NotificationRulesHelper:
         if result is None:
             return None
         if previous_condition is not None:
-            self._push_condition_history(rule_id, previous_condition)
+            await self._push_condition_history(rule_id, previous_condition)
             self._reset_rule_edge(rule_id)
         await self.refresh_rules_cache()
         return result

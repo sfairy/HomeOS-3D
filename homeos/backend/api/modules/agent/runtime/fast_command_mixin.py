@@ -144,11 +144,11 @@ class AgentFastCommandMixin(_AgentFastCommandHost):
             return
         slot.set(ctx.session_id, choices, str(payload.get("area_id") or payload.get("areaId") or ""))
 
-    def _serve_budget_guard(self, ctx: _ChatRunContext) -> AgentChatResponse | None:
+    async def _serve_budget_guard(self, ctx: _ChatRunContext) -> AgentChatResponse | None:
         """每日额度检查：超限时返回友好提示，不再调用 LLM。"""
         if self._budget is None:
             return None
-        decision = self._budget.check(self._budget_owner(ctx))
+        decision = await self._budget.check_async(self._budget_owner(ctx))
         if decision.allowed:
             return None
         if decision.reason == "cost":
@@ -254,14 +254,14 @@ class AgentFastCommandMixin(_AgentFastCommandHost):
                 action, key, value = parsed
                 scope = self._memory_scope(ctx)
                 if action == "forget":
-                    removed = self._memory.forget(scope, key)
+                    removed = await self._memory.forget_async(scope, key)
                     return self._empty_system_reply(
                         self._t(f"已经忘记「{key}」。", f"Forgotten: {key}.")
                         if removed
                         else self._t(f"我没有记住过「{key}」。", f"I don't have any memory named {key}.")
                     )
                 kind = "preference" if action == "preference" else "alias"
-                if not self._memory.remember(scope, key, value, kind):
+                if not await self._memory.remember_async(scope, key, value, kind):
                     return self._empty_system_reply(agent_text("alias_too_short", self._lang_code()))
                 if kind == "preference":
                     return self._empty_system_reply(
@@ -275,9 +275,9 @@ class AgentFastCommandMixin(_AgentFastCommandHost):
         if not (is_correction or is_clear):
             return None
         if is_clear:
-            self._cmd_cache.clear(ctx.actor.user_id if ctx.actor else None)
+            await self._cmd_cache.clear_async(ctx.actor.user_id if ctx.actor else None)
             if self._memory is not None:
-                self._memory.clear(self._memory_scope(ctx))
+                await self._memory.clear_async(self._memory_scope(ctx))
             if ctx.session_id:
                 await self._sessions.clear_async(ctx.session_id)
                 # 短时记忆一并清空，避免遗留的反问语境在「忘掉一切」后继续生效
@@ -285,7 +285,7 @@ class AgentFastCommandMixin(_AgentFastCommandHost):
                     await self._short_term.clear_async(ctx.session_id)
             return self._empty_system_reply(agent_text("memory_cleared", self._lang_code()))
         # 纠正：删除最近一条缓存，用其原话作为新指令继续走后续流程
-        last = self._cmd_cache.correct_last(ctx.actor.user_id if ctx.actor else None)
+        last = await self._cmd_cache.correct_last_async(ctx.actor.user_id if ctx.actor else None)
         if last:
             self._cmd_cache.record_correction()
             ctx.user_message = last
@@ -297,12 +297,12 @@ class AgentFastCommandMixin(_AgentFastCommandHost):
         # 意图门 enforce：规则型表达不能命中「一次性指令」缓存，否则会立刻执行一次。
         if ctx.control_blocked:
             return None
-        cached = self._cmd_cache.get(ctx.user_message, ctx.actor.user_id if ctx.actor else None)
+        cached = await self._cmd_cache.get_async(ctx.user_message, ctx.actor.user_id if ctx.actor else None)
         if cached is None:
             return None
         # 待确认缓存（LLM 路径首次学习、尚未二次验证）
         if cached.confirmed is False:
-            self._cmd_cache.confirm(ctx.user_message, ctx.actor.user_id if ctx.actor else None)
+            await self._cmd_cache.confirm_async(ctx.user_message, ctx.actor.user_id if ctx.actor else None)
             total_ms = now_ms() - ctx.start_ms
             logger.info("缓存待确认,提示用户确认: %s total=%sms", cached.tool_name, total_ms)
             # 刻意**不带** ``confirmation`` 载荷：确认机制是「再说一次即可执行」，而 ``confirmation`` 会让前端渲染「确认 / 取消」按钮 —— 点下去只是把「确认」当成一句新消息发给 LLM，什么也不会发生（``取消`` 同理，而且这里已经先 confirm 过了，取消也回不去）。没有按钮，提示文案才是唯一入口。
@@ -325,7 +325,7 @@ class AgentFastCommandMixin(_AgentFastCommandHost):
         if not outcome.applied:
             # 缓存执行失败：设备可能已变更，删除过期缓存后降级到快路径 / LLM
             logger.warning('缓存失败(设备可能已变更),删除过期缓存,降级→快路径/LLM: "%s"', ctx.user_message)
-            self._cmd_cache.delete(ctx.user_message, ctx.actor.user_id if ctx.actor else None)
+            await self._cmd_cache.delete_async(ctx.user_message, ctx.actor.user_id if ctx.actor else None)
             # 轨迹里已经写进了这次失败调用：回滚掉，避免响应里出现「没执行却报成功」的 chip。
             ctx.tool_trace.pop()
             return None
@@ -434,7 +434,9 @@ class AgentFastCommandMixin(_AgentFastCommandHost):
         )
         fast_text = ctx.user_message
         if self._memory is not None:
-            fast_text = self._memory.expand(fast_text, self._memory.alias_map(self._memory_scope(ctx)))
+            fast_text = self._memory.expand(
+                fast_text, await self._memory.alias_map_async(self._memory_scope(ctx))
+            )
         if self._learning is not None:
             try:
                 fast_text = self._learning.expand_aliases(fast_text)
@@ -492,10 +494,10 @@ class AgentFastCommandMixin(_AgentFastCommandHost):
         logger.info("快路径: %s total=%sms ok=%s blocked=%s", tool_name, total_ms, ok, blocked)
         # 控制成功则回写缓存（快路径默认 confirmed）
         if ok:
-            self._cmd_cache.try_auto_correct(
+            await self._cmd_cache.try_auto_correct_async(
                 ctx.user_message, tool_name, tool_args, ctx.actor.user_id if ctx.actor else None
             )
-            self._cmd_cache.set(
+            await self._cmd_cache.set_async(
                 ctx.user_message,
                 tool_name,
                 tool_args,

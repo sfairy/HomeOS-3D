@@ -535,9 +535,9 @@ class AgentChatMixin(_AgentChatHost):
         if control_reply is not None:
             return control_reply
         # 兜底：构造 LLM 对话，进入 tool-calling 多轮循环额度用尽时不再请求上游：缓存 / 快路径已在上面先行，常用控制指令仍可用
-        budget_reply = self._serve_budget_guard(ctx)
+        budget_reply = await self._serve_budget_guard(ctx)
         if budget_reply is not None:
             return budget_reply
         self._cmd_cache.record_llm_call()
         loop_outcome = await self._run_llm_tool_loop(ctx)
-        return self._finalize_llm_reply(ctx, loop_outcome)
+        return await self._finalize_llm_reply(ctx, loop_outcome)

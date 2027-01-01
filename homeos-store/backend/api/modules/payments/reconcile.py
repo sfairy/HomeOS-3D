@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import threading
 import time
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -37,8 +38,10 @@ RECONCILE_LOOKBACK_HOURS = 72
 
 SWEEP_EXPIRE_LIMIT = EXPIRE_BATCH_LIMIT * 5
 
-_last_query_at: dict[str, float] = {}
+_last_query_at: OrderedDict[str, float] = OrderedDict()
 _lock = threading.Lock()
+#: 容量满时淘汰最旧节流记录的累计次数（仅用于日志/指标，增长有界依赖容量上限）。
+_eviction_count = 0
 
 #: 列表查单共享的有界执行器：避免每次请求新建/销毁线程池；单次预算超时后取消未完成任务。
 _RECONCILE_EXECUTOR = ThreadPoolExecutor(max_workers=4, thread_name_prefix="store-reconcile")
@@ -56,15 +59,36 @@ def channel_still_payable(order: Order, *, now: datetime | None = None) -> bool:
 
 
 def _allow_query(order_no: str) -> bool:
+    """单订单最小查单间隔；达到容量上限时只淘汰最旧条目，禁止整表清空。"""
+    global _eviction_count
     now = time.monotonic()
     with _lock:
-        previous = _last_query_at.get(order_no, 0.0)
-        if now - previous < MIN_QUERY_INTERVAL_SECONDS:
+        previous = _last_query_at.get(order_no)
+        if previous is not None and now - previous < MIN_QUERY_INTERVAL_SECONDS:
+            _last_query_at.move_to_end(order_no)
             return False
+        # 先清理已过节流窗口的过期项，能回收就不必淘汰仍在窗口内的条目。
         if len(_last_query_at) >= _MAX_TRACKED_ORDERS:
-            _last_query_at.clear()
+            cutoff = now - MIN_QUERY_INTERVAL_SECONDS
+            expired = [key for key, seen_at in _last_query_at.items() if seen_at <= cutoff]
+            for key in expired:
+                _last_query_at.pop(key, None)
+            while len(_last_query_at) >= _MAX_TRACKED_ORDERS:
+                _last_query_at.popitem(last=False)
+                _eviction_count += 1
         _last_query_at[order_no] = now
+        _last_query_at.move_to_end(order_no)
         return True
+
+
+def reconcile_cache_stats() -> dict[str, int]:
+    """对账节流缓存快照，便于运维与自测确认容量上限和淘汰行为。"""
+    with _lock:
+        return {
+            "size": len(_last_query_at),
+            "capacity": _MAX_TRACKED_ORDERS,
+            "evictions": _eviction_count,
+        }
 
 
 def _reconcile_provider(settings: StoreSettings, setting: StoreSetting, name: str):

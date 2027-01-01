@@ -11,8 +11,11 @@
 
 from __future__ import annotations
 
+import asyncio
+import functools
 import logging
 import re
+import threading
 from typing import Any
 
 from sqlalchemy import delete, select
@@ -21,6 +24,17 @@ from ....platform.database.models import AgentMemoryRow
 from ....platform.runtime.clock import now_ms
 
 logger = logging.getLogger("homeos.agent.memory")
+
+
+def _synchronized(method):
+    """服务内缓存与数据库访问串行化（RLock：内部方法可重入）。"""
+
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        with self._lock:
+            return method(self, *args, **kwargs)
+
+    return wrapper
 
 #: 别名 / 偏好缓存有效期（避免每轮对话都查库）
 CACHE_TTL_MS = 60_000
@@ -56,8 +70,10 @@ class AgentMemoryService:
         self._local: dict[str, dict[tuple[str, str], str]] = {}
         #: scope → (loadedAt, {(kind, key): value})
         self._cache: dict[str, tuple[int, dict[tuple[str, str], str]]] = {}
+        self._lock = threading.RLock()
 
     # 读写
+    @_synchronized
     def remember(self, scope: str, alias: str, value: str, kind: str = "alias") -> bool:
         """写入 / 覆盖一条记忆；空值或空 key 返回 False。"""
         scope = str(scope or "").strip() or "anon"
@@ -126,6 +142,7 @@ class AgentMemoryService:
         stale_ids = [row[0] for row in rows[:overflow]]
         session.execute(delete(AgentMemoryRow).where(AgentMemoryRow.id.in_(stale_ids)))
 
+    @_synchronized
     def forget(self, scope: str, alias: str, kind: str = "alias") -> bool:
         """删除一条别名 / 偏好。"""
         scope = str(scope or "").strip() or "anon"
@@ -148,6 +165,7 @@ class AgentMemoryService:
         self._invalidate(scope)
         return removed
 
+    @_synchronized
     def clear(self, scope: str) -> None:
         """清空某个用户的全部长期记忆（「清除记忆」口令）。"""
         scope = str(scope or "").strip() or "anon"
@@ -161,6 +179,7 @@ class AgentMemoryService:
                 logger.warning("长期记忆清空失败: %s", exc)
         self._invalidate(scope)
 
+    @_synchronized
     def list_memories(self, scope: str) -> list[dict[str, str]]:
         """列出某个用户的全部记忆（供设置页 / API 管理）。"""
         scope = str(scope or "").strip() or "anon"
@@ -168,9 +187,11 @@ class AgentMemoryService:
         return [{"kind": kind, "key": key, "value": value} for (kind, key), value in sorted(items.items())]
 
     # 读取 / 缓存
+    @_synchronized
     def _invalidate(self, scope: str) -> None:
         self._cache.pop(scope, None)
 
+    @_synchronized
     def _load(self, scope: str) -> dict[tuple[str, str], str]:
         cached = self._cache.get(scope)
         if cached is not None and now_ms() - cached[0] < CACHE_TTL_MS:
@@ -191,14 +212,35 @@ class AgentMemoryService:
         self._cache[scope] = (now_ms(), items)
         return items
 
+    @_synchronized
     def alias_map(self, scope: str) -> dict[str, str]:
         """返回 ``{别名: 目标名称}``（仅 alias 类记忆）。"""
         return {key: value for (kind, key), value in self._load(scope).items() if kind == "alias"}
 
+    @_synchronized
     def preference_text(self, scope: str) -> str:
         """拼出用户的偏好补充说明（注入系统提示）。"""
         values = [value for (kind, _key), value in self._load(scope).items() if kind == "preference"]
         return "；".join(values)
+
+    # 异步包装：把同步数据库访问丢到线程池，失败/瞬时异常不污染缓存。
+    async def remember_async(self, scope: str, alias: str, value: str, kind: str = "alias") -> bool:
+        return await asyncio.to_thread(self.remember, scope, alias, value, kind)
+
+    async def forget_async(self, scope: str, alias: str, kind: str = "alias") -> bool:
+        return await asyncio.to_thread(self.forget, scope, alias, kind)
+
+    async def clear_async(self, scope: str) -> None:
+        await asyncio.to_thread(self.clear, scope)
+
+    async def list_memories_async(self, scope: str) -> list[dict[str, str]]:
+        return await asyncio.to_thread(self.list_memories, scope)
+
+    async def alias_map_async(self, scope: str) -> dict[str, str]:
+        return await asyncio.to_thread(self.alias_map, scope)
+
+    async def preference_text_async(self, scope: str) -> str:
+        return await asyncio.to_thread(self.preference_text, scope)
 
     @staticmethod
     def expand(text: str, aliases: dict[str, str]) -> str:

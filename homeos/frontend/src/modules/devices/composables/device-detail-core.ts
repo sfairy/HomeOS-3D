@@ -151,13 +151,13 @@ export function useDeviceDetailView() {
 
   const relatedEntitiesAll = computed(() => {
     // 显式订阅：任意实体写入（状态/属性）都会递增 revision，保证名称能刷新；
-    // `derivedEpoch` 兜底实体增删（索引只在增删时重建，不再每批全表扫描）。
+    // `membershipEpoch` 仅在实体增删/全量重建时递增，设备归属索引不再随每批状态更新全表重建。
     void entitiesStore.entityStateRevision
-    void entitiesStore.derivedEpoch
+    void entitiesStore.membershipEpoch
     const device = deviceId.value
     if (!device) return [] as Array<{ id: string; name: string }>
     const raw = toRaw(entitiesStore.entities)
-    const bucket = deviceEntityIndex(entitiesStore.derivedEpoch, raw, device)
+    const bucket = deviceEntityIndex(entitiesStore.membershipEpoch, raw, device)
     if (!bucket) return [] as Array<{ id: string; name: string }>
     const matches: Array<{ id: string; name: string }> = []
     for (const key of bucket) {

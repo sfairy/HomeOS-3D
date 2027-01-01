@@ -128,7 +128,9 @@ import {
   createAssetManagementDeps,
   type BootDepsRefs,
 } from './lifecycle-deps-factories'
+import type { RecoverySaveAttempt } from '../editor'
 import { createEditorContext } from '../canvas/editor-context'
+import { DisposeRegistry } from '@/studio/platform/dispose-registry'
 
 import { queryEditorElements } from '../canvas/elements'
 import { bindFloorplanAutoDiagramControls } from '../canvas/floorplan-auto-diagram-bindings'
@@ -139,8 +141,8 @@ import { deletePageWithConfirm as deletePageWithConfirmAction } from './page-act
 /** 每次 bootEditor 创建一份实例级控制器：持有 dispose 与恢复快照状态，teardown 后不跨实例残留。 */
 interface EditorInstanceController {
   dispose: () => void
-  getRecoverySaveAttempts: () => any[]
-  setRecoverySaveAttempts: (saveAttempts: any[]) => void
+  getRecoverySaveAttempts: () => RecoverySaveAttempt[]
+  setRecoverySaveAttempts: (saveAttempts: RecoverySaveAttempt[]) => void
 }
 let activeEditorController: EditorInstanceController | null = null
 
@@ -148,8 +150,8 @@ let activeEditorController: EditorInstanceController | null = null
 export function bootEditor(): void {
   teardownEditor()
   /** 未保存副本恢复用的「保存尝试」记录（revision + 文档指纹）：随本次编辑器实例创建与销毁。 */
-  let recoverySaveAttempts: any[] = []
-  const setRecoverySaveAttempts = (saveAttempts: any[]): void => {
+  let recoverySaveAttempts: RecoverySaveAttempt[] = []
+  const setRecoverySaveAttempts = (saveAttempts: RecoverySaveAttempt[]): void => {
     recoverySaveAttempts = Array.isArray(saveAttempts) ? saveAttempts : []
   }
   const scope = createLegacyScope('editor-home')
@@ -4539,15 +4541,16 @@ export function bootEditor(): void {
   })
 
   const disposeActiveEditor = () => {
-    try {
-      innerCleanup?.()
-    } finally {
-      // 无论显式回收是否成功，登记过的全局监听/定时器/观察器都必须释放
-      scope.dispose()
-      resetEditorFacade()
+    const disposables = new DisposeRegistry('editor-instance')
+    disposables.register('innerCleanup', () => innerCleanup?.())
+    // 无论显式回收是否成功，登记过的全局监听/定时器/观察器都必须释放
+    disposables.register('scope', () => scope.dispose())
+    disposables.register('facade', () => resetEditorFacade())
+    disposables.register('recoverySaveAttempts', () => {
       recoverySaveAttempts = []
-      disposeInspectorState()
-    }
+    })
+    disposables.register('inspectorState', () => disposeInspectorState())
+    disposables.dispose()
   }
   activeEditorController = {
     dispose: disposeActiveEditor,
