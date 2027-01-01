@@ -958,8 +958,7 @@ interface StreamSlot {
   haEpoch?: number
   /** socket 已关闭 / 已被退役。 */
   closed: boolean
-  /** @param force 为 true 时连 CONNECTING 的 socket 也立刻关闭（bfcache 冻结前必须强制）。 */
-  closeSocket: (force?: boolean) => void
+  closeSocket: () => void
   /**
    * 本槽的分片连接（一槽可能有多条 socket，见 `MAX_SUBSCRIBE_ENTITIES`）。
    *
@@ -1129,8 +1128,7 @@ export function createLightStream({
   /** 只关 socket、保留状态：bfcache 冻结 / 交接期需要「旧值继续供数」。 */
   function parkSlot(parkedSlot: StreamSlot | null) {
     if (!parkedSlot) return
-    // 冻结前必须强制关闭：握手期的连接等 open 再关是等不到的
-    parkedSlot.closeSocket(true)
+    parkedSlot.closeSocket()
     parkedSlot.closed = true
   }
 
@@ -1224,14 +1222,14 @@ export function createLightStream({
       slotHeartbeatTimerId = null
     }
     const slotIsAlive = () => !isDisposed && isStreamActive && !slot.closed
-    slot.closeSocket = (force = false) => {
+    slot.closeSocket = () => {
       clearSlotTimers()
       for (const cleanupChunkListeners of chunkListenerCleanups) cleanupChunkListeners()
       for (const chunk of slot.chunks)
         try {
-          // 正常退役时，握手期 close() 会被浏览器报 "open before established"：等 open 再关。
-          // 但 bfcache 冻结前必须强制关：open 永远不会来，连接只会被浏览器掐断。
-          chunk.socket.readyState === 0 && !force
+          // 握手期直接 close() 会被浏览器报 "closed before the connection is established"：
+          // 等 open 后再关（bfcache 冻结时 open 不会触发，浏览器回收页面时不产生该报错）。
+          chunk.socket.readyState === 0
             ? chunk.socket.addEventListener('open', () => chunk.socket.close(), { once: true })
             : chunk.socket.close()
         } catch {

@@ -1933,7 +1933,7 @@ export function suspendRuntime(this: PanelRenderer) {
   this.socketGeneration += 1
   const socket = this.socket
   this.socket = null
-  socket && socket.readyState < WebSocket.CLOSING && socket.close()
+  closeRuntimeSocketQuietly(socket)
 }
 
 /**
@@ -2717,6 +2717,24 @@ export function refreshVacuumMapEntity(self: PanelRenderer, vacuumImageEntityId:
     self.vacuumMapEntityIds.has(vacuumImageEntityId) &&
     self.runtimeVacuumMapImagePreloader.enqueue(vacuumImageSource)
 }
+/**
+ * 安静关闭实时 WebSocket：`CONNECTING` 状态直接 `close()` 会被浏览器报
+ * `WebSocket is closed before the connection is established`，因此等 open 后再关。
+ */
+function closeRuntimeSocketQuietly(socket: WebSocket | null | undefined): void {
+  if (!socket || socket.readyState >= WebSocket.CLOSING) return
+  if (socket.readyState === WebSocket.CONNECTING) {
+    socket.addEventListener(
+      'open',
+      () => {
+        socket.readyState === WebSocket.OPEN && socket.close()
+      },
+      { once: true },
+    )
+    return
+  }
+  socket.close()
+}
 export function disconnectRuntime(self: PanelRenderer) {
   self.pauseRuntimeFlowLines()
   self.socketGeneration += 1
@@ -2731,29 +2749,9 @@ export function disconnectRuntime(self: PanelRenderer) {
   // 隐藏控件的观察器与待刷新回调同样要清：它们闭包住整棵组件树。
   resetComponentVisibilityPause(self)
   const socket = self.socket
-  if (((self.socket = null), (self.runtimeSubscription = null), !socket || socket.readyState >= WebSocket.CLOSING))
-    return
-  if (socket!.readyState !== WebSocket.CONNECTING) {
-    socket!.close()
-    return
-  }
-  let socketReconnectTimerId: any
-  const handleSocketClose = () => {
-      window.clearTimeout(socketReconnectTimerId)
-      socket!.removeEventListener('open', handleSocketOpen)
-      socket!.removeEventListener('close', handleSocketClose)
-    },
-    handleSocketOpen = () => {
-      handleSocketClose()
-      socket!.readyState < WebSocket.CLOSING && socket!.close()
-    }
-  socket!.addEventListener('open', handleSocketOpen, {
-    once: true,
-  })
-  socket!.addEventListener('close', handleSocketClose, {
-    once: true,
-  })
-  socketReconnectTimerId = window.setTimeout(handleSocketOpen, 12000)
+  self.socket = null
+  self.runtimeSubscription = null
+  closeRuntimeSocketQuietly(socket)
 }
 export function scheduleRuntimeHydrationRetry(self: PanelRenderer, subscription: any, socketGenerationValue: any) {
   // 展示连接与 HA 离线交由后端的 chart-hint 补取/重连恢复，不在客户端循环重连。

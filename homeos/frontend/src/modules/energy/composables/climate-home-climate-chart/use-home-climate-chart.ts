@@ -71,6 +71,18 @@ function readEntityUnit(
   return unit == null ? '' : String(unit)
 }
 
+/** 主动取消（AbortController.abort）产生的拒绝属于正常控制流，不应上报为业务错误。 */
+function isRequestCanceled(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const canceled = error as { code?: unknown; name?: unknown; __CANCEL__?: unknown }
+  return (
+    canceled.code === 'ERR_CANCELED' ||
+    canceled.name === 'CanceledError' ||
+    canceled.name === 'AbortError' ||
+    canceled.__CANCEL__ === true
+  )
+}
+
 export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
   const { config, panelVisible, chartRef } = options
 
@@ -294,6 +306,9 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
     // 同一实体同时出现在温度与湿度列表时只请求一次
     const allIds = [...new Set([...tempIds, ...humIds])]
     if (!allIds.length) {
+      // 先作废旧请求代际再取消：否则被中止的在途请求仍持有当前 token，
+      // 它的 catch 会把 CanceledError 当成业务错误弹提示并写入 client-log。
+      bumpGeneration()
       abortActiveRequests()
       temperatureSeries.value = []
       humiditySeries.value = []
@@ -335,7 +350,7 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
         'hum',
       )
     } catch (e) {
-      if (!isStale(token)) {
+      if (!isStale(token) && !isRequestCanceled(e)) {
         // 配置已换成另一批实体且新请求全部失败时，不能继续展示上一批实体的旧曲线
         const tempSet = new Set(tempIds)
         const humSet = new Set(humIds)
