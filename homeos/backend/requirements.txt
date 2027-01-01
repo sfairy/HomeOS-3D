@@ -7,9 +7,9 @@
 #
 # 对齐仓库既有 Python 后端（homeos-3d / homeos-store）的版本区间；SQLite 走标准库，
 # 无需额外驱动。本地开发 `pip install -r requirements.txt`。
-# 版本下限已于 2026-12 对齐 PyPI 最新稳定版（与 homeos-store 的区间取齐）。
+# 版本下限已于 2027-01 对齐 PyPI 最新稳定版（与 homeos-store 的区间取齐）。
 
-fastapi>=0.170.2
+fastapi>=0.170.9
 uvicorn[standard]>=0.58.0
 python-socketio>=5.20.0
 msgpack>=1.2.4
@@ -40,6 +40,6 @@ Pillow>=13.0.0
 # HEIC/HEIF 解码（素材上传；由 Pillow 注册 opener）。
 pillow-heif>=1.9.0
 # api/ha.py 的跨线程调度。
-anyio>=4.16.0
+anyio>=4.17.0
 # 不可信 XML（企微回调、SVG 上传）统一用 defusedxml 解析，关闭 DTD/实体能力。
 defusedxml>=0.7.1

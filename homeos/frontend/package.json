@@ -23,7 +23,7 @@
   },
   "dependencies": {
     "@homeos/shared": "workspace:*",
-    "@lucide/vue": "^1.96.0",
+    "@lucide/vue": "^1.98.0",
     "axios": "^1.23.0",
     "comlink": "^4.4.2",
     "echarts": "^6.1.0",
