@@ -228,6 +228,10 @@ const entries = discoverRuntimeEntries()
 
 export default defineConfig({
   root: frontendRoot,
+  // 运行时产物统一由 `/api/v1/modules/interaction3d/**` 下发。显式 base 让 Vite 的
+  // CSS 预加载依赖（如懒加载 chunk 的 `device.css`）解析成
+  // `/api/v1/modules/interaction3d/device.css`，而不是默认 base `/` 下的 `/device.css`。
+  base: '/api/v1/modules/interaction3d/',
   // 独立子缓存：runtime build/watch 与主应用 dev server 同时跑时避免抢占。
   cacheDir: path.join(path.resolve(frontendRoot, '../..'), 'node_modules', '.vite', 'homeos-runtime'),
   customLogger: quietLogger(),

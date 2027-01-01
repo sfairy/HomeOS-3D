@@ -33,11 +33,27 @@ function isEmbeddedContext(): boolean {
   }
 }
 
+/** 主机名是否为 IP 字面量（含 IPv6 方括号形式）。 */
+function isIpLiteralHost(hostname: string): boolean {
+  if (hostname.startsWith('[') && hostname.endsWith(']')) return true
+  return /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname)
+}
+
 /** 是否应跳过 Service Worker 注册（不支持 / 非安全上下文 / 之前已失败） */
 function shouldSkipServiceWorker(): boolean {
   if (!('serviceWorker' in navigator)) return true
   // 非安全上下文（http + 非 localhost）下浏览器本就不允许注册 SW
   if (typeof window !== 'undefined' && window.isSecureContext === false) return true
+  // HTTPS + IP 字面量：内置 8803 反代使用自签证书，浏览器不信任时 register() 会直接抛出
+  // 无法被 JS 捕获的 "An SSL certificate error occurred when fetching the script."
+  // 并刷满控制台；这类来源本就不满足 SW 的证书前提，直接跳过，避免每次加载报错。
+  if (
+    typeof window !== 'undefined' &&
+    window.location.protocol === 'https:' &&
+    isIpLiteralHost(window.location.hostname)
+  ) {
+    return true
+  }
   try {
     return sessionStorage.getItem(SW_SKIP_KEY) === '1'
   } catch {
