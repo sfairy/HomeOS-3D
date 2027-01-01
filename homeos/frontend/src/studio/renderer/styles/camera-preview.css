@@ -590,6 +590,11 @@
 }
 
 /* 摄像头全屏观看 */
+/* 舞台在连接/重连期间会带 aria-busy="true"，全站忙态规则会禁用容器内所有按钮；
+   全屏切换与媒体加载无关，必须保持可点，所以这里用更高优先级把指针事件还回来。 */
+.hb-camera-preview-stage > .hb-camera-fullscreen-toggle {
+  pointer-events: auto;
+}
 .hb-camera-fullscreen-toggle {
   --hit: clamp(24px, calc(42px / var(--hb-camera-control-scale, var(--hb-runtime-dialog-scale, 1))), 90px);
   position: absolute;

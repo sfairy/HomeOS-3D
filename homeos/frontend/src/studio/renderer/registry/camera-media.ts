@@ -506,6 +506,10 @@ export function mountCameraMedia({
     reportAudioAvailability()
     // 恢复瞬间就纠偏：等传输层下一次 append 发现「落后 3s」已经晚了 —— 那之前浏览器会先把积压缓冲播完，正是「连续跳帧追赶」的来源。
     liveSync?.notifyReady()
+    // HLS / 原生 HLS / 快照 / MJPEG 出画面后不会经过 go2rtc 的 onStateChange('ready')，
+    // 这里统一把视觉状态收口到 ready，否则会残留 connecting 的 aria-busy 并触发全站
+    // `[aria-busy="true"] button { pointer-events: none }` 把弹窗里的全屏按钮一起禁掉。
+    cameraVisualState.setState('ready')
     onTransportReady()
   }
 
