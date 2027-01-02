@@ -206,6 +206,19 @@ class NotificationDeduplicator:
             life_safety=life_safety,
         )
 
+    async def warm_async(self) -> None:
+        """启动期预热去重表：把首次通知路径里的懒加载 SELECT 提前到服务启动阶段。"""
+        import asyncio
+
+        def _warm() -> None:
+            with self._lock:
+                self._ensure_loaded()
+
+        try:
+            await asyncio.to_thread(_warm)
+        except Exception as exc:  # 预热失败不阻断启动，后续首次通知会自行重试/退化为内存去重
+            logger.debug("通知去重表预热失败: %s", exc)
+
     def reset(self) -> None:
         """清空去重表（诊断 / 测试用）。"""
         with self._lock:

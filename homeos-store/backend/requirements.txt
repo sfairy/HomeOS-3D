@@ -12,7 +12,7 @@ argon2-cffi>=25.1.0
 pydantic>=2.14.4
 httpx>=0.29.0
 websockets>=17.4
-Pillow>=13.0.0
+Pillow>=13.1.0
 # 不要加 jinja2：商店页面由 homeos-store/backend/api/bootstrap/pages.py 直接 read_text 下发、占位符在前端填，
 # 代码里没有任何 jinja2 引用（FastAPI 只在 standard / all extras 下才需要它，
 # 而这里装的是裸 fastapi）。SBOM 里出现过 jinja2 的需求声明纯属历史遗留。

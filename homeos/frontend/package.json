@@ -32,7 +32,7 @@
     "socket.io-client": "^4.8.4",
     "socket.io-msgpack-parser": "^3.0.2",
     "three": "0.188.0",
-    "vue": "^3.5.48",
+    "vue": "^3.5.49",
     "vue-router": "^5.7.7",
     "web-vitals": "^6.2.3"
   },

@@ -558,12 +558,23 @@ class AgentSchedulerService(NotificationBindingMixin):
         now = now_naive()
         cutoff = now - timedelta(milliseconds=STALE_RUNNING_RECOVERY_MS)
         with self._session_factory() as session:
+            # 先只读探测：没有遗留租约时不要发空 UPDATE（每 10s tick 都会抢一次 SQLite 写锁，
+            # 与通知入库等真实写入并发时会让后者在 busy_timeout 上等待）。
+            stale_ids = list(
+                session.execute(
+                    select(AgentScheduledTask.id)
+                    .where(
+                        AgentScheduledTask.running_since.is_not(None),
+                        AgentScheduledTask.running_since < cutoff,
+                    )
+                    .limit(MAX_TASKS)
+                ).scalars()
+            )
+            if not stale_ids:
+                return 0
             result = session.execute(
                 update(AgentScheduledTask)
-                .where(
-                    AgentScheduledTask.running_since.is_not(None),
-                    AgentScheduledTask.running_since < cutoff,
-                )
+                .where(AgentScheduledTask.id.in_(stale_ids))
                 .values(running_since=None, updated_at=datetime.now(UTC))
             )
             session.commit()

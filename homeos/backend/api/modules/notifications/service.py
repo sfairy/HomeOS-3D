@@ -118,6 +118,7 @@ class NotificationService:
         self._rules_helper._get_entity = (
             lambda entity_id: self._state_store.get(entity_id) if self._state_store is not None else None
         )
+        self._dedupe = NotificationDeduplicator(session_factory)
         self._dispatch_helper = NotificationDispatchHelper(
             session_factory=session_factory,
             event_bus=event_bus,
@@ -125,7 +126,7 @@ class NotificationService:
             schedule_prune=self._prune_helper.schedule_prune_old_notifications,
             channels_service=channels_service,
             get_timezone=self._get_timezone,
-            dedupe=NotificationDeduplicator(session_factory),
+            dedupe=self._dedupe,
         )
         self._event_handlers = NotificationEventHandlersHelper(
             state_router=self._router,
@@ -269,6 +270,8 @@ class NotificationService:
                 logger.debug("启动时读取 HA 连接状态失败", exc_info=True)
         await self._rules_helper.refresh_rules_cache()
         await self._rules_helper.load_condition_history()
+        # 预热通知去重表：避免首条通知到达时才同步 SELECT runtime_kv，与写入并发时拖慢首条通知。
+        await self._dedupe.warm_async()
         # 启动静默锁存：把「已经成立的条件」记进边沿状态，但不补发通知。不做这一步，规则要等到实体下一次「由不成立变成立」才会首次触发。
         self._prime_rule_latches()
         self._prune_helper.schedule_prune_old_notifications()
