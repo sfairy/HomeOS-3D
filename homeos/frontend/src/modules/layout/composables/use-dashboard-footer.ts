@@ -14,7 +14,7 @@ import {
   resolveFooterPrimaryLabel,
   resolveFooterSecondaryLabel,
 } from '@/modules/energy/model/dashboard-footer'
-import { FOOTER_ACCOUNT_INDEX_ALL } from '@/modules/energy/model/account/index'
+import { FOOTER_ACCOUNT_INDEX_ALL } from '@/modules/energy/model/account/types'
 import { getEntityDisplayName } from '@/modules/entities/model/derived'
 import type { DashboardFooterItem, FooterFieldOption } from '@/modules/layout/dashboard-footer'
 import type { EntitiesMap } from '@/modules/entities/model/entity'

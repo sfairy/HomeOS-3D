@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { SettingsForm, SettingsPlaceholders } from "../model/types";
+import AdminTabPane from "@store/modules/admin/shared/components/AdminTabPane.vue";
 
 defineProps<{ form: SettingsForm; ph: SettingsPlaceholders }>();
 </script>
 
 <template>
-  <div class="admin-tab-pane" role="tabpanel" data-tone="eco">
+  <AdminTabPane tone="eco">
     <div class="hb-check-group admin-grid__full">
       <label class="hb-check"><input v-model="form.referralEnabled" type="checkbox" /> 邀请有礼</label>
     </div>
@@ -34,5 +35,5 @@ defineProps<{ form: SettingsForm; ph: SettingsPlaceholders }>();
         两次<b>解绑</b>之间的间隔。<b>留空 = 跟随环境变量</b>，填 0 = 不限间隔。解绑之后可以立即重新激活（同机或换机都行）；这个值只约束「下一次解绑」，不拦激活。
       </small>
     </label>
-  </div>
+  </AdminTabPane>
 </template>

@@ -1584,8 +1584,9 @@
 
   .sw-presence__switch-knob {
     position: absolute;
-    top: 2px;
-    left: 2px;
+    /* 绝对定位以 padding-box 为基准：减掉描边宽后，外框左右/上下留白严格相等。 */
+    top: var(--hos-switch-thumb-inset);
+    left: var(--hos-switch-thumb-inset);
     width: 16px;
     height: 16px;
     border-radius: 50%;

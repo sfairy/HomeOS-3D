@@ -10,7 +10,7 @@ import { useConfirmStore } from "@store/core/utils/confirm";
 import { useStoreToast } from "@store/core/utils/toast";
 import { api } from "@store/core/http/http";
 import { retryAfterSeconds } from "@store/core/http/error";
-import { useCooldown } from "@store/modules/storefront/auth/composables/use-cooldown";
+import { useCodeCooldown } from "@homeos/shared/utils/use-cooldown";
 import {
   activationCode,
   entitlementStatus,
@@ -51,7 +51,7 @@ const emailForm = reactive({ email: "", code: "", password: "" });
 const emailError = ref("");
 const emailSendingCode = ref(false);
 const emailSubmitting = ref(false);
-const emailCooldown = useCooldown();
+const emailCooldown = useCodeCooldown();
 const now = ref(Date.now());
 const loadingMore = ref(false);
 /** 倒计时视觉用的 1s 心跳；只在真的需要倒计时时才启动，隐藏标签页时自动暂停。 */
@@ -162,14 +162,14 @@ async function sendChangeEmailCode() {
       method: "POST",
       body: JSON.stringify({ email: nextEmail, purpose: "change_email" }),
     });
-    emailCooldown.start(Number(result.resendAfter) || 120);
+    emailCooldown.startCooldown(Number(result.resendAfter) || 120);
     if (result.deliveryPending) toast.show("验证码正在发送，请稍后查收新邮箱。");
     else if (result.delivered === true) toast.show("验证码已发送，请检查新邮箱。");
     else if (result.deliveryError) toast.show(result.deliveryError, "err");
     else toast.show(`验证码未能通过邮件发出（当前投递方式：${result.deliveryMode || "未知"}），请联系客服。`, "err");
   } catch (error) {
     const wait = retryAfterSeconds(error);
-    if (wait) emailCooldown.start(wait);
+    if (wait) emailCooldown.startCooldown(wait);
     emailError.value = errorMessage(error);
   } finally {
     emailSendingCode.value = false;
@@ -607,14 +607,14 @@ async function copyActivationCode(item: StoreLicense) {
             <button
               type="button"
               class="hb-button hb-button--secondary hb-button--sm"
-              :disabled="emailCooldown.seconds.value > 0 || emailSendingCode"
+              :disabled="emailCooldown.cooldown.value > 0 || emailSendingCode"
               @click="sendChangeEmailCode"
             >
               {{
                 emailSendingCode
                   ? "发送中…"
-                  : emailCooldown.seconds.value > 0
-                    ? `${emailCooldown.seconds.value} 秒后重发`
+                  : emailCooldown.cooldown.value > 0
+                    ? `${emailCooldown.cooldown.value} 秒后重发`
                     : "发送验证码"
               }}
             </button>

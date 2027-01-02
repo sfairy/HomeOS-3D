@@ -10,7 +10,8 @@
     border-radius: var(--hos-radius-pill);
     background: var(--wk-field);
     border: 1px solid var(--wk-hairline);
-    padding: 0;
+    /* 1px 描边 + 2px 左内边距 = 外框 3px 的滑块停靠位，配合 18px 行程左右留白才相等。 */
+    padding: 0 0 0 calc(var(--hos-switch-inset) - 1px);
     cursor: pointer;
     transition: background 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
@@ -27,12 +28,12 @@
     border-radius: var(--hos-radius-pill);
     background: var(--wk-ink);
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
-    transform: translateX(var(--hos-switch-inset));
+    transform: translateX(0);
     transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .wh-off-toggle__thumb--on {
-    transform: translateX(calc(var(--hos-switch-inset) + var(--hos-switch-travel-md)));
+    transform: translateX(var(--hos-switch-travel-md));
   }
 
   .wh-off-block {

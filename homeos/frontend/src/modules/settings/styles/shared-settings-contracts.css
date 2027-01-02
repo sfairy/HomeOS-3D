@@ -78,12 +78,8 @@
     box-shadow: var(--wk-shadow-accent-hover);
   }
 
-  /* 开关点击热区不小于 30px（视觉轨道保持 22-24px） */
-  .settings-shell .toggle-btn,
-  .settings-shell .settings-switch-toggle {
-    min-height: var(--wk-control-h-sm);
-  }
-
+  /* 开关轨道不套 min-height：min-height 高于 max-height 时会直接撑高可视轨道，
+     让按顶部/居中固定的滑块偏离视觉中心（点击热区改由伪元素外扩承担）。 */
   .settings-shell .toggle-btn,
   .settings-shell .settings-switch-toggle,
   .settings-shell .settings-orch-tab,

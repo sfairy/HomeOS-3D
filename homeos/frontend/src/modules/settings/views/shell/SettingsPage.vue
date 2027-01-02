@@ -122,8 +122,7 @@
       </footer>
     </div>
 
-    <!-- 仪表板编辑模式退出确认（非设置表单离开守卫；设置离开见 confirmLeaveIfDirty） -->
-    <ExitEditConfirmDialog />
+    <!-- 仪表板编辑模式退出确认已并入 core 全局确认原语（VConfirmModal，见 layout.store.requestExitEditConfirm）。 -->
     <!-- 修改本机密码：与退出登录同属「账号」动作，挂在这里而不是某个面板里，这样侧栏账号条在任何 Tab 上都能叫出它（面板会被 keep-alive / 懒加载替换）。 -->
     <ChangePasswordDialog ref="changePasswordDialog" />
     <!-- 确认 / 输入对话框已提升到 App.vue 根，避免设置页与主壳双重挂载 -->
@@ -143,8 +142,8 @@ import { useChromeStore } from '../../../../core/state/chrome-store'
 import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { useSettingsSave } from '@/modules/layout/settings-save'
 import { resetAllSettingsTabDrafts, resetSettingsTabDraft, useSettingsPendingChanges } from '@/modules/layout/pending'
-import SettingsSidebar from '../../components/shared-layout/SettingsSidebar.vue'
-import OverviewStrip from '../../components/shared-layout/OverviewStrip.vue'
+import SettingsSidebar from '../../components/settings-shell/SettingsSidebar.vue'
+import OverviewStrip from '../../components/settings-shell/OverviewStrip.vue'
 import {
   PANEL_MAP,
   buildNavGroups,
@@ -173,10 +172,6 @@ import pkg from '../../../../../../package.json'
 import '@/modules/settings/styles/shared-theme.css'
 
 const appVersion = pkg.version
-
-const ExitEditConfirmDialog = defineAsyncComponent(
-  () => import('@/modules/settings/components/shell/ExitEditConfirmDialog.vue'),
-)
 
 // 同步引入而不是 defineAsyncComponent：侧栏账号条是一进来就可见的，异步组件的模板 ref 要等解析完成才拿得到 open()，会让第一次点击落空。
 import ChangePasswordDialog from '../../components/appearance/ChangePasswordDialog.vue'

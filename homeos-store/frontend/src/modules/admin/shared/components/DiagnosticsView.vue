@@ -7,6 +7,7 @@ import { AdminTabItem } from "@store/modules/admin/shared/composables/use-admin-
 import { useAdminTabs } from "@store/modules/admin/shared/composables/use-admin-tabs";
 import PanelHead from "@store/modules/admin/shared/components/PanelHead.vue";
 import AdminTabs from "@store/modules/admin/shared/components/AdminTabs.vue";
+import AdminTabPane from "@store/modules/admin/shared/components/AdminTabPane.vue";
 import DataTable from "@store/modules/admin/shared/components/DataTable.vue";
 import { adminApi } from "@store/core/http/http";
 import { asListItems, errorMessage } from "@store/core/model/store-types";
@@ -320,13 +321,11 @@ function clearCouponFilter() {
 
 
 
-    <div
+    <AdminTabPane
       v-if="visitedTabs.has('sessions')"
       v-show="active === 'sessions'"
-      id="diagnostics-tabpanel-sessions"
-      class="admin-tab-pane"
-      role="tabpanel"
-      aria-labelledby="diagnostics-tab-sessions"
+      panel-id-prefix="diagnostics"
+      tab-key="sessions"
     >
     <div class="admin-block">
       <div class="admin-block__head">
@@ -421,23 +420,14 @@ function clearCouponFilter() {
         </template>
       </DataTable>
     </div>
-    </div>
-    <div
-      v-else
-      id="diagnostics-tabpanel-sessions"
-      class="admin-tab-pane"
-      role="tabpanel"
-      aria-labelledby="diagnostics-tab-sessions"
-      hidden
-    ></div>
+    </AdminTabPane>
+    <AdminTabPane v-else panel-id-prefix="diagnostics" tab-key="sessions" hidden />
 
-    <div
+    <AdminTabPane
       v-if="visitedTabs.has('tokens')"
       v-show="active === 'tokens'"
-      id="diagnostics-tabpanel-tokens"
-      class="admin-tab-pane"
-      role="tabpanel"
-      aria-labelledby="diagnostics-tab-tokens"
+      panel-id-prefix="diagnostics"
+      tab-key="tokens"
     >
     <div class="admin-block">
       <div class="admin-block__head">
@@ -517,22 +507,13 @@ function clearCouponFilter() {
         </template>
       </DataTable>
     </div>
-    </div>
-    <div
-      v-else
-      id="diagnostics-tabpanel-tokens"
-      class="admin-tab-pane"
-      role="tabpanel"
-      aria-labelledby="diagnostics-tab-tokens"
-      hidden
-    ></div>
-    <div
+    </AdminTabPane>
+    <AdminTabPane v-else panel-id-prefix="diagnostics" tab-key="tokens" hidden />
+    <AdminTabPane
       v-if="visitedTabs.has('logs')"
       v-show="active === 'logs'"
-      id="diagnostics-tabpanel-logs"
-      class="admin-tab-pane"
-      role="tabpanel"
-      aria-labelledby="diagnostics-tab-logs"
+      panel-id-prefix="diagnostics"
+      tab-key="logs"
     >
     <div class="admin-block">
       <div class="admin-block__head">
@@ -605,22 +586,14 @@ function clearCouponFilter() {
         </template>
       </DataTable>
     </div>
-    </div>
-    <div
-      v-else
-      id="diagnostics-tabpanel-logs"
-      class="admin-tab-pane"
-      role="tabpanel"
-      aria-labelledby="diagnostics-tab-logs"
-      hidden
-    ></div>
-    <div
+    </AdminTabPane>
+    <AdminTabPane v-else panel-id-prefix="diagnostics" tab-key="logs" hidden />
+    <AdminTabPane
       v-if="visitedTabs.has('redeem')"
       v-show="active === 'redeem'"
-      id="diagnostics-tabpanel-redeem"
-      class="admin-block admin-tab-pane"
-      role="tabpanel"
-      aria-labelledby="diagnostics-tab-redeem"
+      panel-id-prefix="diagnostics"
+      tab-key="redeem"
+      pane-class="admin-block"
     >
       <div class="admin-block__head">
         <div>
@@ -684,14 +657,7 @@ function clearCouponFilter() {
           </tr>
         </template>
       </DataTable>
-    </div>
-    <div
-      v-else
-      id="diagnostics-tabpanel-redeem"
-      class="admin-block admin-tab-pane"
-      role="tabpanel"
-      aria-labelledby="diagnostics-tab-redeem"
-      hidden
-    ></div>
+    </AdminTabPane>
+    <AdminTabPane v-else panel-id-prefix="diagnostics" tab-key="redeem" pane-class="admin-block" hidden />
   </section>
 </template>

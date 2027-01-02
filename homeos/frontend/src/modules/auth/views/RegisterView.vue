@@ -13,7 +13,7 @@ import { PASSWORD_POLICY_MESSAGE, isPasswordPolicyCompliant } from '@homeos/shar
 import { AUTH_FLOW_SETUP, renderAuthSteps } from '@/modules/auth/model/auth'
 import { rememberActivationEmail } from '@/modules/auth/model/auth'
 import { resolveStoreLinks } from '@/modules/auth/model/store-links'
-import { useCodeCooldown } from '@/modules/auth/composables/use-code-cooldown'
+import { useCodeCooldown } from '@homeos/shared/utils/use-cooldown'
 
 const authStore = useAuthStore()
 const chrome = useChromeStore()

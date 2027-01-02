@@ -1,12 +1,8 @@
 <!-- 横屏大屏主布局外壳。 -->
 <script setup>
-import { computed, defineAsyncComponent, watch, ref, provide } from 'vue'
+import { defineAsyncComponent, watch, provide } from 'vue'
 import { Bell, Ellipsis, ChevronDown, MessageCircle } from '@lucide/vue'
-import { useAuthStore } from '../../modules/auth/model/store'
 import { getWidgetComponent, getWidgetProps } from '@/app/widget-registry'
-import { useNotificationCenter } from '@/modules/dashboard/composables/use-notification-center'
-import { NOTIFICATION_CENTER_KEY } from '@/modules/notifications/model/notification-center.context.ts'
-import { useTeleportTargetGuard } from '@/core/ui/shell/use-teleport-target-guard'
 import ControlHost from '@/modules/entities/components/ControlHost.vue'
 const EarthquakeAlertOverlay = defineAsyncComponent(() => import('@/modules/earthquake/components/AlertOverlay.vue'))
 const CencBulletinCard = defineAsyncComponent(() => import('@/modules/earthquake/components/CencBulletinCard.vue'))
@@ -26,17 +22,10 @@ const ColdEntityPerfBanner = defineAsyncComponent(() => loadShellOverlays().then
 const SettingsLockModal = defineAsyncComponent(() => loadShellOverlays().then((m) => m.SettingsLockModal))
 const NotificationDrawer = defineAsyncComponent(() => loadShellOverlays().then((m) => m.NotificationDrawer))
 import { useMainLayoutChrome } from '@/app/shell/use-main-layout-chrome'
+import { useMainLayoutOverlays } from '@/app/shell/use-main-layout-overlays'
+import { useMainLayoutAppearance } from '@/app/shell/use-main-layout-appearance'
 import { useNavMoreDropdown } from '@/app/shell/use-nav-more-dropdown'
-import { useDailyAdvisorGreeting } from '@/modules/voice/index'
-import { useEntityWsSubscriptionSync } from '@/modules/entities/composables/entity'
-import { useEarthquakeBootstrap } from '@/modules/earthquake/model/bootstrap'
-import { useDisplayLightBackdropState } from '@/modules/dashboard/model/shell/display-light-backdrop'
-import { setDerivedRoutePath } from '@/modules/entities/model/derived'
-import { resolvePerfShellClass } from '@/core/perf/adaptive-perf'
-import { applyGlassEffectDocument } from '@/core/ui/glass-effect'
 import { isNavTabRouteActive } from '@/modules/layout'
-import { useEscLayer } from '@/core/ui/use-esc-stack'
-import { isLicenseFeatureGranted } from '@/modules/license/model/license'
 const Screensaver = defineAsyncComponent(() => import('@/modules/dashboard/components/screensaver/Screensaver.vue'))
 // 仪表盘外壳：浮动组件 / 右侧栏 / 页脚。
 const FloatingHub = defineAsyncComponent(() => import('@/app/shell/FloatingHub.vue'))
@@ -85,75 +74,20 @@ const {
   isFullscreen,
 } = useMainLayoutChrome()
 
-const authStore = useAuthStore()
 // 设置锁 PIN 校验注入 LockModal（core/ui 不得反向依赖 layout store，由壳层绑定）
 provide(SETTINGS_LOCK_VERIFY_KEY, (pin) => layoutStore.unlockSettings(pin))
-// 三类全屏/抽屉浮层互斥开关：同一时刻只能打开一个，打开新面板时主动关闭其余两个
-const showNotificationDrawer = ref(false)
-const notificationCenterState = useNotificationCenter()
-// 注入通知中心上下文，供 NotificationDrawer 与下游组件通过 inject 消费
-provide(NOTIFICATION_CENTER_KEY, notificationCenterState)
 
-/** 壳层入口：未授权模块收起入口（后端仍是权威 403）。明细未加载时 fail-closed，避免闪现。 */
-const showAgentChrome = computed(() => authStore.isAuthenticated && isLicenseFeatureGranted('module.agent'))
-const showHomeModeChrome = computed(() => isLicenseFeatureGranted('module.home_mode'))
-const showNotificationChrome = computed(
-  () => authStore.isAuthenticated && isLicenseFeatureGranted('module.notifications'),
-)
-
-// 智能管家弹层开关提升到 chrome store：与仪表板入口共享同一状态源（首页卡片 / 悬浮按钮 / 顶栏按钮互通）
-const showAgentChat = computed({
-  get: () => chrome.isAgentChatOpen,
-  set: (v) => (v ? chrome.openAgentChat() : chrome.closeAgentChat()),
-})
-
-const notificationUnread = computed(() => notificationCenterState?.totalUnreadCount?.value ?? 0)
-
-// 授权收回时关掉已打开的壳层浮层，避免无入口却仍挂着面板。
-watch(showAgentChrome, (ok) => {
-  if (!ok) showAgentChat.value = false
-})
-watch(showNotificationChrome, (ok) => {
-  if (!ok) closeNotificationDrawer()
-})
-// 从通知中心「让管家处理」直接进对话：抽屉让位，保持浮层互斥
-watch(showAgentChat, (open) => {
-  if (open && showNotificationDrawer.value) showNotificationDrawer.value = false
-})
-
-/** 打开通知抽屉：关闭智能管家，确保浮层互斥 */
-function openNotificationDrawer() {
-  showAgentChat.value = false
-  showNotificationDrawer.value = true
-}
-
-function closeNotificationDrawer() {
-  showNotificationDrawer.value = false
-}
-
-/** 切换智能管家面板：关闭通知，确保浮层互斥 */
-function toggleAgentChat() {
-  showNotificationDrawer.value = false
-  showAgentChat.value = !showAgentChat.value
-}
-
-/** 主布局自身浮层（智能管家面板 / 通知抽屉 / “更多”菜单）是否有任一层在场上。任一在场上时主布局才参与 Esc 层级栈，否则不占层。 */
-const mainLayoutEscLayerOpen = computed(() => showAgentChat.value || showNotificationDrawer.value || navMoreOpen.value)
-
-/** 主布局浮层的 Esc 处理：只关自己这三层里最上面那一个。这三层由主布局统一持有状态（子组件只 emit），所以合并成一层入栈；主布局 setup 早于子组件，压栈位置天然在更晚打开的浮层之下，优先级正确。 */
-function onEscLayer() {
-  if (showAgentChat.value) {
-    showAgentChat.value = false
-    return
-  }
-  if (showNotificationDrawer.value) {
-    closeNotificationDrawer()
-    return
-  }
-  navMoreOpen.value = false
-}
-
-useEscLayer(mainLayoutEscLayerOpen, onEscLayer)
+const {
+  showAgentChrome,
+  showHomeModeChrome,
+  showNotificationChrome,
+  showAgentChat,
+  showNotificationDrawer,
+  notificationUnread,
+  openNotificationDrawer,
+  closeNotificationDrawer,
+  toggleAgentChat,
+} = useMainLayoutOverlays({ chrome, navMoreOpen })
 
 const {
   navMoreAnchorRef,
@@ -173,45 +107,7 @@ watch(
   },
 )
 
-// 校验 teleport-target 容器是否被外部代码误清空，必要时重建（防御性 HA 集成处理）
-useTeleportTargetGuard()
-
-// 性能档位固定为华丽模式，附加到 app-shell 的 class 始终为 perf-high
-const perfShellClass = computed(() => resolvePerfShellClass())
-
-/** 开关灯背景图（复刻原 homeos `DashboardView` 的 `absolute inset-0` 背景层）：只在总览首页（`dashboard`）启用。不能用 `position: fixed`：那会铺满整个浏览器页面，在缩放留白处溢出到布局区域之外。 */
-const showLightBackdrop = computed(() => route.name === 'dashboard')
-const lightBackdrop = useDisplayLightBackdropState()
-const lightBackdropStyle = computed(() =>
-  showLightBackdrop.value ? { backgroundImage: `url('${lightBackdrop.value.url}')` } : {},
-)
-
-// 实体 WebSocket 订阅同步：根据当前可见实体范围订阅 HA 实体状态推送
-useEntityWsSubscriptionSync()
-// 地震功能引导向导：首次使用或缺少地震传感器时弹出引导
-const { showSetupWizard } = useEarthquakeBootstrap()
-// 将当前路由同步给派生路由工具，供实体详情等派生页面回退使用
-watch(
-  () => route.path,
-  (path) => setDerivedRoutePath(path),
-  { immediate: true },
-)
-// 逐路由 / 逐面板的宽度档位判断统一走 `useCanvasMetrics()`（见 use-main-layout-nav-menu.ts）；不要往 <html> 写 data-viewport-tier 之类的档位属性：全仓没有选择器消费它，等于每个 resize 白跑一次 DOM 写入。需要「按画布宽度分支」时：CSS 用 @container hos-canvas，JS 用 useCanvasMetrics()。
-
-// 每日顾问问候：必须等 isConfigLoaded，否则读到的是前端默认值（dailyAdvisorSpeak=false 永不触发）。
-const { maybeGreet: maybeDailyGreet } = useDailyAdvisorGreeting()
-watch(
-  () => layoutStore.isConfigLoaded,
-  (loaded) => loaded && maybeDailyGreet(),
-  { immediate: true },
-)
-
-// 玻璃拟态开关随配置变化：性能档位固定为华丽模式，不再跟随性能模式降级
-watch(
-  () => layoutStore.layoutConfig.glassEffect,
-  () => applyGlassEffectDocument(layoutStore.layoutConfig.glassEffect),
-  { immediate: true },
-)
+const { perfShellClass, showLightBackdrop, lightBackdropStyle, showSetupWizard } = useMainLayoutAppearance()
 </script>
 
 <template>

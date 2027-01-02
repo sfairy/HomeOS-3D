@@ -68,7 +68,7 @@
 
 <script setup lang="ts">
 import { toRefs } from 'vue'
-import { useNotificationsViewAnalytics } from '../index'
+import { useNotificationsViewAnalytics } from '../composables/use-notifications-view'
 import { formatPercent } from '@/modules/notifications/model/analytics'
 import type { NotificationAnalyticsSummary, NotificationStatsPayload } from '@/modules/notifications/model/analytics'
 

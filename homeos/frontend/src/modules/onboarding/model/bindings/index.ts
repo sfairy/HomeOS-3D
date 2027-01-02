@@ -5,20 +5,19 @@ import {
   inferEnergyMapping,
   type EnergyCategory,
 } from '@/modules/energy/model/fields'
+import { bootstrapAccountStructForMode, ensureAccountEntriesOnSource } from '@/modules/energy/model/account/sync'
 import {
-  bootstrapAccountStructForMode,
   hasEntityAccountConfig,
   hasMultiAccountConfig,
   multiAccountEntryLabel,
   resolveAccountEntityEntries,
-  resolveAccountNumbers,
   resolveMultiAccountEntries,
-  syncMultiAccounts,
-  ensureAccountEntriesOnSource,
+  syncEntityAccounts,
   ensureEntityAccountsOnSource,
   ensureMultiAccountsOnSource,
-  syncEntityAccounts,
-} from '@/modules/energy/model/account/index'
+  syncMultiAccounts,
+} from '@/modules/energy/model/account/entity'
+import { resolveAccountNumbers } from '@/modules/energy/model/account/resolve'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
 import { useLayoutStore } from '@/modules/layout/layout.store.ts'
 import { getEntityDomain } from '@homeos/shared/entity'

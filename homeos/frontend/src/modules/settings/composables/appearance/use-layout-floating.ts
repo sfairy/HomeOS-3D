@@ -19,7 +19,7 @@ import {
 } from '@/core/registry/hub-tabs-options'
 import { mirrorSecurityPanelZonesToLayout } from '@/modules/security/model/panel-layout'
 import { normalizeZonesForApi, postSecurityZonesSafe } from '@/modules/security/model/zones-api'
-import type { FloatingWidget, UILayoutConfig } from '@/modules/layout/layout-config'
+import type { FloatingWidget, UILayoutConfig } from '@/modules/layout'
 import { type Ref, computed, ref, watch, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { clampPct } from '@/core/format/values'

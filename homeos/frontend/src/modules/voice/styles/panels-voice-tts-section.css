@@ -178,7 +178,9 @@
     align-items: center;
     width: 100%;
     height: 100%;
-    padding: var(--wk-space-1);
+    /* padding 从外框量起要留出 --hos-switch-inset=3px，减去轨道描边才是 padding-box 内缩；
+       这样 44×26 轨道扣掉边框与内边距后内容盒正好 38×20，与 20px 滑块和 18px 行程严格对齐。 */
+    padding: var(--hos-switch-thumb-inset);
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.09);
     border: var(--hos-hairline) solid rgba(255, 255, 255, 0.14);
@@ -207,7 +209,7 @@
   }
 
   .vox-switch__input:checked + .vox-switch__track .vox-switch__thumb {
-    transform: translateX(18px);
+    transform: translateX(var(--hos-switch-travel-md));
     background: rgba(255, 255, 255, 0.98);
   }
 

@@ -161,6 +161,9 @@
     --hos-line-2: var(--wk-line);
     --hos-line-3: var(--wk-line-strong);
     --hos-hairline: 1px;
+    /* --hos-hairline 在此作用域被抬到 1px，依赖它的滑块内缩必须同步按本地描边重算（2px + 1px 描边 = 外框 3px 停靠位），
+       否则会继续沿用 :root 上按 0.5px 算出的 2.5px，造成桌面端左右留白差 1px。 */
+    --hos-switch-thumb-inset: calc(var(--hos-switch-inset) - var(--hos-hairline));
     --hos-shadow-panel: var(--wk-shadow-panel);
     --hos-shadow-card: var(--wk-shadow-card);
     --hos-shadow-card-hover: var(--wk-shadow-card);

@@ -3,7 +3,7 @@ import { EditorContext } from '../canvas/editor-context'
 import { clampNumber } from '../editor'
 import { domElement } from '@/studio/shared/util/dom'
 import { copyTextToClipboard as copyTextToClipboardShared } from '@homeos/shared/utils/clipboard'
-import { resolveMdiIconUrl as resolveMdiIconUrlShared } from '@homeos/shared/utils/mdi-icon'
+import { resolveMdiIconUrl as resolveMdiIconUrlShared } from '../../shared/mdi-icon'
 
 export interface IconPickersDeps {
   editorCtx: EditorContext

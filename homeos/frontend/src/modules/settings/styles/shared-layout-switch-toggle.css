@@ -6,7 +6,8 @@
   width: var(--hos-switch-w-md);
   height: var(--hos-switch-h-md);
   padding: 0;
-  border: none;
+  /* 设置域主题会给轨道加 1px 描边；这里常驻同宽透明描边，保证有/无主题时盒模型一致。 */
+  border: 1px solid transparent;
   border-radius: var(--hos-r-pill);
   background: var(--hos-bg-tint-3);
   cursor: pointer;
@@ -34,7 +35,8 @@
   display: block;
   width: var(--hos-switch-knob-md);
   height: var(--hos-switch-knob-md);
-  margin-left: var(--hos-switch-inset);
+  /* 1px 描边占掉内容盒起点，margin 相应减 1px，外框仍保持 3px 停靠位。 */
+  margin-left: calc(var(--hos-switch-inset) - 1px);
   border-radius: 50%;
   background: var(--hos-fg-1);
   box-shadow: var(--hos-shadow-2);

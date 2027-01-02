@@ -1,3 +1,17 @@
+/* ══ P2-⑩ --hb-* → --wk-*（shared design-tokens）贯通记录 ══════════════
+ 加载链：index.html 先 <link> /store-static/design-tokens.css（真源在
+ packages/shared/src/styles/design-tokens.css），本表在其后加载，var(--wk-*) 可解析。
+ 已贯通 12 项（--hb-* 保留为薄别名层，消费方引用不动）：
+   --hb-space-1..6 → --wk-space-1..6
+   --hb-text-xs → --wk-fs-micro · --hb-text-sm → --wk-fs-sm
+   --hb-text-base → --wk-fs-md · --hb-text-md → --wk-fs-title-sm
+   --hb-text-xl → --wk-space-5 · --hb-heat → --wk-vis-climate-heat
+ 保留约 139 项（语义冲突/无对应，值不同，不得强行归一），代表性理由：
+   色彩族：--hb-accent(-*) 是暖金 #ffc46a（= --hos-color-accent），--wk-accent 是橙 #ff9d2e，语义不同；
+   --hb-sky-*（夜空蓝）/--hb-ink/--hb-muted/--hb-line 等与 --wk-ink/--wk-muted/--wk-line 值均不同；
+   --hb-lumen/aura/eco 与 --wk-warning/info/success 值不同；
+   --hb-radius-pill 999px ≠ --wk-radius-pill 9999px；--hb-font-mono/--hb-topbar-h(62px) 等亦不同；
+   --hb-sensor-*、--hb-alert-*、--hb-elev-*、--hb-shadow-* 等在 shared 无对应。 */
 @layer tokens, reset, theme, base, primitives, components, features, overrides, utilities;
 @layer features {
   /* 0. 首帧启动占位壳（#store-boot-shell）：原内联在 index.html，现由本阻塞样式表承载，
@@ -128,7 +142,7 @@
     --hb-eco-text: var(--hb-eco-bright);
 
     --hb-heat-rgb: 255, 138, 101;
-    --hb-heat: #ff8a65;
+    --hb-heat: var(--wk-vis-climate-heat);
     --hb-heat-bright: #ffb59c;
     --hb-heat-deep: #e0663c;
     --hb-heat-soft: rgba(var(--hb-heat-rgb), 0.13);
@@ -231,20 +245,20 @@
     /* ── v2 尺度令牌 ────────────────────────────────────────────────
      颜色令牌保持与设计系统默认值一致（不再接受管理员自定义覆盖）。这里只补与颜色
      无关的刻度：间距、字阶、行高、字距、节奏、容器宽度与动效时长。 */
-    --hb-space-1: 4px;
-    --hb-space-2: 8px;
-    --hb-space-3: 12px;
-    --hb-space-4: 16px;
-    --hb-space-5: 20px;
-    --hb-space-6: 24px;
+    --hb-space-1: var(--wk-space-1);
+    --hb-space-2: var(--wk-space-2);
+    --hb-space-3: var(--wk-space-3);
+    --hb-space-4: var(--wk-space-4);
+    --hb-space-5: var(--wk-space-5);
+    --hb-space-6: var(--wk-space-6);
     --hb-space-7: 36px;
     --hb-space-8: 48px;
 
-    --hb-text-xs: 11px;
-    --hb-text-sm: 12px;
-    --hb-text-base: 13px;
-    --hb-text-md: 14px;
-    --hb-text-xl: 20px;
+    --hb-text-xs: var(--wk-fs-micro);
+    --hb-text-sm: var(--wk-fs-sm);
+    --hb-text-base: var(--wk-fs-md);
+    --hb-text-md: var(--wk-fs-title-sm);
+    --hb-text-xl: var(--wk-space-5);
     --hb-leading-snug: 1.42;
     --hb-leading-relaxed: 1.78;
 

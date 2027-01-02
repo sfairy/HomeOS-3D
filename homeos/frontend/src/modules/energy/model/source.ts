@@ -9,14 +9,16 @@ import {
 import { readEntityAttr } from '@/modules/energy/model/entity-read'
 import {
   resolveAccountNumbers,
+  resolvePrimaryAccountIndex,
+  resolveConventionAccountAtIndex,
+  resolveRawAccountRowCount,
+} from '@/modules/energy/model/account/resolve'
+import {
   resolveAccountEntityEntries,
   resolveMultiAccountEntries,
   resolveMultiAccountEntityMap,
-  resolveConfiguredAccountIndices,
-  resolveConventionAccountAtIndex,
-  resolvePrimaryAccountRowIndex,
-  resolveRawAccountRowCount,
-} from '@/modules/energy/model/account/index'
+} from '@/modules/energy/model/account/entity'
+import { resolveConfiguredAccountIndices } from '@/modules/energy/model/account/display'
 import type { HaEntityState } from '@/modules/entities/model/entity'
 import type { EnergyAccountSourceLike } from '@/modules/energy/model/account/types'
 import { parseJsonLoose } from '@/core/format/values'
@@ -43,7 +45,7 @@ function resolveEntityModePrimaryId(cfg: EnergySourceCfg, accountIndex = 0): str
     const rows = cfg.accountEntities
     const direct = String(rows[accountIndex]?.entityId ?? '').trim()
     if (direct) return direct
-    const primaryIndex = resolvePrimaryAccountRowIndex(cfg, rows.length)
+    const primaryIndex = resolvePrimaryAccountIndex(cfg, rows.length)
     return (
       String(rows[primaryIndex]?.entityId ?? '').trim() ||
       rows.map((row: { entityId?: string }) => String(row?.entityId ?? '').trim()).find(Boolean) ||
@@ -54,7 +56,7 @@ function resolveEntityModePrimaryId(cfg: EnergySourceCfg, accountIndex = 0): str
   if (entityEntries.length) {
     const direct = String(entityEntries[accountIndex]?.entityId ?? '').trim()
     if (direct) return direct
-    const primaryIndex = resolvePrimaryAccountRowIndex(cfg, entityEntries.length)
+    const primaryIndex = resolvePrimaryAccountIndex(cfg, entityEntries.length)
     return entityEntries[primaryIndex]?.entityId?.trim() || entityEntries[0]?.entityId?.trim() || ''
   }
   return cfg.entityId?.trim() || ''
@@ -217,7 +219,7 @@ export function resolveFieldRawAggregated(
     return resolveFieldRaw(cat, fieldKey, statsSensors, entities, indices[0] ?? 0, cfg)
   }
   if (!isAggregatableField(fieldKey, def)) {
-    const primaryIdx = resolvePrimaryAccountRowIndex(cfg, resolveRawAccountRowCount(cfg))
+    const primaryIdx = resolvePrimaryAccountIndex(cfg, resolveRawAccountRowCount(cfg))
     const preferred = indices.includes(primaryIdx) ? primaryIdx : indices[0]
     return resolveFieldRaw(cat, fieldKey, statsSensors, entities, preferred, cfg)
   }
@@ -383,7 +385,7 @@ function resolvePrimaryEntityId(
     const rows =
       Array.isArray(cfg.multiAccounts) && cfg.multiAccounts.length ? cfg.multiAccounts : resolveMultiAccountEntries(cfg)
     if (rows.length) {
-      const primaryIndex = resolvePrimaryAccountRowIndex(cfg, rows.length)
+      const primaryIndex = resolvePrimaryAccountIndex(cfg, rows.length)
       const row = rows[accountIndex] || rows[primaryIndex] || rows[0]
       return (
         row?.entityId?.trim() ||

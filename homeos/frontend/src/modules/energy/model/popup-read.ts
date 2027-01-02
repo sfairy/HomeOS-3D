@@ -1,7 +1,7 @@
 /** 兼容用户点击非主实体（如分账户实体、图表实体）的场景。 */
 import { getFieldDef, balanceAttrCandidatesForField, type EnergyCategory } from '@/modules/energy/model/fields'
 import { readEntityAttr } from '@/modules/energy/model/entity-read'
-import { resolveAccountIndexForEntityId } from '@/modules/energy/model/account/index'
+import { resolveAccountIndexForEntityId } from '@/modules/energy/model/account/display'
 import type { HaEntityState } from '@/modules/entities/model/entity'
 import {
   normalizeEnergySource,

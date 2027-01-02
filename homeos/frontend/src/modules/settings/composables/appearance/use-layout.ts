@@ -10,7 +10,7 @@ import { copyTextWithNotify } from '@/core/ui/toast'
 import { useSettingsHubRouteSection } from '@/modules/settings/model/shared/hub'
 import { computed, ref, watch, type Ref, reactive } from 'vue'
 import { clonePlain } from '@/core/format/values'
-import type { HaConfig, StatsSensorsConfig, UILayoutConfig, PanelWidget } from '@/modules/layout/layout-config'
+import type { HaConfig, StatsSensorsConfig, UILayoutConfig, PanelWidget } from '@/modules/layout'
 import { createDefaultEarthquakeConfig } from '@/modules/earthquake/model/earthquake'
 import { ACCOUNT_BINDING_SOURCE_OPTIONS } from '@/modules/energy/model/account/binding-meta'
 import {
@@ -23,7 +23,7 @@ import {
   resolveFooterItemLabel,
 } from '@/modules/energy/model/dashboard-footer'
 import { ENERGY_FIELD_DEFS, type EnergyFieldDef } from '@/modules/energy/model/fields'
-import type { DashboardFooterItem, FooterFieldOption } from '@/modules/layout/dashboard-footer'
+import type { DashboardFooterItem, FooterFieldOption } from '@/modules/layout'
 import {
   MAX_QUICK_BUTTONS,
   QUICK_BUTTON_OPTIONS,

@@ -16,7 +16,7 @@
 <script setup>
 import { computed } from 'vue'
 import AccountListRows from './AccountListRows.vue'
-import { syncMultiAccounts } from '@/modules/energy/model/account/index'
+import { syncMultiAccounts } from '@/modules/energy/model/account/entity'
 import { useBindingAccountListEditor } from '../../composables/bindings/use-binding-account-list-editor'
 
 const props = defineProps({

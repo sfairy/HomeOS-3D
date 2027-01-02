@@ -4,6 +4,7 @@ import { adminApi } from "@store/core/http/http";
 import { errorMessage } from "@store/core/model/store-types";
 import { useToastStore } from "@store/core/utils/toast";
 import DiagnosticList from "./DiagnosticList.vue";
+import AdminTabPane from "@store/modules/admin/shared/components/AdminTabPane.vue";
 import {
   asText,
   type DiagnosticCheck,
@@ -148,13 +149,11 @@ function onProviderChange() {
 </script>
 
 <template>
-  <div
+  <AdminTabPane
     v-show="active === 'payment'"
-    id="settings-tabpanel-payment"
-    class="admin-tab-pane"
-    role="tabpanel"
-    aria-labelledby="settings-tab-payment"
-    data-tone="lumen"
+    tone="lumen"
+    panel-id-prefix="settings"
+    tab-key="payment"
   >
     <div class="hb-check-group admin-grid__full">
       <span class="admin-hint"><strong>启用的支付方式</strong>（勾几个，顾客就能看到几个）</span>
@@ -196,15 +195,13 @@ function onProviderChange() {
     <label class="hb-field admin-grid__full">
       <span>维护文案</span><input v-model="form.maintenanceMessage" class="hb-input" />
     </label>
-  </div>
+  </AdminTabPane>
 
-  <div
+  <AdminTabPane
     v-show="active === 'alipay'"
-    id="settings-tabpanel-alipay"
-    class="admin-tab-pane"
-    role="tabpanel"
-    aria-labelledby="settings-tab-alipay"
-    data-tone="cool"
+    tone="cool"
+    panel-id-prefix="settings"
+    tab-key="alipay"
   >
     <h4 class="admin-grid__section">凭据与自检</h4>
     <p class="admin-hint admin-grid__full">
@@ -291,15 +288,13 @@ function onProviderChange() {
         <input v-model="form.alipayClearPublicKey" type="checkbox" /> 清除已保存的支付宝公钥
       </label>
     </div>
-  </div>
+  </AdminTabPane>
 
-  <div
+  <AdminTabPane
     v-show="active === 'wechat'"
-    id="settings-tabpanel-wechat"
-    class="admin-tab-pane"
-    role="tabpanel"
-    aria-labelledby="settings-tab-wechat"
-    data-tone="cool"
+    tone="cool"
+    panel-id-prefix="settings"
+    tab-key="wechat"
   >
     <h4 class="admin-grid__section">凭据与自检</h4>
     <p class="admin-hint admin-grid__full">
@@ -402,5 +397,5 @@ function onProviderChange() {
         <input v-model="form.wechatClearPlatformPublicKey" type="checkbox" /> 清除已保存的微信支付公钥
       </label>
     </div>
-  </div>
+  </AdminTabPane>
 </template>

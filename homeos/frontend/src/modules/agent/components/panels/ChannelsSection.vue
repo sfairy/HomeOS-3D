@@ -567,7 +567,7 @@ import { testMessageChannel } from '@/modules/agent/api/agent'
 import { fetchWebPushSubscriptions, testWebPush, unsubscribeWebPush } from '@/modules/notifications/api/notifications'
 import { notifyError } from '@/core/ui/toast'
 import { useChromeStore } from '../../../../core/state/chrome-store'
-import { useWebPushSubscribe } from '@/modules/notifications/index'
+import { useWebPushSubscribe } from '@/modules/notifications/composables/use-web-push-subscribe'
 import { formatShortDateTime } from '@/core/format/text'
 
 type ChannelTabId = 'email' | 'webpush' | 'wecom' | 'mcp'

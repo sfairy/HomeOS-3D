@@ -352,6 +352,8 @@
   }
   .i3d-climate-panel .i3d-extra-switch > button[role="switch"] {
     position: relative;
+    display: flex;
+    align-items: center;
     justify-self: end;
     flex: none;
     width: 42px;
@@ -376,7 +378,8 @@
     transition: transform 0.15s ease;
   }
   .i3d-extra-switch > button[role="switch"][aria-checked="true"]:after {
-    transform: translate(18px);
+    /* 42px 外宽 − 2×1px 描边 − 2×2px 内边距 − 16px 滑块 = 20px 行程；写 18px 会让右侧比左侧多空 2px。 */
+    transform: translate(20px);
   }
   /* 开关两态（参考全局开关）：关 = 中性深槽 + 浅灰拨钮，开 = 强调橙实底 + 白色拨钮。
      Studio 全局 button 底色不在本层叠层，必须 !important 才能生效。 */

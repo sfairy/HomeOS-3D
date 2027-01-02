@@ -46,7 +46,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { X } from '@lucide/vue'
-import { PlaylistWidget as MediaPlaylistWidget } from '@/modules/media/index'
+import MediaPlaylistWidget from '@/modules/media/components/PlaylistWidget.vue'
 import { useFocusTrap } from '@/core/ui/use-focus-trap'
 import { useBackgroundInert } from '@/core/ui/use-background-inert'
 import { useBodyScrollLock } from '@/core/ui/use-body-scroll-lock'

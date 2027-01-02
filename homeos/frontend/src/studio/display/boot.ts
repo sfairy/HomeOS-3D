@@ -1,5 +1,6 @@
 /** 展示页启动层：splash 相位机、文档主题、首屏稳定性轮询。对外契约（供 `display.ts` 调用，id 与形状不可改）：`window.HomeOSDisplayBoot = { setDocument, ready, fail, reveal, pending, failed }` */
 import { readLocalStorage, removeLocalStorage, writeLocalStorage } from '@/core/base/local-storage'
+import { probeWebglAvailability } from '@/core/perf/webgl-availability'
 
 const SPLASH_PHASE_LOADING = 'loading' as const
 
@@ -191,16 +192,9 @@ export function bootDisplayBoot(): void {
     return hasPending
   }
   function isWebglAvailable() {
-    try {
-      const probeCanvas = document.createElement('canvas')
-      const webglContext = probeCanvas.getContext('webgl2')
-      if (!webglContext) return false
-      const loseContext = (webglContext as WebGLRenderingContext).getExtension?.('WEBGL_lose_context')
-      loseContext?.loseContext?.()
-      return true
-    } catch {
-      return false
-    }
+    // 复用全局预检缓存：避免和渲染器创建时的预检各建一个上下文，也不再调用 loseContext 在控制台刷 CONTEXT_LOST_WEBGL 错误。
+    const availability = probeWebglAvailability()
+    return availability.available && availability.api === 'webgl2'
   }
   /** 首屏之后的后台探测：只记一条诊断，不改 splash 相位。用 `requestIdleCallback` 让出主线程；没有该 API 的老内核退化为 2s 定时器。 */
   function scheduleWebglDiagnostics() {

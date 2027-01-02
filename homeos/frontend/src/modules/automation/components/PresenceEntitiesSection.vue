@@ -2,7 +2,7 @@
 <script setup lang="ts">
 /** 所属模块：frontend/features/settings/automate 职责：渲染 PresenceEntitiesSection 设置页视图，整合子组件与业务数据。 */
 import { Loader2, Home, MapPin, RefreshCw, Save, Sparkles } from '@lucide/vue'
-import { PresencePersonListInput } from '@/modules/presence/index'
+import PresencePersonListInput from '@/modules/presence/components/PersonListInput.vue'
 import { usePresenceEntitiesDisplay } from '@/modules/automation/model/presence-linkage'
 
 // 入参：加载/保存中、自动模式、人员预览、是否隐藏统计、是否嵌入

@@ -5,6 +5,7 @@ import { reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 import PanelHead from "@store/modules/admin/shared/components/PanelHead.vue";
 import AdminTabs from "@store/modules/admin/shared/components/AdminTabs.vue";
+import AdminTabPane from "@store/modules/admin/shared/components/AdminTabPane.vue";
 import DataTable from "@store/modules/admin/shared/components/DataTable.vue";
 import RowMenu from "@store/modules/admin/shared/components/RowMenu.vue";
 import { adminApi } from "@store/core/http/http";
@@ -175,13 +176,7 @@ async function removeAccount(account: Account) {
       @pick="pick"
     />
 
-    <div
-      v-show="active === 'list'"
-      :id="'accounts-tabpanel-list'"
-      class="admin-tab-pane"
-      role="tabpanel"
-      :aria-labelledby="'accounts-tab-list'"
-    >
+    <AdminTabPane v-show="active === 'list'" panel-id-prefix="accounts" tab-key="list">
       <div class="panel-toolbar">
         <input v-model="keyword" class="hb-input" aria-label="账号、邮箱或邀请码关键字" placeholder="账号 / 邮箱 / 邀请码" />
         <select v-model="role" class="hb-select" aria-label="按角色筛选">
@@ -233,15 +228,13 @@ async function removeAccount(account: Account) {
           </tr>
         </template>
       </DataTable>
-    </div>
+    </AdminTabPane>
 
-    <div
+    <AdminTabPane
       v-if="editorOpen"
       v-show="active === 'form'"
-      :id="'accounts-tabpanel-form'"
-      class="admin-tab-pane"
-      role="tabpanel"
-      :aria-labelledby="'accounts-tab-form'"
+      panel-id-prefix="accounts"
+      tab-key="form"
     >
       <div v-if="editorOpen" class="hb-card admin-editor">
         <div class="hb-card__body">
@@ -292,6 +285,6 @@ async function removeAccount(account: Account) {
           </form>
         </div>
       </div>
-    </div>
+    </AdminTabPane>
   </section>
 </template>

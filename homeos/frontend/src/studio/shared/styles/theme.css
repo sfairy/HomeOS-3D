@@ -102,6 +102,8 @@
     --hos-line-2: var(--wk-line);
     --hos-line-3: var(--wk-line-strong);
     --hos-hairline: 1px;
+    /* 描边在此作用域固定 1px，依赖它的滑块内缩同步按本地描边重算，避免沿用 :root 的 0.5px 基准。 */
+    --hos-switch-thumb-inset: calc(var(--hos-switch-inset) - var(--hos-hairline));
 
     /* ── 阴影 ── */
     --hos-shadow-panel: var(--wk-shadow-panel);

@@ -6,7 +6,7 @@ import { getEntityDisplayName } from '@/modules/entities/model/derived'
 import { useRelativeDateLabel } from '@/modules/energy/model/composables'
 import { formatNum, resolveAccountEntityIds, normalizeEnergySource } from '@/modules/energy/model/source'
 import { readPopupField } from '@/modules/energy/model/popup-read'
-import { resolveAccountLabelForEntityId } from '@/modules/energy/model/account/index'
+import { resolveAccountLabelForEntityId } from '@/modules/energy/model/account/display'
 import {
   COMM_CARRIER_BADGES,
   COMM_CARRIER_LABELS,

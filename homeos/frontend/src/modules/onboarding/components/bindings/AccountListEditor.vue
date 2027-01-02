@@ -76,8 +76,8 @@ import {
   resolveFirstAccountSegment,
   resolveFocusRowAfterCommaSplit,
   sanitizeAccountNumberInput,
-  syncAccountString,
-} from '@/modules/energy/model/account/index'
+} from '@/modules/energy/model/account/input'
+import { syncAccountString } from '@/modules/energy/model/account/sync'
 import { useBindingAccountListEditor } from '../../composables/bindings/use-binding-account-list-editor'
 
 const props = defineProps({

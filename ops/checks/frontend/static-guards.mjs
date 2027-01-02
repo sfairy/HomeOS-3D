@@ -619,6 +619,40 @@ function checkSceneDepthDrift() {
   return passed(`scene-depth 判据一致（媒体查询 ${source.queries.length} 条、阈值 ${source.width}px）。`)
 }
 
+/* ───────────────────────── any-budget（只减不增） ───────────────────────── */
+
+function checkAnyBudget() {
+  // 存量 any 基线（2027-01-02 前端重构 P0-①）：只减不增。消除一处就下调一行；新增 any 必须在此登记并说明理由。
+  const BASELINES = [
+    { root: 'homeos/frontend/src', count: 16119, label: ':any（含注释）' },
+    { root: 'homeos/frontend/src', count: 810, label: 'as any（含注释）' },
+    { root: 'homeos-store/frontend/src', count: 0, label: '商店 :any' },
+    { root: 'homeos-store/frontend/src', count: 0, label: '商店 as any' },
+  ]
+  const PATTERNS = [/: any\b/g, /\bas any\b/g]
+
+  const failures = []
+  let index = 0
+  for (const baseline of BASELINES) {
+    const pattern = PATTERNS[index % PATTERNS.length]
+    index += 1
+    let total = 0
+    for (const file of walk(path.join(REPO_ROOT, baseline.root), ['.ts', '.tsx', '.vue'])) {
+      total += [...fs.readFileSync(file, 'utf8').matchAll(pattern)].length
+    }
+    if (total > baseline.count) {
+      failures.push(
+        `${baseline.root} 的 ${baseline.label} 从基线 ${baseline.count} 涨到 ${total}（+${total - baseline.count}）。存量 any 只减不增：消除后下调本清单，确需新增请在评审中说明。`,
+      )
+    }
+  }
+
+  if (failures.length) {
+    return result(false, 'any-budget：any 计数超出基线（重构方案 P0-① any 收敛守卫）：', failures)
+  }
+  return passed(`any-budget 通过：${BASELINES.length} 条基线均未上涨（只减不增）。`)
+}
+
 /* ───────────────────────── 入口 ───────────────────────── */
 
 const CHECKS = {
@@ -631,6 +665,7 @@ const CHECKS = {
   'component-tags': checkComponentTags,
   'lifecycle-listeners': checkLifecycleListeners,
   'scene-depth-drift': checkSceneDepthDrift,
+  'any-budget': checkAnyBudget,
 }
 
 const names = process.argv.slice(2).filter((arg) => !arg.startsWith('--'))

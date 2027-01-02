@@ -5,12 +5,9 @@ import type {
   FooterSourceOption,
 } from '@/modules/layout/dashboard-footer'
 import { normalizeEnergySource } from '@/modules/energy/model/source'
-import {
-  FOOTER_ACCOUNT_INDEX_ALL,
-  resolveAccountDisplayRows,
-  resolvePrimaryAccountIndex,
-  resolveRawAccountRowCount,
-} from '@/modules/energy/model/account/index'
+import { FOOTER_ACCOUNT_INDEX_ALL } from '@/modules/energy/model/account/types'
+import { resolveAccountDisplayRows } from '@/modules/energy/model/account/display'
+import { resolvePrimaryAccountIndex, resolveRawAccountRowCount } from '@/modules/energy/model/account/resolve'
 
 import { ACCOUNT_BINDING_SOURCE_OPTIONS } from '@/modules/energy/model/account/binding-meta'
 

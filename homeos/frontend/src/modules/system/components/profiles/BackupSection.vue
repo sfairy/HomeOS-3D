@@ -34,18 +34,27 @@
         </div>
       </div>
 
-      <div class="settings-note-box wk-mt-2.5 pb-note-box">
-        <p class="wk-text-12-px pb-c-text">
-          {{
-            '全量备份（含数据库）—— 一键打包整库业务数据（账号、HA 连接与密钥、仪表盘、户型、系统参数）与 data 目录（含素材、3D 场景）。不含商业授权与操作日志、历史事件数据：授权保持本机原样，不随备份迁移。适合换机、升级与回滚，还原为原样整体覆盖。'
-          }}
-        </p>
-
-        <div class="pb-auto-backup">
-          <div class="pb-auto-backup__row">
+      <!-- 宽屏左右分栏：左「定时自动备份」，右「手动操作」；窄屏自动堆叠。 -->
+      <div class="pb-grid">
+        <section
+          class="pb-auto-backup"
+          :class="{ 'pb-auto-backup--on': autoBackup.enabled }"
+          aria-labelledby="pb-auto-title"
+        >
+          <div class="pb-auto-backup__head">
+            <span class="pb-auto-backup__icon" aria-hidden="true">
+              <Clock class="wk-w-14 wk-h-14" />
+            </span>
             <div class="pb-auto-backup__info">
-              <p class="pb-auto-backup__title">
-                <Clock class="wk-w-14 wk-h-14" /> {{ '定时自动备份' }}
+              <p id="pb-auto-title" class="pb-auto-backup__title">
+                <span class="pb-auto-backup__title-text">{{ '定时自动备份' }}</span>
+                <span
+                  v-if="!autoBackupLoading"
+                  class="pb-auto-backup__status"
+                  :class="{ 'pb-auto-backup__status--on': autoBackup.enabled }"
+                >
+                  {{ autoBackup.enabled ? '已开启' : '已关闭' }}
+                </span>
               </p>
               <p class="pb-auto-backup__desc">
                 {{
@@ -67,13 +76,13 @@
             </button>
           </div>
 
-          <div v-if="autoBackupLoading" class="profiles-inline-loading">
+          <div v-if="autoBackupLoading" class="profiles-inline-loading pb-auto-backup__loading">
             <Loader2 class="wk-w-12 wk-h-12 wk-animate-spin wk-shrink-0" />
             <span>{{ '加载自动备份状态…' }}</span>
           </div>
           <div v-else-if="autoBackup.enabled" class="pb-auto-backup__meta">
-            <span class="pb-auto-backup__meta-item">
-              <span class="pb-auto-backup__meta-label">{{ '保留' }}</span>
+            <div class="pb-auto-backup__meta-item">
+              <span class="pb-auto-backup__meta-label">{{ '保留天数' }}</span>
               <HosSelect
                 :model-value="retainDaysDraft"
                 variant="inline"
@@ -89,53 +98,62 @@
                   {{ opt.label }}
                 </option>
               </HosSelect>
-            </span>
-            <span class="pb-auto-backup__meta-item">
+            </div>
+            <div class="pb-auto-backup__meta-item">
               <span class="pb-auto-backup__meta-label">{{ '上次执行' }}</span>
-              {{ formatBackupTime(autoBackup.lastRunAt) }}
-            </span>
-            <span class="pb-auto-backup__meta-item">
+              <span class="pb-auto-backup__meta-value">{{ formatBackupTime(autoBackup.lastRunAt) }}</span>
+            </div>
+            <div class="pb-auto-backup__meta-item">
               <span class="pb-auto-backup__meta-label">{{ '下次执行' }}</span>
-              {{ formatBackupTime(autoBackup.nextRunAt) }}
-            </span>
-            <span
+              <span class="pb-auto-backup__meta-value">{{ formatBackupTime(autoBackup.nextRunAt) }}</span>
+            </div>
+            <div
               v-if="autoBackup.lastError"
-              class="pb-auto-backup__meta-item pb-auto-backup__meta-item--error"
+              class="pb-auto-backup__error"
+              role="alert"
               :title="autoBackup.lastError"
             >
-              <span class="pb-auto-backup__meta-label">{{ '上次失败' }}</span>
-              {{ autoBackup.lastError }}
-            </span>
+              <AlertTriangle class="wk-w-12 wk-h-12 wk-shrink-0" />
+              <span class="pb-auto-backup__error-label">{{ '上次失败' }}</span>
+              <span class="pb-auto-backup__error-text">{{ autoBackup.lastError }}</span>
+            </div>
           </div>
-        </div>
+        </section>
 
-        <div class="pb-bundle-group__actions">
-          <button type="button" class="settings-btn-accent wk-text-xs" @click="openEncryptedBackupDialog">
-            <Archive class="wk-w-14 wk-h-14" />
-            {{ '打开备份与恢复' }}
-          </button>
-          <button
-            type="button"
-            class="settings-btn-ghost wk-text-xs"
-            :disabled="backupRunNowLoading || !!backupFileActionName"
-            @click="runBackupNow"
-          >
-            <Loader2 v-if="backupRunNowLoading" class="wk-w-14 wk-h-14 wk-animate-spin" />
-            <Save v-else class="wk-w-14 wk-h-14" />
-            {{ '备份到服务器' }}
-          </button>
-        </div>
+        <section class="pb-actions" aria-labelledby="pb-actions-title">
+          <p id="pb-actions-title" class="pb-actions__title">{{ '手动操作' }}</p>
+          <p class="pb-actions__desc">{{ '随时生成一份服务器全量快照，或打开加密备份包导出与还原。' }}</p>
+          <div class="pb-actions__buttons">
+            <button type="button" class="settings-btn-accent" @click="openEncryptedBackupDialog">
+              <Archive class="wk-w-14 wk-h-14" />
+              {{ '打开备份与恢复' }}
+            </button>
+            <button
+              type="button"
+              class="settings-btn-ghost"
+              :disabled="backupRunNowLoading || !!backupFileActionName"
+              @click="runBackupNow"
+            >
+              <Loader2 v-if="backupRunNowLoading" class="wk-w-14 wk-h-14 wk-animate-spin" />
+              <Save v-else class="wk-w-14 wk-h-14" />
+              {{ '备份到服务器' }}
+            </button>
+          </div>
+        </section>
       </div>
 
-      <div class="pb-server-files">
+      <section class="pb-server-files" aria-labelledby="pb-files-title">
         <div class="pb-server-files__head">
-          <p class="wk-text-xs wk-font-bold ps-label">
+          <p id="pb-files-title" class="pb-server-files__title">
+            <span class="pb-server-files__icon" aria-hidden="true">
+              <HardDrive class="wk-w-14 wk-h-14" />
+            </span>
             {{ '服务器快照' }}
-            <span v-if="backupFiles.length" class="ps-desc wk-font-normal">· {{ backupFiles.length }}</span>
+            <span v-if="backupFiles.length" class="pb-server-files__count">{{ backupFiles.length }}</span>
           </p>
           <button
             type="button"
-            class="settings-btn-ghost wk-text-12-px wk-py-1 wk-px-2"
+            class="settings-btn-ghost pb-server-files__refresh"
             :disabled="backupFilesLoading"
             @click="loadBackupFiles"
           >
@@ -163,7 +181,7 @@
             <div class="ps-file-row__actions">
               <button
                 type="button"
-                class="settings-btn-accent wk-text-12-px wk-py-1 wk-px-2"
+                class="settings-btn-accent ps-file-btn"
                 :disabled="!!backupFileActionName"
                 @click="requestRestore(file.name)"
               >
@@ -175,7 +193,7 @@
               </button>
               <button
                 type="button"
-                class="settings-btn-ghost wk-text-12-px wk-py-1 wk-px-2"
+                class="settings-btn-ghost ps-file-btn"
                 :disabled="!!backupFileActionName"
                 @click="exportBackupFile(file.name)"
               >
@@ -187,7 +205,7 @@
               </button>
               <button
                 type="button"
-                class="settings-btn-ghost wk-text-12-px wk-py-1 wk-px-2"
+                class="settings-btn-ghost ps-file-btn ps-file-btn--danger"
                 :disabled="!!backupFileActionName"
                 @click="deleteBackupFile(file.name)"
               >
@@ -200,7 +218,17 @@
             </div>
           </li>
         </ul>
-      </div>
+      </section>
+
+      <!-- 说明脚注：从顶部注记框移到底部，不再包裹任何控件。 -->
+      <p class="pb-note">
+        <Info class="wk-w-12 wk-h-12 wk-shrink-0" aria-hidden="true" />
+        <span>
+          {{
+            '全量备份（含数据库）—— 一键打包整库业务数据（账号、HA 连接与密钥、仪表盘、户型、系统参数）与 data 目录（含素材、3D 场景）。不含商业授权与操作日志、历史事件数据：授权保持本机原样，不随备份迁移。适合换机、升级与回滚，还原为原样整体覆盖。'
+          }}
+        </span>
+      </p>
     </SettingsCard>
 
     <BackupRestoreDialog ref="encryptedBackupDialogRef" />
@@ -209,7 +237,7 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { Upload, Loader2, Settings, Package, HardDrive, Save, Clock, Archive } from '@lucide/vue'
+import { Upload, Loader2, Settings, Package, HardDrive, Save, Clock, Archive, AlertTriangle, Info } from '@lucide/vue'
 import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
 import FlowBand from '@/core/ui/shared-layout/FlowBand.vue'
 import HosSelect from '@/modules/entities/components/entity-select/HosSelect.vue'

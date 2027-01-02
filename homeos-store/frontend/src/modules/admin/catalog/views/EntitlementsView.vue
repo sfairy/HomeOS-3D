@@ -6,6 +6,7 @@ import { AdminTabItem } from "@store/modules/admin/shared/composables/use-admin-
 import { useAdminList } from "@store/modules/admin/shared/composables/use-admin-list";
 import PanelHead from "@store/modules/admin/shared/components/PanelHead.vue";
 import AdminTabs from "@store/modules/admin/shared/components/AdminTabs.vue";
+import AdminTabPane from "@store/modules/admin/shared/components/AdminTabPane.vue";
 import DataTable from "@store/modules/admin/shared/components/DataTable.vue";
 import RowMenu from "@store/modules/admin/shared/components/RowMenu.vue";
 import FeaturePicker from "@store/modules/admin/shared/components/FeaturePicker.vue";
@@ -237,13 +238,7 @@ void catalog.load().catch((error) => {
       @pick="pick"
     />
 
-    <div
-      v-show="active === 'list'"
-      :id="'entitlements-tabpanel-list'"
-      class="admin-tab-pane"
-      role="tabpanel"
-      :aria-labelledby="'entitlements-tab-list'"
-    >
+    <AdminTabPane v-show="active === 'list'" panel-id-prefix="entitlements" tab-key="list">
       <div class="panel-toolbar">
         <input
           v-model="feature"
@@ -305,15 +300,13 @@ void catalog.load().catch((error) => {
           </tr>
         </template>
       </DataTable>
-    </div>
+    </AdminTabPane>
 
-    <div
+    <AdminTabPane
       v-if="createOpen"
       v-show="active === 'create'"
-      :id="'entitlements-tabpanel-create'"
-      class="admin-tab-pane"
-      role="tabpanel"
-      :aria-labelledby="'entitlements-tab-create'"
+      panel-id-prefix="entitlements"
+      tab-key="create"
     >
       <div v-if="createOpen" class="hb-card admin-editor">
         <div class="hb-card__body">
@@ -364,15 +357,13 @@ void catalog.load().catch((error) => {
           </form>
         </div>
       </div>
-    </div>
+    </AdminTabPane>
 
-    <div
+    <AdminTabPane
       v-if="patchOpen"
       v-show="active === 'patch'"
-      :id="'entitlements-tabpanel-patch'"
-      class="admin-tab-pane"
-      role="tabpanel"
-      :aria-labelledby="'entitlements-tab-patch'"
+      panel-id-prefix="entitlements"
+      tab-key="patch"
     >
       <div v-if="patchOpen" class="hb-card admin-editor">
         <div class="hb-card__body">
@@ -412,6 +403,6 @@ void catalog.load().catch((error) => {
           </form>
         </div>
       </div>
-    </div>
+    </AdminTabPane>
   </section>
 </template>

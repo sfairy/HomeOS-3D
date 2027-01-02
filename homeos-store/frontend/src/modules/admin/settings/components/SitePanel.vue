@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { SettingsForm } from "../model/types";
+import AdminTabPane from "@store/modules/admin/shared/components/AdminTabPane.vue";
 
 defineProps<{ form: SettingsForm }>();
 </script>
 
 <template>
-  <div class="admin-tab-pane" role="tabpanel" data-tone="accent">
+  <AdminTabPane tone="accent">
     <label class="hb-field"><span>站点名</span><input v-model="form.siteName" class="hb-input" /></label>
     <label class="hb-field"><span>站点标题</span><input v-model="form.siteTitle" class="hb-input" /></label>
     <label class="hb-field"><span>客服邮箱</span><input v-model="form.supportEmail" class="hb-input" /></label>
@@ -23,5 +24,5 @@ defineProps<{ form: SettingsForm }>();
     <label class="hb-field admin-grid__full">
       <span>公告（前台 toast 展示）</span><input v-model="form.announcement" class="hb-input" />
     </label>
-  </div>
+  </AdminTabPane>
 </template>

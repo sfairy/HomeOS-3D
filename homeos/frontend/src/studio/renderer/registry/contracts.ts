@@ -7,7 +7,7 @@ import {
 } from './render-primitives'
 export { appendSvgElement, clampNumberWithFallback, createCameraVisualState, normalizeCssColor }
 import { domElement } from '@/studio/shared/util/dom'
-export { resolveMdiIconUrl } from '@homeos/shared/utils/mdi-icon'
+export { resolveMdiIconUrl } from '../../shared/mdi-icon'
 import { doorWindowPerspectiveMatrix } from '../controls/door-window-runtime'
 import { presenceSensorStateClassNames } from '../controls/presence-runtime'
 import { formatLineChartValue, parseChartNumeric } from '../controls/line-chart-runtime'

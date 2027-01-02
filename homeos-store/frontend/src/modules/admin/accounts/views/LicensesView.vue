@@ -8,6 +8,7 @@ import { useAdminList } from "@store/modules/admin/shared/composables/use-admin-
 import { useRefreshOn } from "@store/modules/admin/shared/model/refresh";
 import PanelHead from "@store/modules/admin/shared/components/PanelHead.vue";
 import AdminTabs from "@store/modules/admin/shared/components/AdminTabs.vue";
+import AdminTabPane from "@store/modules/admin/shared/components/AdminTabPane.vue";
 import DataTable from "@store/modules/admin/shared/components/DataTable.vue";
 import RowMenu from "@store/modules/admin/shared/components/RowMenu.vue";
 import { adminApi } from "@store/core/http/http";
@@ -313,13 +314,7 @@ async function removeLicense(license: License) {
       @pick="pick"
     />
 
-    <div
-      v-show="active === 'list'"
-      :id="'licenses-tabpanel-list'"
-      class="admin-tab-pane"
-      role="tabpanel"
-      :aria-labelledby="'licenses-tab-list'"
-    >
+    <AdminTabPane v-show="active === 'list'" panel-id-prefix="licenses" tab-key="list">
       <div class="panel-toolbar">
         <input
           v-model="keyword"
@@ -403,15 +398,13 @@ async function removeLicense(license: License) {
           </tr>
         </template>
       </DataTable>
-    </div>
+    </AdminTabPane>
 
-    <div
+    <AdminTabPane
       v-if="issueOpen"
       v-show="active === 'issue'"
-      :id="'licenses-tabpanel-issue'"
-      class="admin-tab-pane"
-      role="tabpanel"
-      :aria-labelledby="'licenses-tab-issue'"
+      panel-id-prefix="licenses"
+      tab-key="issue"
     >
       <div v-if="issueOpen" class="hb-card admin-editor">
         <div class="hb-card__body">
@@ -462,15 +455,13 @@ async function removeLicense(license: License) {
           </div>
         </div>
       </div>
-    </div>
+    </AdminTabPane>
 
-    <div
+    <AdminTabPane
       v-if="patchOpen"
       v-show="active === 'patch'"
-      :id="'licenses-tabpanel-patch'"
-      class="admin-tab-pane"
-      role="tabpanel"
-      :aria-labelledby="'licenses-tab-patch'"
+      panel-id-prefix="licenses"
+      tab-key="patch"
     >
       <div v-if="patchOpen" class="hb-card admin-editor">
         <div class="hb-card__body">
@@ -510,6 +501,6 @@ async function removeLicense(license: License) {
           </form>
         </div>
       </div>
-    </div>
+    </AdminTabPane>
   </section>
 </template>

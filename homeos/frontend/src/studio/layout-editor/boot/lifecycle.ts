@@ -1,3 +1,22 @@
+// AUDIT 2027-01-02 监听器泄漏审计（137 处 addEventListener / 0 处 removeEventListener）
+// 定性结论：137:0 属「DOM 整体替换豁免 + 显式回收兜底」，非真实泄漏。依据：
+// 1) 元素级绑定（约 125 处）：宿主元素全部经 findElement（限定在 .editor-chrome-root 内，
+//    见 lifecycle.ts:567-568）在 boot 时一次性 query 得到；宿主 DOM 由 EditorView.vue 模板
+//    渲染，组件卸载时整体丢弃。bootEditor 仅由 EditorView.vue onMounted 经 bootController
+//    调用，每次挂载前强制等待上一实例 teardown 链完成（boot-controller.ts），不存在同实例
+//    重复绑定；旧实例的监听随旧 DOM 节点一并被 GC。
+// 2) document/window 级绑定（约 12 处：1312-1313、1508-1510、4020、4037、4057、4208-4209、
+//    4236、4345 等）：全部在 createLegacyScope('editor-home') 的 executeInLegacyScope 窗口内
+//    注册（162 行），legacy-scope 临时接管 document/window 的 addEventListener 并逐条登记
+//    释放函数（legacy-scope.ts:82-96），teardownEditor → scope.dispose() 时全部移除；
+//    其中 5 个具名 handler（1312/1313/4020/4208/4209）另在 4532-4538 的 documentListeners
+//    清单中双保险摘除。
+// 3) 未用 AbortController（addEventListener 第三参 signal），回收依赖上述 scope/registry 机制。
+// 4) 残余缺口（未修，仅记录）：window 级 pagehide/beforeunload（1508-1509）、resize（4236）
+//    与 document 级 visibilitychange（1510）、input（4037）、change（4057）、click（4345）
+//    不在 documentListeners 清单中，仅靠 legacy-scope 的 addEventListener 接管兜底 —— 该接管
+//    在引导体同步执行期结束后即还原，若后续有代码在 boot 之后的异步阶段再向 document/window
+//    注册监听则不会被回收（当前未发现此类调用点）。
 import { createEditorFeatureBindings } from './editor-feature-bindings'
 import { bindEditorDialogs } from './editor-dialogs'
 import { createNavigationTransformInputBinder } from './navigation-transform-bindings'

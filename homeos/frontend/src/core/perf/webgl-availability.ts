@@ -50,15 +50,6 @@ function readString(gl: ProbeContext, parameter: number): string {
   }
 }
 
-function releaseProbeContext(gl: ProbeContext): void {
-  try {
-    const loseContextExtension = gl.getExtension('WEBGL_lose_context') as { loseContext?: () => void } | null
-    loseContextExtension?.loseContext?.()
-  } catch {
-    /* 归还失败没有补救手段：预检上下文本身只有 1×1，等 GC 即可 */
-  }
-}
-
 function createProbeCanvas(): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null
   try {
@@ -114,7 +105,9 @@ export function probeWebglAvailability(): WebglAvailability {
     }
     // 只缓存成功：失败多半是临时的（GPU 进程重启后可能又好了），不该被一次探测钉死。
     cachedAvailability = availability
-    releaseProbeContext(gl)
+    // 不要对预检上下文调 `WEBGL_lose_context.loseContext()` 归还：Chromium 会把它记成
+    // 控制台错误 `WebGL: CONTEXT_LOST_WEBGL: loseContext: context lost`，看起来像渲染器崩了。
+    // 预检画布是 1×1 且已脱离 DOM，结果又已缓存，整页最多只建一个，交给 GC 回收即可。
     return availability
   } finally {
     probeContextsInFlight = false

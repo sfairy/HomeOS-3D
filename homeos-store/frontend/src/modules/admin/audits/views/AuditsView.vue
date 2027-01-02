@@ -4,6 +4,7 @@
 import { computed, ref } from "vue";
 import PanelHead from "@store/modules/admin/shared/components/PanelHead.vue";
 import AdminTabs from "@store/modules/admin/shared/components/AdminTabs.vue";
+import AdminTabPane from "@store/modules/admin/shared/components/AdminTabPane.vue";
 import DataTable from "@store/modules/admin/shared/components/DataTable.vue";
 import { adminApi } from "@store/core/http/http";
 import { asListItems, errorMessage } from "@store/core/model/store-types";
@@ -120,13 +121,7 @@ async function purge() {
       @pick="pick"
     />
 
-    <div
-      v-show="active === 'list'"
-      :id="'audits-tabpanel-list'"
-      class="admin-tab-pane"
-      role="tabpanel"
-      :aria-labelledby="'audits-tab-list'"
-    >
+    <AdminTabPane v-show="active === 'list'" panel-id-prefix="audits" tab-key="list">
       <DataTable ref="table" path="/audit-logs" :columns="COLUMNS" empty-text="暂无审计记录">
         <template #default="{ items }">
           <tr v-for="item in asListItems<AuditItem>(items)" :key="item.id">
@@ -152,15 +147,9 @@ async function purge() {
           </tr>
         </template>
       </DataTable>
-    </div>
+    </AdminTabPane>
 
-    <div
-      v-show="active === 'purge'"
-      :id="'audits-tabpanel-purge'"
-      class="admin-tab-pane"
-      role="tabpanel"
-      :aria-labelledby="'audits-tab-purge'"
-    >
+    <AdminTabPane v-show="active === 'purge'" panel-id-prefix="audits" tab-key="purge">
       <div class="danger-zone">
         <h3>批量清理</h3>
         <p>
@@ -177,6 +166,6 @@ async function purge() {
           </button>
         </div>
       </div>
-    </div>
+    </AdminTabPane>
   </section>
 </template>

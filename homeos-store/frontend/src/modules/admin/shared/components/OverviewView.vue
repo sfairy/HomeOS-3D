@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import PanelHead from "@store/modules/admin/shared/components/PanelHead.vue";
 import AdminTabs from "@store/modules/admin/shared/components/AdminTabs.vue";
+import AdminTabPane from "@store/modules/admin/shared/components/AdminTabPane.vue";
 import { useAdminTabs, type AdminTabItem } from "@store/modules/admin/shared/composables/use-admin-tabs";
 import { adminApi } from "@store/core/http/http";
 import { errorMessage } from "@store/core/model/store-types";
@@ -486,12 +487,10 @@ onMounted(() => void load());
       @pick="pick"
     />
 
-    <div
-      id="overview-tabpanel-dashboard"
-      class="admin-tab-pane"
+    <AdminTabPane
+      panel-id-prefix="overview"
+      tab-key="dashboard"
       :hidden="active !== 'dashboard'"
-      role="tabpanel"
-      aria-labelledby="overview-tab-dashboard"
     >
       <div class="hb-card">
         <div class="hb-card__head">
@@ -552,14 +551,12 @@ onMounted(() => void load());
           </div>
         </div>
       </div>
-    </div>
+    </AdminTabPane>
 
-    <div
-      id="overview-tabpanel-risk"
-      class="admin-tab-pane"
+    <AdminTabPane
+      panel-id-prefix="overview"
+      tab-key="risk"
       :hidden="active !== 'risk'"
-      role="tabpanel"
-      aria-labelledby="overview-tab-risk"
     >
       <div class="hb-card">
         <div class="hb-card__body">
@@ -662,14 +659,12 @@ onMounted(() => void load());
           </div>
         </div>
       </div>
-    </div>
+    </AdminTabPane>
 
-    <div
-      id="overview-tabpanel-tools"
-      class="admin-tab-pane"
+    <AdminTabPane
+      panel-id-prefix="overview"
+      tab-key="tools"
       :hidden="active !== 'tools'"
-      role="tabpanel"
-      aria-labelledby="overview-tab-tools"
     >
       <div class="hb-card">
         <div class="hb-card__body">
@@ -698,6 +693,6 @@ onMounted(() => void load());
           </div>
         </div>
       </div>
-    </div>
+    </AdminTabPane>
   </section>
 </template>

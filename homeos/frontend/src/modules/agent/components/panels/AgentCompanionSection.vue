@@ -145,7 +145,7 @@ import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
 import CardIntro from '@/core/ui/shell/CardIntro.vue'
 import SectionHead from '@/core/ui/shared-layout/SectionHead.vue'
 import type { AgentConfig } from '@/modules/layout/layout-config'
-import { AgentMechaAvatar } from '@/modules/agent/index'
+import AgentMechaAvatar from '@/modules/agent/components/agent-companion/MechaAvatar.vue'
 
 const agentDraft = defineModel<AgentConfig>('agentDraft', { required: true })
 const companionEnabled = defineModel<boolean>('companionEnabled', { required: true })

@@ -4,6 +4,7 @@
 import { computed, reactive, ref } from "vue";
 import PanelHead from "@store/modules/admin/shared/components/PanelHead.vue";
 import AdminTabs from "@store/modules/admin/shared/components/AdminTabs.vue";
+import AdminTabPane from "@store/modules/admin/shared/components/AdminTabPane.vue";
 import DataTable from "@store/modules/admin/shared/components/DataTable.vue";
 import RowMenu from "@store/modules/admin/shared/components/RowMenu.vue";
 import FeaturePicker from "@store/modules/admin/shared/components/FeaturePicker.vue";
@@ -332,13 +333,7 @@ void catalog.load().catch((error) => {
       @pick="pick"
     />
 
-    <div
-      v-show="active === 'list'"
-      :id="'products-tabpanel-list'"
-      class="admin-tab-pane"
-      role="tabpanel"
-      :aria-labelledby="'products-tab-list'"
-    >
+    <AdminTabPane v-show="active === 'list'" panel-id-prefix="products" tab-key="list">
       <div class="panel-toolbar">
         <input
           v-model="keyword"
@@ -409,15 +404,13 @@ void catalog.load().catch((error) => {
           </tr>
         </template>
       </DataTable>
-    </div>
+    </AdminTabPane>
 
-    <div
+    <AdminTabPane
       v-if="editorOpen"
       v-show="active === 'form'"
-      :id="'products-tabpanel-form'"
-      class="admin-tab-pane"
-      role="tabpanel"
-      :aria-labelledby="'products-tab-form'"
+      panel-id-prefix="products"
+      tab-key="form"
     >
       <div v-if="editorOpen" class="hb-card admin-editor">
         <div class="hb-card__body">
@@ -521,6 +514,6 @@ void catalog.load().catch((error) => {
           </form>
         </div>
       </div>
-    </div>
+    </AdminTabPane>
   </section>
 </template>

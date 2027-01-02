@@ -84,8 +84,6 @@ function createUIChromeState() {
   const selectedWidgetId = ref<string | null>(null)
   // 当前待"放置"的实体指针（点击地图/楼层后落到该实体），id 为 entity_id
   const placementEntity = ref<{ id: string; type?: string } | null>(null)
-  // 退出编辑模式确认弹窗开关（脏数据时拦截直接退出）
-  const showExitEditConfirm = ref(false)
 
   // 媒体播放器弹窗状态
   const isMediaPlayerOpen = ref(false)
@@ -424,7 +422,6 @@ function createUIChromeState() {
     isEditMode,
     selectedWidgetId,
     placementEntity,
-    showExitEditConfirm,
     isMediaPlayerOpen,
     activeMediaEntityId,
     openMediaPlayer,

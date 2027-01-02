@@ -4,7 +4,7 @@ import NotificationsViewAnalytics from '../components/ViewAnalytics.vue'
 import NotificationsViewHero from '../components/ViewHero.vue'
 import NotificationsViewStream from '../components/ViewStream.vue'
 import NotificationsViewToolbar from '../components/ViewToolbar.vue'
-import { useNotificationsView } from '../index'
+import { useNotificationsView } from '../composables/use-notifications-view'
 import '@/core/styles/ui-list-page-dual-pane.css'
 import '@/modules/notifications/styles/premium.css'
 

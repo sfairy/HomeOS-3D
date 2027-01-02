@@ -12,7 +12,7 @@ import { errorMessage } from "@store/core/model/store-types";
 import { useSessionStore } from "@store/core/utils/session";
 import { useSiteStore } from "@store/core/utils/site";
 import { useStoreToast } from "@store/core/utils/toast";
-import { useCooldown } from "@store/modules/storefront/auth/composables/use-cooldown";
+import { useCodeCooldown } from "@homeos/shared/utils/use-cooldown";
 import { clearInvite, readInvite } from "@store/modules/storefront/auth/model/invite";
 import { isPasswordPolicyCompliant, PASSWORD_POLICY_MESSAGE } from "@homeos/shared/security/password-policy";
 
@@ -33,7 +33,7 @@ const register = reactive({
 });
 const forget = reactive({ email: "", code: "", password: "", confirmPassword: "" });
 const verify = reactive({ email: "", code: "" });
-const verifyCooldown = useCooldown();
+const verifyCooldown = useCodeCooldown();
 
 const submitting = ref(false);
 /** 验证码「发送中」标记：防连点发两封邮件（与 `submitting` 分开，两者互不阻塞）。 */
@@ -57,8 +57,8 @@ onBeforeUnmount(() => {
 });
 const mismatch = ref(false);
 const errorText = ref("");
-const registerCooldown = useCooldown();
-const forgetCooldown = useCooldown();
+const registerCooldown = useCodeCooldown();
+const forgetCooldown = useCodeCooldown();
 
 const mode = computed(() => props.mode);
 
@@ -159,9 +159,9 @@ async function applyVerification(
     deliveryError?: string;
     deliveryMode?: string;
   },
-  cooldown: { start: (n: number) => void },
+  cooldown: { startCooldown: (n: number) => void },
 ) {
-  cooldown.start(Number(result.resendAfter) || 120);
+  cooldown.startCooldown(Number(result.resendAfter) || 120);
   if (result.deliveryPending) {
     // 服务端已受理投递（SMTP 发信在响应之后），投递结果还没回来：按成功提示，不误报失败。
     toast.show("验证码正在发送，请稍后查收邮箱。");
@@ -202,7 +202,7 @@ async function sendCode(purpose: "register" | "reset" | "verify") {
   } catch (error) {
     // 等待时间由 `api-error` 统一解析（`errorMessage` 也会把它拼进提示语），这里额外读一次是为了让发送按钮就地进入冷却，而不是让用户反复点。
     const wait = retryAfterSeconds(error);
-    if (wait) cooldown.start(wait);
+    if (wait) cooldown.startCooldown(wait);
     errorText.value = errorMessage(error);
   } finally {
     sendingCode.value = false;
@@ -383,8 +383,8 @@ async function submitForget() {
           </div>
           <div class="hos-field hos-field--action">
             <div class="hos-label-row" aria-hidden="true">&nbsp;</div>
-            <button type="button" class="hos-btn-ghost" :disabled="verifyCooldown.seconds.value > 0 || sendingCode" @click="sendCode('verify')">
-              {{ sendingCode ? "发送中…" : verifyCooldown.seconds.value > 0 ? `${verifyCooldown.seconds.value} 秒后重发` : "获取验证码" }}
+            <button type="button" class="hos-btn-ghost" :disabled="verifyCooldown.cooldown.value > 0 || sendingCode" @click="sendCode('verify')">
+              {{ sendingCode ? "发送中…" : verifyCooldown.cooldown.value > 0 ? `${verifyCooldown.cooldown.value} 秒后重发` : "获取验证码" }}
             </button>
           </div>
         </div>
@@ -415,8 +415,8 @@ async function submitForget() {
           </div>
           <div class="hos-field hos-field--action">
             <div class="hos-label-row" aria-hidden="true">&nbsp;</div>
-            <button type="button" class="hos-btn-ghost" :disabled="forgetCooldown.seconds.value > 0 || sendingCode" @click="sendCode('reset')">
-              {{ sendingCode ? "发送中…" : forgetCooldown.seconds.value > 0 ? `${forgetCooldown.seconds.value} 秒后重发` : "获取验证码" }}
+            <button type="button" class="hos-btn-ghost" :disabled="forgetCooldown.cooldown.value > 0 || sendingCode" @click="sendCode('reset')">
+              {{ sendingCode ? "发送中…" : forgetCooldown.cooldown.value > 0 ? `${forgetCooldown.cooldown.value} 秒后重发` : "获取验证码" }}
             </button>
           </div>
         </div>
@@ -470,8 +470,8 @@ async function submitForget() {
           </div>
           <div class="hos-field hos-field--action">
             <div class="hos-label-row" aria-hidden="true">&nbsp;</div>
-            <button type="button" class="hos-btn-ghost" :disabled="registerCooldown.seconds.value > 0 || sendingCode" @click="sendCode('register')">
-              {{ sendingCode ? "发送中…" : registerCooldown.seconds.value > 0 ? `${registerCooldown.seconds.value} 秒后重发` : "获取验证码" }}
+            <button type="button" class="hos-btn-ghost" :disabled="registerCooldown.cooldown.value > 0 || sendingCode" @click="sendCode('register')">
+              {{ sendingCode ? "发送中…" : registerCooldown.cooldown.value > 0 ? `${registerCooldown.cooldown.value} 秒后重发` : "获取验证码" }}
             </button>
           </div>
         </div>

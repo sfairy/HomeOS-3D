@@ -1982,8 +1982,10 @@
   .agent-hub .agent-scene-toggle::after {
     content: "";
     position: absolute;
-    top: 14px;
-    right: 14px;
+    /* 绝对定位以 label 的 padding-box 为基准：输入框右缘内缩 12px、上缘在 10px 内边距 + 2px 外边距处，
+       滑块 13×13 在外 34×19 轨道内保持四边各 3px 留白（关右 15px、开左 3px）。 */
+    top: 15px;
+    right: 15px;
     width: 13px;
     height: 13px;
     border-radius: 50%;

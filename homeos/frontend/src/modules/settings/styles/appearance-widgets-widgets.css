@@ -463,8 +463,9 @@
 
   .weather-hub-config__switch-knob {
     position: absolute;
-    top: 2px;
-    left: 2px;
+    /* 绝对定位以 padding-box 为基准：减掉描边宽后，外框四边才正好留 3px（--hos-switch-inset）。 */
+    top: var(--hos-switch-thumb-inset);
+    left: var(--hos-switch-thumb-inset);
     width: 18px;
     height: 18px;
     border-radius: var(--hos-radius-pill);
@@ -473,7 +474,7 @@
   }
 
   .weather-hub-config__switch--on .weather-hub-config__switch-knob {
-    transform: translateX(18px);
+    transform: translateX(var(--hos-switch-travel-md));
   }
 
   .weather-hub-config--embedded {

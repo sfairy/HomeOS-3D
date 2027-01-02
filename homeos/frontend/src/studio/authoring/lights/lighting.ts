@@ -530,6 +530,8 @@ type GlLike = {
   getShaderSource?: (shader: unknown) => string | null
   getProgramInfoLog?: (program: unknown) => string | null
   getShaderInfoLog?: (shader: unknown) => string | null
+  /** 上下文丢失后 program/shader 句柄全部失效，查询会刷 GL_INVALID_VALUE；有它才能提前短路。 */
+  isContextLost?: () => boolean
 }
 
 /** 从 shader 诊断里抠出出错行号。 */
@@ -636,6 +638,8 @@ export function installLightingShaderFailsafe({
   }
 
   shaderDebug.onShaderError = (gl: GlLike, program: unknown, vertexShader: unknown, fragmentShader: unknown) => {
+    // 上下文已丢失（舞台回收 / GPU 崩溃）：句柄全部失效，任何 GL 查询都只会刷 GL_INVALID_VALUE，直接短路。
+    if (gl?.isContextLost?.()) return
     let shaderSource = ''
     try {
       shaderSource = `${gl?.getShaderSource?.(vertexShader) || ''}\n${gl?.getShaderSource?.(fragmentShader) || ''}`

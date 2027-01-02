@@ -158,8 +158,8 @@ interface EditModeActionsDeps {
   selectedWidgetId: Ref<string | null>
   /** 当前放置实体 ref */
   placementEntity: Ref<PlacementEntityPayload | null>
-  /** 退出编辑确认弹窗开关 ref */
-  showExitEditConfirm: Ref<boolean>
+  /** 弹出退出编辑确认框的回调（走 core 全局确认原语） */
+  requestExitEditConfirm: () => void
   /** 临时抑制 dirty 跟踪的回调（批量操作时使用） */
   setSuppressDirtyTracking: (v: boolean) => void
   /** 推送编辑历史的回调 */
@@ -181,7 +181,7 @@ export function createEditModeActions(deps: EditModeActionsDeps) {
     isEditMode,
     selectedWidgetId,
     placementEntity,
-    showExitEditConfirm,
+    requestExitEditConfirm,
     pushEditHistory,
     clearEditHistory,
     loadConfig,
@@ -190,7 +190,7 @@ export function createEditModeActions(deps: EditModeActionsDeps) {
   /** 切换编辑模式。退出时若有未保存修改弹确认；进入时清空历史并推送初始快照。 */
   function toggleEditMode() {
     if (isEditMode.value && layoutDirty.value) {
-      showExitEditConfirm.value = true
+      requestExitEditConfirm()
       return
     }
     const entering = !isEditMode.value
@@ -208,7 +208,6 @@ export function createEditModeActions(deps: EditModeActionsDeps) {
 
   /** 确认退出编辑模式：丢弃本地修改并重新加载远端配置。 */
   async function confirmExitEditMode() {
-    showExitEditConfirm.value = false
     isEditMode.value = false
     selectedWidgetId.value = null
     placementEntity.value = null
@@ -244,18 +243,12 @@ export function createEditModeActions(deps: EditModeActionsDeps) {
     }
   }
 
-  /** 取消退出编辑模式（用户在确认框点击"取消"） */
-  function cancelExitEditMode() {
-    showExitEditConfirm.value = false
-  }
-
   return {
     toggleEditMode,
     confirmExitEditMode,
     setPlacementEntity,
     clearPlacementEntity,
     togglePlacementEntity,
-    cancelExitEditMode,
   }
 }
 

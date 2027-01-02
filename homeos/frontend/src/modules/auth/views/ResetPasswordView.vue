@@ -10,7 +10,7 @@ import { useAuthStore } from '../model/store'
 import { useChromeStore } from '../../../core/state/chrome-store'
 import { getApiErrorMessage } from '@/core/base/error-message'
 import { PASSWORD_POLICY_MESSAGE, isPasswordPolicyCompliant } from '@homeos/shared/security/password-policy'
-import { useCodeCooldown } from '@/modules/auth/composables/use-code-cooldown'
+import { useCodeCooldown } from '@homeos/shared/utils/use-cooldown'
 
 const authStore = useAuthStore()
 const chrome = useChromeStore()

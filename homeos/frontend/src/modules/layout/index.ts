@@ -794,3 +794,23 @@ export function securityCameraGo2rtcUrl(hc: HaConfig | null | undefined, entityI
       ?.go2rtcUrl || ''
   )
 }
+
+// ── 跨域契约面（P1-⑦）：settings 等消费域一律走本 barrel，不再深引用下方文件 ──
+// 注意：本 barrel 位于 layout 域内部依赖环（index ↔ layout-core ↔ … ↔ pending ↔ store）之上，
+// 直接 re-export pending / layout.store 会把环带进 barrel；因此只转出环外文件与纯类型，
+// pending / layout.store 的跨域收敛待域内环解开后再补（见报告）。
+export {
+  fetchSystemConfigFresh,
+  isSystemConfigConflictError,
+  patchSystemConfig,
+  useSystemConfig,
+  handleSystemConfigPatchError,
+} from './composables/use-system-config'
+export type {
+  FloatingWidget,
+  UILayoutConfig,
+  HaConfig,
+  StatsSensorsConfig,
+  PanelWidget,
+} from './layout-config'
+export type { DashboardFooterItem, FooterFieldOption } from './dashboard-footer'

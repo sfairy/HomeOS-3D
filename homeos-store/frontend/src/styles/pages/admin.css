@@ -543,46 +543,46 @@
     background-repeat: no-repeat;
   }
 
-  #panel-overview {
+  .panel-overview {
     --a-panel-no: "01";
   }
-  #panel-products {
+  .panel-products {
     --a-panel-no: "02";
   }
-  #panel-orders {
+  .panel-orders {
     --a-panel-no: "03";
   }
-  #panel-licenses {
+  .panel-licenses {
     --a-panel-no: "04";
   }
-  #panel-bindings {
+  .panel-bindings {
     --a-panel-no: "05";
   }
-  #panel-coupons {
+  .panel-coupons {
     --a-panel-no: "06";
   }
-  #panel-withdrawals {
+  .panel-withdrawals {
     --a-panel-no: "07";
   }
-  #panel-accounts {
+  .panel-accounts {
     --a-panel-no: "08";
   }
-  #panel-settings {
+  .panel-settings {
     --a-panel-no: "09";
   }
-  #panel-audits {
+  .panel-audits {
     --a-panel-no: "10";
   }
-  #panel-entitlements {
+  .panel-entitlements {
     --a-panel-no: "11";
   }
-  #panel-ledger {
+  .panel-ledger {
     --a-panel-no: "12";
   }
-  #panel-customers {
+  .panel-customers {
     --a-panel-no: "13";
   }
-  #panel-diagnostics {
+  .panel-diagnostics {
     --a-panel-no: "14";
   }
 
@@ -1244,7 +1244,7 @@
 
   /* 站点配置：六个分区的字段栅格。
    加了 :not([hidden]) 之后隐藏的 pane 根本不匹配这条规则，不会再有这个隐患。 */
-  #panel-settings .admin-tab-pane:not([hidden]) {
+  .panel-settings .admin-tab-pane:not([hidden]) {
     display: grid;
     /* 列数写死，不用 auto-fit。这一段有 admin-grid__wide（span 2）字段，
      变成了「本档最窄处」，上面的数字就是按后者算的。 */
@@ -1254,19 +1254,19 @@
   }
 
   @media (max-width: 1120px) {
-    #panel-settings .admin-tab-pane:not([hidden]) {
+    .panel-settings .admin-tab-pane:not([hidden]) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     /* 两列档的收尾补丁：站点配置里有三条「三个一列字段」的带 —— 支付渠道 / 支付显示名 /
      代价是「带里字段数」与这条补丁绑定了：往这三条带里增删字段，要回来重数一遍。 */
-    #panel-settings .admin-tab-pane:not([hidden]) > .admin-grid__fill-2col {
+    .panel-settings .admin-tab-pane:not([hidden]) > .admin-grid__fill-2col {
       grid-column: 1 / -1;
     }
   }
 
   @media (max-width: 860px) {
-    #panel-settings .admin-tab-pane:not([hidden]) {
+    .panel-settings .admin-tab-pane:not([hidden]) {
       grid-template-columns: minmax(0, 1fr);
     }
   }
@@ -1783,172 +1783,172 @@
 
   /* 订单：订单号 / 邮箱* / 商品* / 类型 / 金额 / 已退·可退 / 支付渠道 / 状态 / 创建时间 / 操作
    （星号是自适应列；顺序以 `OrdersView.vue` 的 COLUMNS 为准，改列必须同步改这里） */
-  #panel-orders .hb-table th:nth-child(1) {
+  .panel-orders .hb-table th:nth-child(1) {
     width: 180px;
   }
-  #panel-orders .hb-table th:nth-child(4) {
+  .panel-orders .hb-table th:nth-child(4) {
     width: 96px;
   }
-  #panel-orders .hb-table th:nth-child(5) {
+  .panel-orders .hb-table th:nth-child(5) {
     width: 88px;
   }
-  #panel-orders .hb-table th:nth-child(6) {
+  .panel-orders .hb-table th:nth-child(6) {
     width: 112px;
   }
-  #panel-orders .hb-table th:nth-child(7) {
+  .panel-orders .hb-table th:nth-child(7) {
     width: 100px;
   }
-  #panel-orders .hb-table th:nth-child(8) {
+  .panel-orders .hb-table th:nth-child(8) {
     width: 96px;
   }
-  #panel-orders .hb-table th:nth-child(9) {
+  .panel-orders .hb-table th:nth-child(9) {
     width: 152px;
   }
-  #panel-orders .hb-table th:nth-child(10) {
+  .panel-orders .hb-table th:nth-child(10) {
     width: 116px;
   }
-  #panel-orders .hb-table {
+  .panel-orders .hb-table {
     min-width: 1180px;
   }
 
   /* 商品：名称* / 类型 / 价格 / 有效期 / 功能码* / 库存 / 状态 / 操作 */
-  #panel-products .hb-table th:nth-child(2) {
+  .panel-products .hb-table th:nth-child(2) {
     width: 88px;
   }
-  #panel-products .hb-table th:nth-child(3) {
+  .panel-products .hb-table th:nth-child(3) {
     width: 84px;
   }
-  #panel-products .hb-table th:nth-child(4) {
+  .panel-products .hb-table th:nth-child(4) {
     width: 76px;
   }
-  #panel-products .hb-table th:nth-child(6) {
+  .panel-products .hb-table th:nth-child(6) {
     width: 72px;
   }
-  #panel-products .hb-table th:nth-child(7) {
+  .panel-products .hb-table th:nth-child(7) {
     width: 96px;
   }
-  #panel-products .hb-table th:nth-child(8) {
+  .panel-products .hb-table th:nth-child(8) {
     width: 100px;
   }
 
   /* 激活码：激活码 / 客户* / 商品* / 有效期 / 来源 / 状态 / 操作 */
-  #panel-licenses .hb-table th:nth-child(1) {
+  .panel-licenses .hb-table th:nth-child(1) {
     width: 250px;
   }
-  #panel-licenses .hb-table th:nth-child(4) {
+  .panel-licenses .hb-table th:nth-child(4) {
     width: 104px;
   }
-  #panel-licenses .hb-table th:nth-child(5) {
+  .panel-licenses .hb-table th:nth-child(5) {
     width: 88px;
   }
-  #panel-licenses .hb-table th:nth-child(6) {
+  .panel-licenses .hb-table th:nth-child(6) {
     width: 96px;
   }
-  #panel-licenses .hb-table th:nth-child(7) {
+  .panel-licenses .hb-table th:nth-child(7) {
     width: 100px;
   }
-  #panel-licenses .hb-table {
+  .panel-licenses .hb-table {
     min-width: 940px;
   }
 
   /* 设备绑定：实例 ID / 激活码* / 客户端版本 / 最近心跳 / 状态 / 操作 */
-  #panel-bindings .hb-table th:nth-child(1) {
+  .panel-bindings .hb-table th:nth-child(1) {
     width: 320px;
   }
-  #panel-bindings .hb-table th:nth-child(3) {
+  .panel-bindings .hb-table th:nth-child(3) {
     width: 108px;
   }
-  #panel-bindings .hb-table th:nth-child(4) {
+  .panel-bindings .hb-table th:nth-child(4) {
     width: 168px;
   }
-  #panel-bindings .hb-table th:nth-child(5) {
+  .panel-bindings .hb-table th:nth-child(5) {
     width: 96px;
   }
-  #panel-bindings .hb-table th:nth-child(6) {
+  .panel-bindings .hb-table th:nth-child(6) {
     width: 122px;
   }
-  #panel-bindings .hb-table {
+  .panel-bindings .hb-table {
     min-width: 964px;
   }
 
   /* 优惠码：码 / 说明* / 折扣 / 门槛 / 已用·上限 / 状态 / 操作 */
-  #panel-coupons .hb-table th:nth-child(1) {
+  .panel-coupons .hb-table th:nth-child(1) {
     width: 108px;
   }
-  #panel-coupons .hb-table th:nth-child(3),
-  #panel-coupons .hb-table th:nth-child(4) {
+  .panel-coupons .hb-table th:nth-child(3),
+  .panel-coupons .hb-table th:nth-child(4) {
     width: 80px;
   }
-  #panel-coupons .hb-table th:nth-child(5) {
+  .panel-coupons .hb-table th:nth-child(5) {
     width: 92px;
   }
-  #panel-coupons .hb-table th:nth-child(6) {
+  .panel-coupons .hb-table th:nth-child(6) {
     width: 96px;
   }
-  #panel-coupons .hb-table th:nth-child(7) {
+  .panel-coupons .hb-table th:nth-child(7) {
     width: 100px;
   }
 
   /* 提现：账号* / 积分 / 手续费 / 到账 / 状态 / 申请时间 / 操作 */
-  #panel-withdrawals .hb-table th:nth-child(2) {
+  .panel-withdrawals .hb-table th:nth-child(2) {
     width: 86px;
   }
-  #panel-withdrawals .hb-table th:nth-child(3) {
+  .panel-withdrawals .hb-table th:nth-child(3) {
     width: 80px;
   }
-  #panel-withdrawals .hb-table th:nth-child(4) {
+  .panel-withdrawals .hb-table th:nth-child(4) {
     width: 84px;
   }
-  #panel-withdrawals .hb-table th:nth-child(5) {
+  .panel-withdrawals .hb-table th:nth-child(5) {
     width: 96px;
   }
-  #panel-withdrawals .hb-table th:nth-child(6) {
+  .panel-withdrawals .hb-table th:nth-child(6) {
     width: 162px;
   }
-  #panel-withdrawals .hb-table th:nth-child(7) {
+  .panel-withdrawals .hb-table th:nth-child(7) {
     width: 146px;
   }
-  #panel-withdrawals .hb-table {
+  .panel-withdrawals .hb-table {
     min-width: 900px;
   }
 
   /* 账号：账号 / 邮箱* / 角色 / 授权数 / 余额 / 邀请码 / 状态 / 操作
    （星号是自适应列；顺序以 `AccountsView.vue` 的 COLUMNS 为准 —— 旧注释把 th1 当成邮箱，
    整条宽度链因此错位一列，邮箱列被压到 80px、操作列无宽度） */
-  #panel-accounts .hb-table th:nth-child(1) {
+  .panel-accounts .hb-table th:nth-child(1) {
     width: 148px;
   }
-  #panel-accounts .hb-table th:nth-child(3) {
+  .panel-accounts .hb-table th:nth-child(3) {
     width: 78px;
   }
-  #panel-accounts .hb-table th:nth-child(4),
-  #panel-accounts .hb-table th:nth-child(5) {
+  .panel-accounts .hb-table th:nth-child(4),
+  .panel-accounts .hb-table th:nth-child(5) {
     width: 84px;
   }
-  #panel-accounts .hb-table th:nth-child(6) {
+  .panel-accounts .hb-table th:nth-child(6) {
     width: 116px;
   }
-  #panel-accounts .hb-table th:nth-child(7) {
+  .panel-accounts .hb-table th:nth-child(7) {
     width: 88px;
   }
-  #panel-accounts .hb-table th:nth-child(8) {
+  .panel-accounts .hb-table th:nth-child(8) {
     width: 104px;
   }
-  #panel-accounts .hb-table {
+  .panel-accounts .hb-table {
     min-width: 980px;
   }
 
   /* 审计：时间 / 操作者 / 动作 / 对象* / 详情* / 操作 */
-  #panel-audits .hb-table th:nth-child(1) {
+  .panel-audits .hb-table th:nth-child(1) {
     width: 168px;
   }
-  #panel-audits .hb-table th:nth-child(2) {
+  .panel-audits .hb-table th:nth-child(2) {
     width: 176px;
   }
-  #panel-audits .hb-table th:nth-child(3) {
+  .panel-audits .hb-table th:nth-child(3) {
     width: 152px;
   }
-  #panel-audits .hb-table th:nth-child(6) {
+  .panel-audits .hb-table th:nth-child(6) {
     width: 72px;
   }
 
@@ -2481,7 +2481,7 @@
 
   /* 预警表最多 20 行、信息密度低，不需要主列表那么高的视口，
    否则两张卡片会把整页撑得很长，反而看不到下面的「累计」。 */
-  #panel-overview .overview-cols .table-wrap {
+  .panel-overview .overview-cols .table-wrap {
     max-height: min(34vh, 340px);
   }
 
@@ -2887,23 +2887,23 @@
  * 平板 / 窄窗口：固定布局下「表宽 < 列宽之和」会按比例压缩各列（内容走省略号），
  * 所以把最小宽度还给视口即可 —— 能放下的表格不再出现内部横向滚动条。
  * 这些 860~1040px 的硬下限原本会把 1024 宽的平板逼出横向滚动。
- * 必须写在各 `#panel-* .hb-table` 定义之后：媒体查询不增加特异性，靠顺序取胜。
+ * 必须写在各 `.panel-* .hb-table` 定义之后：媒体查询不增加特异性，靠顺序取胜。
  */
   @media (max-width: 1024px) {
     .table-wrap .hb-table {
       min-width: 640px;
     }
 
-    #panel-orders .hb-table {
+    .panel-orders .hb-table {
       min-width: 760px;
     }
-    #panel-bindings .hb-table {
+    .panel-bindings .hb-table {
       min-width: 720px;
     }
-    #panel-licenses .hb-table {
+    .panel-licenses .hb-table {
       min-width: 700px;
     }
-    #panel-withdrawals .hb-table {
+    .panel-withdrawals .hb-table {
       min-width: 680px;
     }
   }

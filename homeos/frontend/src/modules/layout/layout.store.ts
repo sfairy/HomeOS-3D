@@ -35,8 +35,21 @@ export const useLayoutStore = defineStore('layout', () => {
     resetCoreState,
   } = core
 
-  const { isEditMode, selectedWidgetId, placementEntity, showExitEditConfirm, isSettingsUnlocked } = storeToRefs(chrome)
+  const { isEditMode, selectedWidgetId, placementEntity, isSettingsUnlocked } = storeToRefs(chrome)
   const { notify } = chrome
+
+  /** 退出编辑确认：走 core 全局确认原语（VConfirmModal），danger 档强制点击确认、Esc 视为「留在编辑模式」。 */
+  function requestExitEditConfirm(): void {
+    void chrome
+      .confirm('退出编辑模式将丢失当前所有热区与坐标修改，是否继续？', '有未保存的更改', {
+        type: 'danger',
+        confirmText: '放弃修改并退出',
+        cancelText: '留在编辑模式',
+      })
+      .then((ok) => {
+        if (ok) void confirmExitEditMode()
+      })
+  }
 
   // 方案解析并发保护 token：自增用于丢弃过期请求的响应（路由切换竞态）
   let activeProfileResolveToken = 0
@@ -171,25 +184,19 @@ export const useLayoutStore = defineStore('layout', () => {
   // 未保存草稿切片在上面创建（onAfterLoad 需要它），这里不再重复创建。
 
   // 编辑模式行为切片：进入/退出、放置实体控制、退出确认（脏数据时拦截）
-  const {
-    toggleEditMode,
-    confirmExitEditMode,
-    setPlacementEntity,
-    clearPlacementEntity,
-    togglePlacementEntity,
-    cancelExitEditMode,
-  } = createEditModeActions({
-    layoutConfig,
-    layoutDirty,
-    isEditMode,
-    selectedWidgetId,
-    placementEntity,
-    showExitEditConfirm,
-    setSuppressDirtyTracking,
-    pushEditHistory,
-    clearEditHistory,
-    loadConfig,
-  })
+  const { toggleEditMode, confirmExitEditMode, setPlacementEntity, clearPlacementEntity, togglePlacementEntity } =
+    createEditModeActions({
+      layoutConfig,
+      layoutDirty,
+      isEditMode,
+      selectedWidgetId,
+      placementEntity,
+      requestExitEditConfirm,
+      setSuppressDirtyTracking,
+      pushEditHistory,
+      clearEditHistory,
+      loadConfig,
+    })
 
   /**
    * 删掉基线里不存在的顶层键（``Object.assign`` 只覆盖不删除）。
@@ -319,7 +326,6 @@ export const useLayoutStore = defineStore('layout', () => {
     isEditMode,
     selectedWidgetId,
     placementEntity,
-    showExitEditConfirm,
     isSettingsUnlocked,
     unlockSettings,
     lockSettings,
@@ -350,7 +356,6 @@ export const useLayoutStore = defineStore('layout', () => {
     setPlacementEntity,
     clearPlacementEntity,
     togglePlacementEntity,
-    cancelExitEditMode,
     setSuppressDirtyTracking,
     runWithoutDirtyTracking,
     resetForAuthChange,

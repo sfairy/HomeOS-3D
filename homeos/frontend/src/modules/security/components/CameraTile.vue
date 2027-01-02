@@ -66,7 +66,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'
-import { HaCameraStream } from '@/modules/devices/index'
+import HaCameraStream from '@/modules/devices/components/HaCameraStream.vue'
 import { getEntityDisplayName } from '@/modules/entities/model/derived'
 import { GRID_MAX_ACTIVE_STREAMS } from '../model/constants'
 

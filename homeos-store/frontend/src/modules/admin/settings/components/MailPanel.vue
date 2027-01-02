@@ -4,6 +4,7 @@ import { adminApi } from "@store/core/http/http";
 import { errorMessage } from "@store/core/model/store-types";
 import { useToastStore } from "@store/core/utils/toast";
 import DiagnosticList from "./DiagnosticList.vue";
+import AdminTabPane from "@store/modules/admin/shared/components/AdminTabPane.vue";
 import {
   asText,
   type DiagnosticCheck,
@@ -218,7 +219,7 @@ watch(
 </script>
 
 <template>
-  <div class="admin-tab-pane" role="tabpanel" data-tone="aura">
+  <AdminTabPane tone="aura">
     <h4 class="admin-grid__section">邮箱预设与自检</h4>
     <p class="admin-hint admin-grid__full">
       留空即跟随环境变量；填写后立即生效，无需重启。SMTP 授权码只打码回显，接口响应与审核日志都不落明文。
@@ -363,5 +364,5 @@ watch(
         </small>
       </label>
     </div>
-  </div>
+  </AdminTabPane>
 </template>

@@ -5,6 +5,7 @@ import { computed, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 import PanelHead from "@store/modules/admin/shared/components/PanelHead.vue";
 import AdminTabs from "@store/modules/admin/shared/components/AdminTabs.vue";
+import AdminTabPane from "@store/modules/admin/shared/components/AdminTabPane.vue";
 import DataTable from "@store/modules/admin/shared/components/DataTable.vue";
 import RowMenu from "@store/modules/admin/shared/components/RowMenu.vue";
 import { adminApi } from "@store/core/http/http";
@@ -219,13 +220,7 @@ async function removeCoupon(coupon: Coupon) {
       @pick="pick"
     />
 
-    <div
-      v-show="active === 'list'"
-      :id="'coupons-tabpanel-list'"
-      class="admin-tab-pane"
-      role="tabpanel"
-      :aria-labelledby="'coupons-tab-list'"
-    >
+    <AdminTabPane v-show="active === 'list'" panel-id-prefix="coupons" tab-key="list">
       <div class="panel-toolbar">
         <input v-model="keyword" class="hb-input" aria-label="优惠码或说明关键字" placeholder="码 / 说明" />
         <select v-model="status" class="hb-select" aria-label="按优惠码状态筛选">
@@ -283,15 +278,13 @@ async function removeCoupon(coupon: Coupon) {
           </tr>
         </template>
       </DataTable>
-    </div>
+    </AdminTabPane>
 
-    <div
+    <AdminTabPane
       v-if="editorOpen"
       v-show="active === 'form'"
-      :id="'coupons-tabpanel-form'"
-      class="admin-tab-pane"
-      role="tabpanel"
-      :aria-labelledby="'coupons-tab-form'"
+      panel-id-prefix="coupons"
+      tab-key="form"
     >
       <div v-if="editorOpen" class="hb-card admin-editor">
         <div class="hb-card__body">
@@ -359,6 +352,6 @@ async function removeCoupon(coupon: Coupon) {
           </form>
         </div>
       </div>
-    </div>
+    </AdminTabPane>
   </section>
 </template>

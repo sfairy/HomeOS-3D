@@ -1,11 +1,7 @@
 /** 待配对终端发现/清除、电池与设备信息派生逻辑，供 ClientPowerPanel 与子 Section 复用。 */
 /** composables：客户端电源配置 / 面板 / 展示 */
 import { useRegisterSettingsTabPending, useSettingsHubPending } from '@/modules/layout/pending'
-import {
-  handleSystemConfigPatchError,
-  patchSystemConfig,
-  useSystemConfig,
-} from '@/modules/layout/composables/use-system-config'
+import { handleSystemConfigPatchError, patchSystemConfig, useSystemConfig } from '@/modules/layout'
 import { dismissClientPowerOffline, dismissClientPowerPending, fetchClientPowerStatus } from '@/core/http/index'
 import { useChromeStore } from '../../../../core/state/chrome-store'
 import type {
