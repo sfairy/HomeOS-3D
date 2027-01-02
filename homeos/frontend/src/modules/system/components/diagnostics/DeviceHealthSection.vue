@@ -1,10 +1,9 @@
 <script setup lang="ts">
-/** 设备健康：离线设备与可用固件更新。视觉：必须用 `SettingsCard`，不要手写容器：本区段挂在「诊断」页里，同级卡片（`OverviewSection` 的四张卡）都是`<SettingsCard full static extra-class="...">` → `hos-panel--glass`（20px 圆角、accent 光晕、分层阴影、backdrop blur）。 */
+/** 设备健康：离线设备概览。视觉：必须用 `SettingsCard`，不要手写容器：本区段挂在「诊断」页里，同级卡片（`OverviewSection` 的四张卡）都是`<SettingsCard full static extra-class="...">` → `hos-panel--glass`（20px 圆角、accent 光晕、分层阴影、backdrop blur）。 */
 import { computed, onMounted, ref } from 'vue'
-import { AlertCircle, ArrowRight, CheckCircle2, Download, HeartPulse, RefreshCw, WifiOff } from '@lucide/vue'
+import { AlertCircle, ArrowRight, CheckCircle2, HeartPulse, RefreshCw, WifiOff } from '@lucide/vue'
 import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
-import { getDeviceHealthSummary, installFirmwareUpdate } from '@/modules/devices/api/device'
-import { useChromeStore } from '@/core/state/chrome-store'
+import { getDeviceHealthSummary } from '@/modules/devices/api/device'
 import type { DeviceHealthDomainCount, DeviceHealthSample } from '@/modules/devices/api/device'
 import { getDomainLabel } from '@/modules/devices/model/labels'
 import { formatLocaleTime } from '@/core/format/text'
@@ -14,24 +13,19 @@ interface HealthBucket {
   byDomain?: DeviceHealthDomainCount[]
 }
 
-/** 每个分组最多渲染几行。采样上限是 8×2；桌面端两组并排且每组可两列，超出的用「查看全部」兜底。 */
+/** 列表里最多渲染几行。采样上限是 8，全渲染会变成一张长表，超出的用「查看全部」兜底。 */
 const ROW_LIMIT = 6
 
 /** 域分解里最多几项可点；其余并成不可点的「其它」—— 多个域的合计点进去对不上数字。 */
 const BREAKDOWN_LIMIT = 5
 
-const chrome = useChromeStore()
 const loading = ref(false)
-const busyId = ref('')
 const error = ref('')
 const offline = ref<HealthBucket>({ count: 0, samples: [] })
-const firmware = ref<HealthBucket>({ count: 0, samples: [] })
 const totalEntities = ref(0)
 const generatedAt = ref('')
 
-const allHealthy = computed(
-  () => !loading.value && !error.value && offline.value.count === 0 && firmware.value.count === 0,
-)
+const allHealthy = computed(() => !loading.value && !error.value && offline.value.count === 0)
 
 /** 离线占比：没有分母时留空，不显示「0.0%」这种假精度。 */
 const offlineRatio = computed(() => {
@@ -74,36 +68,26 @@ function toRow(item: DeviceHealthSample): RowEntry {
   }
 }
 
-/** 两组各自保留名额，避免固件占掉离线问题的展示位；宽屏下两组并排展示，窄屏自动回退为纵向堆叠。 */
 const offlineRows = computed<RowEntry[]>(() => offline.value.samples.slice(0, ROW_LIMIT).map(toRow))
-const firmwareRows = computed<RowEntry[]>(() => firmware.value.samples.slice(0, ROW_LIMIT).map(toRow))
-const hasRows = computed(() => offlineRows.value.length > 0 || firmwareRows.value.length > 0)
 
 /** 是否已经拿到过一次统计结果（用于区分首次加载失败与刷新失败）。 */
 const loaded = computed(() => Boolean(generatedAt.value))
 
-/** 头部状态胶囊：优先提示需要处理的离线，其次区分待更新与全部正常。 */
+/** 头部状态胶囊：区分加载中、读取失败、全部正常与存在离线。 */
 const headerTone = computed(() => {
   if (error.value) return 'warn'
   if (loading.value && !loaded.value) return 'neutral'
-  if (allHealthy.value) return 'ok'
-  return offline.value.count > 0 ? 'warn' : 'info'
+  return allHealthy.value ? 'ok' : 'warn'
 })
 
 const headerLabel = computed(() => {
   if (error.value) return '读取失败'
   if (loading.value && !loaded.value) return '检测中'
-  if (allHealthy.value) return '全部正常'
-  return offline.value.count > 0 ? '需要关注' : '有待更新'
+  return allHealthy.value ? '全部正常' : '需要关注'
 })
 
 /** 未列出的台数：计数是全量、列表是采样，差额必须写出来。 */
-const hidden = computed(() => ({
-  offline: Math.max(0, offline.value.count - offlineRows.value.length),
-  firmware: Math.max(0, firmware.value.count - firmwareRows.value.length),
-}))
-
-const hasHidden = computed(() => hidden.value.offline > 0 || hidden.value.firmware > 0)
+const hiddenOffline = computed(() => Math.max(0, offline.value.count - offlineRows.value.length))
 
 /** 上次统计时间：只取时分，日期对「刚才还是几分钟前」没有信息量。 */
 const refreshedAt = computed(() => {
@@ -115,8 +99,6 @@ const refreshedAt = computed(() => {
 
 /** 「还有 N 台」的跳转：全量离线实体。 */
 const offlineAllLink = { path: '/devices', query: { status: 'offline' } }
-/** 固件更新没有「离线」语义，按域筛即可。 */
-const firmwareAllLink = { path: '/devices', query: { domain: 'update' } }
 
 async function refresh() {
   loading.value = true
@@ -124,7 +106,6 @@ async function refresh() {
     const response = await getDeviceHealthSummary()
     const data = response.data ?? {}
     offline.value = data.offline ?? { count: 0, samples: [] }
-    firmware.value = data.firmwareUpdates ?? { count: 0, samples: [] }
     totalEntities.value = data.totalEntities ?? 0
     generatedAt.value = data.generatedAt ?? ''
     error.value = ''
@@ -132,26 +113,6 @@ async function refresh() {
     error.value = (err as { message?: string })?.message || '读取设备健康失败'
   } finally {
     loading.value = false
-  }
-}
-
-async function install(entityId: string) {
-  if (busyId.value) return
-  const ok = await chrome.confirm(
-    `确认安装该设备的固件更新？\n${entityId}\n安装过程中设备可能短暂离线。`,
-    '固件更新确认',
-    { type: 'warning', confirmText: '确认安装' },
-  )
-  if (!ok) return
-  busyId.value = entityId
-  error.value = ''
-  try {
-    await installFirmwareUpdate(entityId)
-    await refresh()
-  } catch (err) {
-    error.value = (err as { message?: string })?.message || '固件更新下发失败'
-  } finally {
-    busyId.value = ''
   }
 }
 
@@ -172,8 +133,8 @@ onMounted(() => {
           <span class="device-health__status" :data-tone="headerTone">{{ headerLabel }}</span>
         </div>
         <p class="device-health__sub">
-          <template v-if="refreshedAt">离线设备与固件更新 · 统计于 {{ refreshedAt }}</template>
-          <template v-else>离线设备与固件更新</template>
+          <template v-if="refreshedAt">离线设备概览 · 统计于 {{ refreshedAt }}</template>
+          <template v-else>离线设备概览</template>
         </p>
       </div>
       <button
@@ -191,7 +152,7 @@ onMounted(() => {
 
     <div v-if="allHealthy" class="device-health__ok" role="status">
       <CheckCircle2 class="device-health__ok-icon" aria-hidden="true" />
-      <span>全部设备在线，没有待安装的更新。</span>
+      <span>全部设备在线。</span>
     </div>
 
     <template v-else-if="!error || loaded">
@@ -206,18 +167,6 @@ onMounted(() => {
               {{ offline.count }}<span class="device-health__kpi-unit">台</span>
             </span>
             <span class="device-health__kpi-note">{{ offlineRatio ? `占全部 ${offlineRatio}` : '无离线设备' }}</span>
-          </div>
-        </div>
-        <div class="device-health__kpi" :data-tone="firmware.count > 0 ? 'info' : 'ok'">
-          <span class="device-health__kpi-icon-wrap" aria-hidden="true">
-            <Download class="device-health__kpi-icon" />
-          </span>
-          <div class="device-health__kpi-body">
-            <span class="device-health__kpi-label">固件待更新</span>
-            <span class="device-health__kpi-value">
-              {{ firmware.count }}<span class="device-health__kpi-unit">个</span>
-            </span>
-            <span class="device-health__kpi-note">{{ firmware.count > 0 ? '可逐个安装' : '均已是最新' }}</span>
           </div>
         </div>
       </div>
@@ -239,8 +188,8 @@ onMounted(() => {
         </div>
       </div>
 
-      <div v-if="hasRows" class="device-health__list">
-        <section v-if="offlineRows.length" class="device-health__group">
+      <div v-if="offlineRows.length" class="device-health__list">
+        <section class="device-health__group">
           <header class="device-health__group-head">
             <span class="device-health__group-dot" data-tone="warn" aria-hidden="true" />
             <span class="device-health__group-title">离线设备</span>
@@ -256,46 +205,12 @@ onMounted(() => {
             </li>
           </ul>
         </section>
-
-        <section v-if="firmwareRows.length" class="device-health__group">
-          <header class="device-health__group-head">
-            <span class="device-health__group-dot" data-tone="info" aria-hidden="true" />
-            <span class="device-health__group-title">固件待更新</span>
-            <span class="device-health__group-count">{{ firmware.count }}</span>
-          </header>
-          <ul class="device-health__rows">
-            <li v-for="row in firmwareRows" :key="row.entityId" class="device-health__row">
-              <span class="device-health__row-icon" data-tone="info" aria-hidden="true">
-                <Download class="device-health__row-icon-svg" />
-              </span>
-              <span class="device-health__row-body">
-                <span class="device-health__row-name" :title="row.name">{{ row.name }}</span>
-                <span class="device-health__row-id" :title="row.entityId">{{ row.entityId }}</span>
-              </span>
-              <button
-                type="button"
-                class="device-health__install"
-                :disabled="Boolean(busyId)"
-                @click="install(row.entityId)"
-              >
-                <Download class="device-health__install-icon" aria-hidden="true" />
-                {{ busyId === row.entityId ? '下发中…' : '安装' }}
-              </button>
-            </li>
-          </ul>
-        </section>
       </div>
 
-      <div v-if="hasHidden" class="device-health__more">
-        <span v-if="hidden.offline > 0" class="device-health__more-item">
-          还有 <strong>{{ hidden.offline }}</strong> 台离线
+      <div v-if="hiddenOffline > 0" class="device-health__more">
+        <span class="device-health__more-item">
+          还有 <strong>{{ hiddenOffline }}</strong> 台离线
           <router-link class="device-health__more-link" :to="offlineAllLink">
-            查看全部<ArrowRight class="device-health__more-arrow" aria-hidden="true" />
-          </router-link>
-        </span>
-        <span v-if="hidden.firmware > 0" class="device-health__more-item">
-          还有 <strong>{{ hidden.firmware }}</strong> 个更新
-          <router-link class="device-health__more-link" :to="firmwareAllLink">
             查看全部<ArrowRight class="device-health__more-arrow" aria-hidden="true" />
           </router-link>
         </span>

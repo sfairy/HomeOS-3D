@@ -869,15 +869,6 @@
     min-height: var(--wk-control-h-xs);
   }
 
-  .settings-shell .device-health__install {
-    display: inline-flex;
-    align-items: center;
-    height: var(--wk-control-h-xs);
-    min-height: var(--wk-control-h-xs);
-    padding: 0 var(--wk-space-2);
-    box-sizing: border-box;
-  }
-
   /* 内核 v-empty / 状态面板在设置域内的色调收敛 */
   body.settings-active .v-empty,
   .settings-shell .v-empty {

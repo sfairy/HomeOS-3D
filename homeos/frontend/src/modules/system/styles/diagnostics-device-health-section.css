@@ -45,10 +45,6 @@
   --tone: var(--hos-color-warning);
 }
 
-.device-health__badge[data-tone="info"] {
-  --tone: var(--hos-color-info-text);
-}
-
 .device-health__badge-icon {
   width: 17px;
   height: 17px;
@@ -105,10 +101,6 @@
 
 .device-health__status[data-tone="warn"] {
   --tone: var(--hos-color-warning);
-}
-
-.device-health__status[data-tone="info"] {
-  --tone: var(--hos-color-info-text);
 }
 
 .device-health__sub {
@@ -187,7 +179,7 @@
 /* ── KPI 瓦片 ── */
 .device-health__kpis {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   transition: opacity var(--hos-dur-base) var(--hos-ease-out);
 }
@@ -226,10 +218,6 @@
 
 .device-health__kpi[data-tone="warn"] {
   --tone: var(--hos-color-warning);
-}
-
-.device-health__kpi[data-tone="info"] {
-  --tone: var(--hos-color-info-text);
 }
 
 .device-health__kpi[data-tone="ok"] {
@@ -294,10 +282,6 @@
 
 .device-health__kpi[data-tone="warn"] .device-health__kpi-value {
   color: var(--hos-color-warning);
-}
-
-.device-health__kpi[data-tone="info"] .device-health__kpi-value {
-  color: var(--hos-color-info-text);
 }
 
 .device-health__kpi[data-tone="ok"] .device-health__kpi-value {
@@ -395,11 +379,10 @@
   color: var(--hos-text-faint);
 }
 
-/* ── 分组列表 ── 宽屏下「离线设备」「固件待更新」并排，窄屏自动回退单列。 */
+/* ── 离线设备列表 ── */
 .device-health__list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  align-items: start;
+  display: flex;
+  flex-direction: column;
   gap: 12px;
   min-width: 0;
 }
@@ -430,10 +413,6 @@
 
 .device-health__group-dot[data-tone="warn"] {
   --tone: var(--hos-color-warning);
-}
-
-.device-health__group-dot[data-tone="info"] {
-  --tone: var(--hos-color-info-text);
 }
 
 .device-health__group-title {
@@ -509,21 +488,9 @@
   --tone: var(--hos-color-warning);
 }
 
-.device-health__row-icon[data-tone="info"] {
-  --tone: var(--hos-color-info-text);
-}
-
 .device-health__row-icon-svg {
   width: 12px;
   height: 12px;
-}
-
-.device-health__row-body {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  flex: 1 1 auto;
-  min-width: 0;
 }
 
 .device-health__row-name {
@@ -534,20 +501,6 @@
   white-space: nowrap;
   font-weight: 550;
   color: var(--hos-text-primary);
-}
-
-.device-health__row-body .device-health__row-name {
-  flex: none;
-}
-
-.device-health__row-id {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 10px;
-  line-height: 1.35;
-  color: var(--hos-text-faint);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .device-health__row-chip {
@@ -563,58 +516,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.device-health__install {
-  --tone: var(--hos-color-info-text);
-  margin-left: auto;
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  box-sizing: border-box;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: var(--hos-radius-pill);
-  border: var(--hos-hairline) solid color-mix(in srgb, var(--tone) 42%, transparent);
-  background: color-mix(in srgb, var(--tone) 15%, transparent);
-  color: color-mix(in srgb, var(--tone) 82%, #fff);
-  font-family: inherit;
-  font-size: var(--wk-fs-micro);
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background var(--hos-dur-base) var(--hos-ease-out),
-    border-color var(--hos-dur-base) var(--hos-ease-out),
-    color var(--hos-dur-base) var(--hos-ease-out),
-    transform var(--hos-dur-fast) var(--hos-ease-out);
-}
-
-.device-health__install:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--tone) 64%, transparent);
-  background: color-mix(in srgb, var(--tone) 26%, transparent);
-  color: var(--hos-text-strong);
-}
-
-.device-health__install:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-.device-health__install:disabled {
-  cursor: default;
-  opacity: 0.55;
-}
-
-.device-health__install:focus-visible {
-  outline: var(--hos-focus-outline);
-  outline-offset: var(--hos-focus-offset);
-}
-
-.device-health__install-icon {
-  width: 12px;
-  height: 12px;
 }
 
 /* ── 还有更多 ── */

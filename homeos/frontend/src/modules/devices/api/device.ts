@@ -1,6 +1,6 @@
 import { apiGet, apiPost, apiDelete, apiPut, type ApiRequestConfig } from '../../../core/http/index'
 
-/** 设备健康与固件更新 API。 */
+/** 设备健康与设备画像 API。 */
 
 export interface DeviceHealthSample {
   entityId: string
@@ -23,18 +23,9 @@ interface DeviceHealthSummary {
   generatedAt?: string
 }
 
-/** 离线设备 + 可用固件更新摘要。 */
+/** 离线设备健康摘要。 */
 export function getDeviceHealthSummary(config?: ApiRequestConfig) {
   return apiGet<DeviceHealthSummary>('/system/device-health/summary', { dedupe: false, ...config })
-}
-
-/** 安装固件更新（逐个实体）。服务端只接受 ``update.*`` 且当前确实有可用更新的实体；失败时把 HA 的错误原样抛出，不做美化 —— 「更新失败」的原因（设备离线 / 正在更新 / 不支持）对用户很重要。 */
-export function installFirmwareUpdate(entityId: string, config?: ApiRequestConfig) {
-  return apiPost<{ success: boolean; entityId: string; result: unknown }>(
-    '/system/devices/firmware-update',
-    { entityId },
-    config,
-  )
 }
 
 /** 设备画像 API（媒体 / 空调 / 热水器的 kind、别名、房间默认设备与人工确认审计）。失败一律由 4xx 表达：调用方用 `getApiErrorMessage` 取后端文案，不再解析 `success` 字段。 */
