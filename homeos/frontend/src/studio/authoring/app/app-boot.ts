@@ -99,6 +99,7 @@ import {
   createExternalModelManager,
   ALL_ITEM_MODELS,
 } from '../loaders/studio-external-models'
+import { createModelAssetLoader } from '../loaders/model-asset-loader'
 import { createPlanDrawingTools } from '../plan/canvas-primitives'
 import {
   DEFAULT_BASE_LIGHTING,
@@ -1792,12 +1793,9 @@ export function bootStudio(): void {
         modelAssetLoaderDisposed = false
       const resolveModelAssetLoader = () => {
         if (!modelAssetLoaderPromise) {
-          modelAssetLoaderPromise = Promise.all([
-            import('../loaders/model-asset-loader'),
-            import('../export/draco-loader'),
-          ]).then(([loaderModule, dracoModule]) => {
+          modelAssetLoaderPromise = import('../export/draco-loader').then((dracoModule) => {
             if (modelAssetLoaderDisposed) return null
-            return loaderModule.createModelAssetLoader({
+            return createModelAssetLoader({
               THREE,
               resolveGLTFLoader: () =>
                 import('/static/vendor/three/0.188.0/GLTFLoader.js').then((loaderModule: any) => loaderModule.GLTFLoader),

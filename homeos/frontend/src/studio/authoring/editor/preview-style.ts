@@ -6,6 +6,7 @@ import { createNaturalWoodEnvironment } from '../materials/natural-wood/environm
 import { reportDegradation } from '../../shared/degradation'
 import { setActiveNaturalWoodLibrary } from '../materials/natural-wood/model-theme'
 import { applyNaturalPhase, syncExportSceneStyleLabel, syncPreviewStyleSelect } from './preview-style-state'
+import { changeEditorSceneStyleEntry } from '../materials/material-theme-binding'
 import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
 
 export {
@@ -34,9 +35,7 @@ export function bindPreviewStyleSelect(runtime: StudioAppRuntime): void {
         return
       }
       const requested = select.value
-      void import('../materials/material-theme-binding').then((binding) =>
-        binding.changeEditorSceneStyleEntry(runtime, requested),
-      )
+      void changeEditorSceneStyleEntry(runtime, requested)
     })
   }
   const exportSelect = globalThis.document.getElementById('export-scene-style-select') as HTMLSelectElement | null
@@ -50,11 +49,9 @@ export function bindPreviewStyleSelect(runtime: StudioAppRuntime): void {
           syncExportSceneStyleLabel(runtime)
           return
         }
-        void import('../materials/material-theme-binding').then((binding) =>
-          binding.changeEditorSceneStyleEntry(runtime, exportSelect.value, {
-            naturalPhase: exportPhaseSelect?.value || runtime.appCtx.naturalPhase,
-          }),
-        )
+        void changeEditorSceneStyleEntry(runtime, exportSelect.value, {
+          naturalPhase: exportPhaseSelect?.value || runtime.appCtx.naturalPhase,
+        })
       })
     }
   }
@@ -83,9 +80,7 @@ export function bindPreviewStyleSelect(runtime: StudioAppRuntime): void {
         return
       }
       const requested = exportSelect?.value || normalizeSceneStyle(appCtx.sceneStyle)
-      void import('../materials/material-theme-binding').then((binding) =>
-        binding.changeEditorSceneStyleEntry(runtime, requested, { naturalPhase: exportPhaseSelect.value }),
-      )
+      void changeEditorSceneStyleEntry(runtime, requested, { naturalPhase: exportPhaseSelect.value })
     })
   }
 }
