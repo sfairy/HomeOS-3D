@@ -69,9 +69,11 @@
             </div>
           </div>
           <div class="diag-config-health__copy">
-            <p class="diag-config-health__eyebrow">配置健康分</p>
-            <h3 class="diag-config-health__title">{{ configHealthTitle }}</h3>
-            <p class="diag-config-health__desc">{{ configHealthDesc }}</p>
+            <div class="diag-config-health__heading">
+              <p class="diag-config-health__eyebrow">配置健康分</p>
+              <h3 class="diag-config-health__title">{{ configHealthTitle }}</h3>
+              <p class="diag-config-health__desc">{{ configHealthDesc }}</p>
+            </div>
             <ul v-if="configHealthGaps.length" class="diag-config-health__gaps">
               <li
                 v-for="gap in configHealthGaps.slice(0, 6)"
@@ -84,10 +86,10 @@
                 <span v-else class="diag-config-health__gap-text">{{ gap.label }}</span>
               </li>
             </ul>
-            <RouterLink :to="SETTINGS_ROUTES.bindings()" class="diag-config-health__link"
-              >前往绑定配置</RouterLink
-            >
           </div>
+          <RouterLink :to="SETTINGS_ROUTES.bindings()" class="diag-config-health__link">{{
+            '前往绑定配置'
+          }}</RouterLink>
         </div>
       </SettingsCard>
 
@@ -127,6 +129,8 @@
           </div>
         </div>
       </div>
+
+      <DeviceHealthSection />
     </div>
 
     <div
@@ -451,6 +455,7 @@ import { Activity, RefreshCw, AlertCircle, Database, Cpu, Copy } from '@lucide/v
 import { RouterLink } from 'vue-router'
 import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
 import OrchTabs from '@/core/ui/shell/OrchTabs.vue'
+import DeviceHealthSection from './DeviceHealthSection.vue'
 import FlowBand from '@/core/ui/shared-layout/FlowBand.vue'
 import VProgressBar from '@/core/ui/primitives/VProgressBar.vue'
 import { useEntitiesStore } from '@/modules/entities/model/store/entities.store.ts'

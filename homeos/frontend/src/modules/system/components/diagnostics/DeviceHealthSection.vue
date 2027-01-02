@@ -1,20 +1,20 @@
 <script setup lang="ts">
 /** 设备健康：离线设备与可用固件更新。视觉：必须用 `SettingsCard`，不要手写容器：本区段挂在「诊断」页里，同级卡片（`OverviewSection` 的四张卡）都是`<SettingsCard full static extra-class="...">` → `hos-panel--glass`（20px 圆角、accent 光晕、分层阴影、backdrop blur）。 */
 import { computed, onMounted, ref } from 'vue'
-import { AlertCircle, ArrowRight, CheckCircle2, Database, Download, HeartPulse, RefreshCw, WifiOff } from '@lucide/vue'
+import { AlertCircle, ArrowRight, CheckCircle2, Download, HeartPulse, RefreshCw, WifiOff } from '@lucide/vue'
 import SettingsCard from '@/core/ui/shell/SettingsCard.vue'
 import { getDeviceHealthSummary, installFirmwareUpdate } from '@/modules/devices/api/device'
 import { useChromeStore } from '@/core/state/chrome-store'
 import type { DeviceHealthDomainCount, DeviceHealthSample } from '@/modules/devices/api/device'
 import { getDomainLabel } from '@/modules/devices/model/labels'
-import { formatLocaleNumber, formatLocaleTime } from '@/core/format/text'
+import { formatLocaleTime } from '@/core/format/text'
 interface HealthBucket {
   count: number
   samples: DeviceHealthSample[]
   byDomain?: DeviceHealthDomainCount[]
 }
 
-/** 列表里最多渲染几行。采样上限是 8×2，全渲染会变成一张长表。 */
+/** 每个分组最多渲染几行。采样上限是 8×2；桌面端两组并排且每组可两列，超出的用「查看全部」兜底。 */
 const ROW_LIMIT = 6
 
 /** 域分解里最多几项可点；其余并成不可点的「其它」—— 多个域的合计点进去对不上数字。 */
@@ -64,34 +64,20 @@ interface RowEntry {
   entityId: string
   name: string
   domainLabel: string
-  kind: 'offline' | 'firmware'
 }
 
-/** 合并成一个列表：离线在前（要处理的问题），固件在后（有安装按钮）。离线优先给它更多名额（最多 4 行），剩余给固件 —— 固件通常只有个位数，而离线动辄几十上百，平分会把有用的那几行挤掉。 */
-const rows = computed<RowEntry[]>(() => {
-  const offlineQuota = Math.min(offline.value.samples.length, firmware.value.count > 0 ? 4 : ROW_LIMIT)
-  const picked: RowEntry[] = []
-  for (const item of offline.value.samples.slice(0, offlineQuota)) {
-    picked.push({
-      entityId: item.entityId,
-      name: item.name,
-      domainLabel: item.domain ? getDomainLabel(item.domain) || item.domain : '',
-      kind: 'offline',
-    })
+function toRow(item: DeviceHealthSample): RowEntry {
+  return {
+    entityId: item.entityId,
+    name: item.name,
+    domainLabel: item.domain ? getDomainLabel(item.domain) || item.domain : '',
   }
-  for (const item of firmware.value.samples.slice(0, ROW_LIMIT - picked.length)) {
-    picked.push({
-      entityId: item.entityId,
-      name: item.name,
-      domainLabel: item.domain ? getDomainLabel(item.domain) || item.domain : '',
-      kind: 'firmware',
-    })
-  }
-  return picked
-})
+}
 
-const offlineRows = computed(() => rows.value.filter((row) => row.kind === 'offline'))
-const firmwareRows = computed(() => rows.value.filter((row) => row.kind === 'firmware'))
+/** 两组各自保留名额，避免固件占掉离线问题的展示位；宽屏下两组并排展示，窄屏自动回退为纵向堆叠。 */
+const offlineRows = computed<RowEntry[]>(() => offline.value.samples.slice(0, ROW_LIMIT).map(toRow))
+const firmwareRows = computed<RowEntry[]>(() => firmware.value.samples.slice(0, ROW_LIMIT).map(toRow))
+const hasRows = computed(() => offlineRows.value.length > 0 || firmwareRows.value.length > 0)
 
 /** 是否已经拿到过一次统计结果（用于区分首次加载失败与刷新失败）。 */
 const loaded = computed(() => Boolean(generatedAt.value))
@@ -126,9 +112,6 @@ const refreshedAt = computed(() => {
   if (Number.isNaN(parsed.getTime())) return ''
   return formatLocaleTime(parsed, { hour: '2-digit', minute: '2-digit' })
 })
-
-/** 实体总数的展示值：没有数据时给破折号，不显示「0」假装统计成功。 */
-const totalText = computed(() => (totalEntities.value > 0 ? formatLocaleNumber(totalEntities.value) : '—'))
 
 /** 「还有 N 台」的跳转：全量离线实体。 */
 const offlineAllLink = { path: '/devices', query: { status: 'offline' } }
@@ -237,18 +220,6 @@ onMounted(() => {
             <span class="device-health__kpi-note">{{ firmware.count > 0 ? '可逐个安装' : '均已是最新' }}</span>
           </div>
         </div>
-        <div class="device-health__kpi" data-tone="neutral">
-          <span class="device-health__kpi-icon-wrap" aria-hidden="true">
-            <Database class="device-health__kpi-icon" />
-          </span>
-          <div class="device-health__kpi-body">
-            <span class="device-health__kpi-label">实体总数</span>
-            <span class="device-health__kpi-value">
-              {{ totalText }}<span v-if="totalEntities > 0" class="device-health__kpi-unit">项</span>
-            </span>
-            <span class="device-health__kpi-note">已同步</span>
-          </div>
-        </div>
       </div>
 
       <div v-if="breakdown.chips.length || breakdown.rest > 0" class="device-health__breakdown">
@@ -268,7 +239,7 @@ onMounted(() => {
         </div>
       </div>
 
-      <div v-if="rows.length" class="device-health__list">
+      <div v-if="hasRows" class="device-health__list">
         <section v-if="offlineRows.length" class="device-health__group">
           <header class="device-health__group-head">
             <span class="device-health__group-dot" data-tone="warn" aria-hidden="true" />

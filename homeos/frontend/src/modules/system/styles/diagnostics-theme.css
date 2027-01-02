@@ -192,15 +192,15 @@
 
   /* Hero 健康卡 */
   .diag-hero-card {
-    padding: var(--wk-space-2) var(--wk-space-2-5) !important;
+    padding: var(--hos-panel-padding-default, var(--wk-space-3)) !important;
     background: var(--wk-nested-bg) !important;
     border: var(--hos-hairline) solid var(--wk-hairline) !important;
     box-shadow: none;
   }
 
-  /* 配置健康分卡片 */
+  /* 配置健康分卡片：与同级卡片统一内边距，避免大屏下内容左边缘错位 */
   .diag-config-health-card {
-    padding: var(--hos-panel-padding-default, var(--wk-space-5)) var(--settings-inset-x, var(--wk-space-8)) !important;
+    padding: var(--hos-panel-padding-default, var(--wk-space-3)) !important;
     background: var(--wk-nested-bg) !important;
     border: var(--hos-hairline) solid var(--wk-hairline) !important;
     box-shadow: none;
@@ -349,13 +349,23 @@
 
   .diag-config-health {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: calc(var(--wk-space-6) + var(--wk-space-1));
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--wk-space-4);
     align-items: center;
   }
 
   .diag-config-health__copy {
-    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--wk-space-2);
+    min-width: 0;
+  }
+
+  .diag-config-health__heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--wk-space-1) var(--wk-space-3);
     min-width: 0;
   }
 
@@ -364,22 +374,31 @@
       grid-template-columns: minmax(0, 1fr);
       justify-items: center;
       text-align: center;
-      gap: var(--wk-space-4);
+      gap: var(--wk-space-3);
     }
 
     .diag-config-health__copy {
       width: 100%;
+      align-items: center;
+    }
+
+    .diag-config-health__heading {
+      justify-content: center;
     }
 
     .diag-config-health__gaps {
-      grid-template-columns: minmax(0, 1fr);
+      justify-content: center;
+    }
+
+    .diag-config-health__link {
+      justify-self: center;
     }
   }
 
   .diag-config-health__ring {
     position: relative;
-    width: 120px;
-    height: 120px;
+    width: 104px;
+    height: 104px;
     border-radius: 50%;
     display: flex;
     flex-direction: column;
@@ -416,8 +435,8 @@
 
   .diag-config-health__ring-inner {
     position: absolute;
-    width: 96px;
-    height: 96px;
+    width: 82px;
+    height: 82px;
     border-radius: 50%;
     display: flex;
     flex-direction: column;
@@ -444,7 +463,7 @@
   }
 
   .diag-config-health__eyebrow {
-    margin: 0 0 var(--wk-space-1-5);
+    margin: 0;
     font-size: var(--set-fs-micro, 12px);
     letter-spacing: var(--wk-tracking-caps);
     text-transform: uppercase;
@@ -453,6 +472,7 @@
     display: flex;
     align-items: center;
     gap: var(--wk-space-2);
+    white-space: nowrap;
   }
   .diag-config-health__eyebrow::before {
     content: "";
@@ -463,31 +483,32 @@
     box-shadow: none;
   }
   .diag-config-health__title {
-    margin: 0 0 var(--wk-space-2);
+    margin: 0;
     font-size: var(--wk-fs-page);
     font-weight: 680;
     letter-spacing: -0.02em;
     line-height: 1.2;
   }
   .diag-config-health__desc {
-    margin: 0 0 var(--wk-space-3);
+    margin: 0;
     font-size: var(--premium-fs-body-sm);
     color: var(--set-text-secondary);
-    line-height: 1.7;
+    line-height: 1.5;
   }
   .diag-config-health__gaps {
-    margin: 0 0 var(--wk-space-4);
+    margin: 0;
     padding: 0;
     list-style: none;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--wk-space-2);
   }
 
   .diag-config-health__gap-card {
     position: relative;
     min-width: 0;
-    padding: var(--wk-space-2-5) var(--wk-space-3);
+    max-width: 100%;
+    padding: var(--wk-space-1-5) var(--wk-space-3);
     border-radius: var(--hos-radius-card);
     border: var(--hos-hairline) solid rgba(var(--set-success-rgb), 0.12);
     border-left: 3px solid rgba(var(--set-success-rgb), 0.45);
@@ -542,12 +563,6 @@
     color: var(--set-text-secondary);
   }
 
-  @container hos-canvas (max-width: 640px) {
-    .diag-config-health__gaps {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-
   @media (pointer: coarse), (hover: none) {
     .diag-hero-orb--ok,
     .diag-hero-orb--warn,
@@ -592,6 +607,9 @@
   }
 
   .diag-config-health__link {
+    justify-self: end;
+    align-self: center;
+    white-space: nowrap;
     font-size: var(--premium-fs-caption);
     color: var(--diag-emerald);
     text-decoration: none;
@@ -599,7 +617,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--wk-space-2);
-    padding: var(--wk-space-2) var(--wk-space-4);
+    padding: var(--wk-space-2) var(--wk-space-3-5);
     border-radius: var(--hos-radius-card);
     background: rgba(var(--set-success-rgb), 0.12);
     border: var(--hos-hairline) solid rgba(var(--set-success-rgb), 0.32);

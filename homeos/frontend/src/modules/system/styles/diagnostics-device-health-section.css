@@ -2,8 +2,9 @@
 .device-health {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 14px 16px 16px;
+  gap: var(--wk-space-3);
+  /* 与同页诊断卡片统一 12px 内边距，保证各卡片内容左边缘对齐。 */
+  padding: var(--hos-panel-padding-default, var(--wk-space-3));
   border-radius: var(--hos-radius-card);
   border: var(--hos-hairline) solid var(--wk-hairline, var(--hos-border-hairline));
   background: var(--wk-nested-bg, var(--hos-surface-1));
@@ -186,7 +187,7 @@
 /* ── KPI 瓦片 ── */
 .device-health__kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   transition: opacity var(--hos-dur-base) var(--hos-ease-out);
 }
@@ -254,20 +255,32 @@
 }
 
 .device-health__kpi-body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "label value"
+    "note value";
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
   min-width: 0;
 }
 
 .device-health__kpi-label {
+  grid-area: label;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--hos-text-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .device-health__kpi-value {
+  grid-area: value;
+  justify-self: end;
   display: flex;
   align-items: baseline;
   gap: 4px;
@@ -298,6 +311,7 @@
 }
 
 .device-health__kpi-note {
+  grid-area: note;
   font-size: var(--wk-fs-micro);
   color: var(--hos-text-tertiary);
   overflow: hidden;
@@ -305,16 +319,13 @@
   white-space: nowrap;
 }
 
-/* ── 离线分布 ── */
+/* ── 离线分布 ── 直接铺在卡片底上，不再套一层边框容器，减少嵌套框线。 */
 .device-health__breakdown {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 7px 10px;
-  border-radius: var(--hos-radius-control);
-  border: var(--hos-hairline) solid var(--hos-border-hairline);
-  background: rgba(0, 0, 0, 0.18);
+  gap: 6px 8px;
+  padding: 0 2px;
 }
 
 .device-health__breakdown-label {
@@ -384,10 +395,11 @@
   color: var(--hos-text-faint);
 }
 
-/* ── 分组列表 ── */
+/* ── 分组列表 ── 宽屏下「离线设备」「固件待更新」并排，窄屏自动回退单列。 */
 .device-health__list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  align-items: start;
   gap: 12px;
   min-width: 0;
 }
@@ -682,5 +694,15 @@
 
   .device-health__refresh-label {
     display: none;
+  }
+}
+
+@container settings-scroll (max-width: 480px) {
+  .device-health__head {
+    flex-wrap: wrap;
+  }
+
+  .device-health__refresh {
+    margin-left: 0;
   }
 }
