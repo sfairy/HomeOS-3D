@@ -3,6 +3,7 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
+import { createRequire } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -64,6 +65,18 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** Bun 可执行文件，避免依赖 PATH 里的 bun */
 const BUN_BIN = process.execPath
+
+/**
+ * Vite 必须用 Node 运行（不能用 Bun）：@vue/compiler-sfc 解析 defineProps 的导入类型时会通过 TypeScript 7
+ * 同步 API spawn 原生 `tsc --api` 子进程，其 SyncRpcChannel 依赖 Node 流的 `stdout._handle.fd`。Bun 下构造
+ * 抛错并被吞掉，每次解析泄漏一个永不退出的 tsc 子进程，拖住 Vite 进程（构建打出 `✓ built` 后卡死 / dev 挂起）。
+ * 从根 package.json 解析 vite 入口，不依赖 PATH 里的 `vite`。
+ */
+const NODE_BIN = process.env.HOMEOS_NODE_BIN ?? 'node'
+const requireFromRoot = createRequire(path.join(ROOT, 'package.json'))
+const viteManifest = requireFromRoot('vite/package.json')
+const viteBinField = typeof viteManifest.bin === 'string' ? viteManifest.bin : (viteManifest.bin?.vite ?? 'bin/vite.js')
+const VITE_BIN = path.resolve(path.dirname(requireFromRoot.resolve('vite/package.json')), viteBinField)
 
 // Python 下限须与 README / Dockerfile / CI 对齐；只比主次版本号
 const MIN_PYTHON = [3, 15]
@@ -564,7 +577,7 @@ function loadDotenv() {
 // 启动
 
 function viteDevCommand(configRel, host) {
-  const command = [BUN_BIN, 'vite', '--config', configRel]
+  const command = [NODE_BIN, VITE_BIN, '--config', configRel]
   if (!LOOPBACK_BIND_HOSTS.has(host)) command.push('--host', host)
   return command
 }
